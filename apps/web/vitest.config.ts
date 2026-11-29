@@ -3,9 +3,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 /**
- * Pruebas del frontend. La cobertura se exige sobre las capas con lógica
- * (dominio, servicios, impresión, utilidades y hooks); las vistas se validan
- * además con Playwright contra la aplicación real.
+ * Coverage includes all production TypeScript and TSX in the frontend.
+ * Test files and type declarations are excluded from the measured source.
  */
 export default defineConfig({
   plugins: [react()],
@@ -22,19 +21,9 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text-summary", "text", "lcov"],
       reportsDirectory: "./coverage",
-      include: [
-        "src/domain/**/*.{ts,tsx}",
-        "src/services/**/*.{ts,tsx}",
-        "src/impresion/**/*.{ts,tsx}",
-        "src/utilidades/**/*.{ts,tsx}",
-        "src/lib/**/*.{ts,tsx}",
-        "src/hooks/**/*.{ts,tsx}",
-        "src/pages/**/*-calculos.ts",
-        "src/pages/**/*-formatters.ts",
-        "src/pages/**/*-periodos.ts",
-      ],
+      include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/**/*.d.ts"],
-      thresholds: { lines: 90, statements: 90, functions: 90, branches: 85 },
+      thresholds: { lines: 95, statements: 95, functions: 95, branches: 95 },
     },
   },
 });

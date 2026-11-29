@@ -57,6 +57,36 @@ describe("useNuevoIngreso", () => {
     await waitFor(() => expect(result.current.error).toBe("No se pudieron buscar productos."));
   });
 
+  it("ignora una respuesta de productos cuando la búsqueda cambia mientras consulta", async () => {
+    let resolverAntigua!: (productos: ProductoParaIngreso[]) => void;
+    let resolverVigente!: (productos: ProductoParaIngreso[]) => void;
+    let rechazarAntigua!: (problema: unknown) => void;
+    let resolverFinal!: (productos: ProductoParaIngreso[]) => void;
+    s.buscarProductos
+      .mockReturnValueOnce(new Promise((resolve) => { resolverAntigua = resolve; }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolverVigente = resolve; }))
+      .mockReturnValueOnce(new Promise((_resolve, reject) => { rechazarAntigua = reject; }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolverFinal = resolve; }));
+    const { result } = await montar();
+    const esperarDebounce = () => act(async () => { await new Promise((resolver) => window.setTimeout(resolver, 240)); });
+    act(() => result.current.setBusqueda("filtro"));
+    await esperarDebounce();
+    act(() => result.current.setBusqueda("filtros"));
+    await esperarDebounce();
+    await act(async () => { resolverAntigua([producto({ presentacionId: "antiguo" })]); });
+    expect(result.current.resultados).toEqual([]);
+    await act(async () => { resolverVigente([producto({ presentacionId: "actual" })]); });
+    expect(result.current.resultados).toEqual([producto({ presentacionId: "actual" })]);
+    expect(result.current.buscando).toBe(false);
+    act(() => result.current.setBusqueda("filtro antiguo"));
+    await esperarDebounce();
+    act(() => result.current.setBusqueda("filtro vigente"));
+    await esperarDebounce();
+    await act(async () => { rechazarAntigua(new Error("error de consulta reemplazada")); });
+    expect(result.current.error).toBe("");
+    await act(async () => { resolverFinal([]); });
+  });
+
   it("busca mototaxis solo en la venta de mototaxis", async () => {
     const repuestos = await montar();
     act(() => repuestos.result.current.setBusquedaMototaxi("bajaj"));
@@ -70,6 +100,36 @@ describe("useNuevoIngreso", () => {
     await waitFor(() => expect(result.current.error).toBe("Caído"));
     act(() => result.current.setBusquedaMototaxi("bajaj3"));
     await waitFor(() => expect(result.current.error).toBe("No se pudieron buscar mototaxis."));
+  });
+
+  it("ignora los resultados de una búsqueda de mototaxis que ya fue reemplazada", async () => {
+    let resolverAntigua!: (mototaxis: MototaxiParaIngreso[]) => void;
+    let resolverVigente!: (mototaxis: MototaxiParaIngreso[]) => void;
+    let rechazarAntigua!: (problema: unknown) => void;
+    let resolverFinal!: (mototaxis: MototaxiParaIngreso[]) => void;
+    s.buscarMototaxis
+      .mockReturnValueOnce(new Promise((resolve) => { resolverAntigua = resolve; }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolverVigente = resolve; }))
+      .mockReturnValueOnce(new Promise((_resolve, reject) => { rechazarAntigua = reject; }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolverFinal = resolve; }));
+    const { result } = await montar("MOTOTAXIS");
+    const esperarDebounce = () => act(async () => { await new Promise((resolver) => window.setTimeout(resolver, 240)); });
+    act(() => result.current.setBusquedaMototaxi("bajaj"));
+    await esperarDebounce();
+    act(() => result.current.setBusquedaMototaxi("bajaj actual"));
+    await esperarDebounce();
+    await act(async () => { resolverAntigua([mototaxi({ mototaxiModeloId: "antigua" })]); });
+    expect(result.current.resultadosMototaxi).toEqual([]);
+    await act(async () => { resolverVigente([mototaxi({ mototaxiModeloId: "actual" })]); });
+    expect(result.current.resultadosMototaxi).toEqual([mototaxi({ mototaxiModeloId: "actual" })]);
+    expect(result.current.buscandoMototaxis).toBe(false);
+    act(() => result.current.setBusquedaMototaxi("bajaj antiguo"));
+    await esperarDebounce();
+    act(() => result.current.setBusquedaMototaxi("bajaj vigente"));
+    await esperarDebounce();
+    await act(async () => { rechazarAntigua(new Error("error de consulta reemplazada")); });
+    expect(result.current.error).toBe("");
+    await act(async () => { resolverFinal([]); });
   });
 
   it("agrega repuestos eligiendo la lista general y acumula cantidades", async () => {
@@ -93,9 +153,16 @@ describe("useNuevoIngreso", () => {
     act(() => result.current.agregarServicio());
     act(() => result.current.agregarProducto(producto()));
     expect(result.current.error).toBe("Completa el servicio actual antes de agregar otro ítem.");
+    act(() => result.current.actualizarLinea(result.current.lineas[0].clave, { descripcion: "Afinado", precio: "20" }));
+    act(() => result.current.agregarProducto(producto()));
+    expect(result.current.lineas).toHaveLength(2);
+    act(() => result.current.actualizarLinea(result.current.lineas[0].clave, { cantidad: "0" }));
+    act(() => result.current.agregarProducto(producto({ presentacionId: "pr2" })));
+    expect(result.current.error).toBe("Completa el servicio actual antes de agregar otro ítem.");
+    act(() => result.current.actualizarLinea(result.current.lineas[0].clave, { cantidad: "1", precio: "-1" }));
     act(() => result.current.agregarServicio());
     expect(result.current.error).toBe("Completa el servicio actual antes de agregar otro.");
-    expect(result.current.lineas).toHaveLength(1);
+    expect(result.current.lineas).toHaveLength(2);
 
     const mototaxis = await montar("MOTOTAXIS");
     act(() => { mototaxis.result.current.agregarProducto(producto()); mototaxis.result.current.agregarServicio(); });
@@ -152,7 +219,11 @@ describe("useNuevoIngreso", () => {
     expect(result.current.lineas[0]).toMatchObject({ cantidad: "2", precio: "9500.00" });
     act(() => result.current.agregarMototaxi(mototaxi()));
     expect(result.current.error).toBe("La cantidad supera el saldo disponible del modelo.");
-    expect(result.current.mototaxisRecientes[0]).toMatchObject({ id: "m1", detalle: "2 disponibles" });
+    act(() => result.current.agregarMototaxi(mototaxi({ mototaxiModeloId: "m2", stockDisponible: 4 })));
+    act(() => result.current.agregarMototaxi(mototaxi({ stockDisponible: 4 })));
+    expect(result.current.lineas).toHaveLength(2);
+    expect(result.current.lineas.find((linea) => linea.tipo === "MOTOTAXI" && linea.mototaxi.mototaxiModeloId === "m1")).toMatchObject({ cantidad: "3" });
+    expect(result.current.mototaxisRecientes[0]).toMatchObject({ id: "m1", detalle: "4 disponibles" });
 
     const repuestos = await montar();
     act(() => repuestos.result.current.agregarMototaxi(mototaxi()));

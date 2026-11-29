@@ -1,9 +1,24 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
 
-export default defineConfig(({ mode }) => {
+/** Un id por build: va dentro del bundle y en /version.json para que las pestañas abiertas detecten despliegues. */
+const VERSION_APP = Date.now().toString(36);
+
+function versionApp(): Plugin {
+  return {
+    name: "magina-version-app",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ version: VERSION_APP }) });
+    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => {
+  // El .env raíz declara NODE_ENV=development para la API; el build web siempre debe usar React de producción.
+  if (command === "build" && mode === "production") process.env.VITE_USER_NODE_ENV = "production";
   const env = loadEnv(mode, "../../", "");
   const apiUrl = env.VITE_API_URL?.trim() ?? "";
   if (apiUrl) {
@@ -21,7 +36,8 @@ export default defineConfig(({ mode }) => {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
       },
     },
-    plugins: [react(), tailwindcss()],
+    define: { __VERSION_APP__: JSON.stringify(command === "build" ? VERSION_APP : "dev") },
+    plugins: [react(), tailwindcss(), versionApp()],
     build: {
       rollupOptions: {
         output: {

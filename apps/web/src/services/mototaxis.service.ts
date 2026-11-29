@@ -1,4 +1,4 @@
-import { solicitarApi } from "./api-cliente";
+import { solicitarApi, solicitarApiCacheada } from "./api-cliente";
 
 export type MarcaMototaxi = { id: string; nombre: string; activo: boolean };
 export type ModeloMototaxi = {
@@ -57,7 +57,7 @@ export type AjusteInventarioMototaxi = { id: string; codigo: string; modeloId: s
 export type PrecioModeloMototaxi = { id: string; precio: string; vigenteDesde: string; vigenteHasta: string | null; usuario: string | null };
 
 export const servicioMototaxis = {
-  marcas: () => solicitarApi<MarcaMototaxi[]>("/mototaxis/marcas"),
+  marcas: () => solicitarApiCacheada<MarcaMototaxi[]>("/mototaxis/marcas"),
   modelos: (busqueda = "", incluirInactivos = false) => solicitarApi<ModeloMototaxi[]>(`/mototaxis/modelos?busqueda=${encodeURIComponent(busqueda)}&incluirInactivos=${incluirInactivos}`),
   crearModelo: (datos: Record<string, unknown>) => solicitarApi<ModeloMototaxi>("/mototaxis/modelos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
   actualizarModelo: (id: string, datos: Record<string, unknown>) => solicitarApi<ModeloMototaxi>(`/mototaxis/modelos/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),

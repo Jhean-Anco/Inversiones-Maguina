@@ -1,3 +1,4 @@
+import { vaciarCache } from "../lib/cache-api";
 import { solicitarApi } from "./api-cliente";
 
 export type PerfilSesion = {
@@ -21,5 +22,6 @@ export async function obtenerPerfil(): Promise<PerfilSesion> {
 }
 
 export async function cerrarSesion(): Promise<void> {
-  await solicitarApi<unknown>("/autenticacion/cerrar-sesion", { method: "POST" });
+  // La caché se vacía aunque el servidor no responda: el siguiente usuario nunca ve datos del anterior.
+  try { await solicitarApi<unknown>("/autenticacion/cerrar-sesion", { method: "POST" }); } finally { vaciarCache(); }
 }

@@ -10,6 +10,7 @@ import { ServicioAlmacenamiento } from "./modulos/almacenamiento/almacenamiento.
 import { ServicioEgresos } from "./modulos/egresos/egresos.service";
 import { ServicioFinanzas } from "./modulos/finanzas/finanzas.service";
 import { ServicioConductores } from "./modulos/personas/conductores.service";
+import { ServicioPersonal } from "./modulos/personas/personal.service";
 import { ServicioTransportistas } from "./modulos/personas/transportistas.service";
 import { ServicioReportes } from "./modulos/reportes/reportes.service";
 
@@ -100,6 +101,32 @@ describe("finanzas", () => {
 describe("personas", () => {
   const conductores = new ServicioConductores();
   const transportistas = new ServicioTransportistas();
+  const personal = new ServicioPersonal();
+
+  test("registra, busca y da de baja personal reutilizando personas naturales", async () => {
+    const entrada = { tipoDocumento: "DNI", numeroDocumento: dniAleatorio(), nombres: `QA ${contexto.sufijo}`, apellidoPaterno: "Personal", apellidoMaterno: " ", fechaIngreso: hoy, codigo: " ", cargoId: "" };
+    const creado = await personal.registrar(entrada);
+    contexto.personas.push(creado.id);
+    assert.deepEqual([creado.nombres, creado.apellidoPaterno, creado.fechaIngreso], [entrada.nombres, "Personal", hoy]);
+    assert.equal((await personal.listar()).some((item) => item.id === creado.id), true);
+    assert.equal((await personal.listar("  QA  ")).some((item) => item.id === creado.id), true);
+    await assert.rejects(personal.registrar(entrada), BadRequestException);
+    await assert.rejects(personal.darDeBaja("x"), esBadRequest());
+    assert.equal((await personal.darDeBaja(creado.id)).id, creado.id);
+    assert.equal((await personal.listar("QA")).some((item) => item.id === creado.id), false);
+    assert.equal((await personal.darDeBaja(creado.id)).id, creado.id);
+  });
+
+  test("valida la estructura del registro y no convierte una persona jurídica en personal", async () => {
+    for (const entrada of [null, [], "persona", { tipoDocumento: "DNI", numeroDocumento: "1", nombres: "A", apellidoPaterno: "B", fechaIngreso: hoy },
+      { tipoDocumento: "DNI", numeroDocumento: dniAleatorio(), nombres: "A", apellidoPaterno: "B", fechaIngreso: "2026-1-1" }]) {
+      await assert.rejects(personal.registrar(entrada), BadRequestException);
+    }
+    const persona = await contexto.crearPersonaNatural();
+    contexto.personas.push(persona.id);
+    await contexto.sql.unsafe("UPDATE personas SET tipo_persona_id = $1 WHERE id = $2", [await contexto.idCatalogo("tipos_persona", "JURIDICA"), persona.id]);
+    await assert.rejects(personal.registrar({ tipoDocumento: "DNI", numeroDocumento: persona.numeroDocumento, nombres: "A", apellidoPaterno: "B", fechaIngreso: hoy }), esBadRequest(/natural/));
+  });
 
   test("registra conductores, reutiliza personas y actualiza la licencia", async () => {
     for (const [entrada, patron] of [[null, /no son válidos/], [{ tipoDocumento: "RUC" }, /DNI, carné/], [{ tipoDocumento: "DNI", numeroDocumento: "1" }, /8 dígitos/],
@@ -179,6 +206,55 @@ describe("almacenamiento", () => {
     }
   });
 
+  test("ignora enlaces vacíos y rechaza URL que exponen credenciales o salen de los hosts permitidos", async () => {
+    const original = globalThis.fetch;
+    let llamadas = 0;
+    globalThis.fetch = (async () => { llamadas += 1; return new Response("inesperado"); }) as typeof fetch;
+    try {
+      const entidadId = randomUUID();
+      const vacios = await servicio.archivarDocumentosNubeFact("INGRESO", entidadId, "FACTURA", "F001-2", {
+        enlace_del_pdf: null,
+        enlace_del_xml: 123,
+        enlace_del_cdr: "   ",
+      });
+      assert.deepEqual(vacios, { guardados: [], errores: [] });
+
+      const rechazados = await servicio.archivarDocumentosNubeFact("INGRESO", entidadId, "FACTURA", "F001-2", {
+        enlace_del_pdf: "https://usuario:clave@api.nubefact.com/documento.pdf",
+        enlace_del_xml: "https://:clave@api.nubefact.com/documento.xml",
+        enlace_del_cdr: "https://evil.example/documento.zip",
+      });
+      assert.deepEqual(rechazados.guardados, []);
+      assert.equal(rechazados.errores.length, 3);
+      assert.ok(rechazados.errores.every((item) => /enlace de documento no permitido/.test(item.mensaje)));
+      assert.equal(llamadas, 0);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  test("reporta los límites de descarga vacía y mayor a 20 MB sin archivar contenido", async () => {
+    const original = globalThis.fetch;
+    let llamada = 0;
+    globalThis.fetch = (async () => {
+      llamada += 1;
+      return new Response(llamada === 1 ? new Uint8Array(0) : new Uint8Array(20 * 1024 * 1024 + 1));
+    }) as typeof fetch;
+    try {
+      const vacio = await servicio.archivarDocumentosNubeFact("INGRESO", randomUUID(), "FACTURA", "F001-3", {
+        enlace_del_pdf: "https://api.nubefact.com/vacio.pdf",
+      });
+      assert.match(vacio.errores[0]?.mensaje ?? "", /vacío o supera 20 MB/);
+      const grande = await servicio.archivarDocumentosNubeFact("INGRESO", randomUUID(), "FACTURA", "F001-4", {
+        enlace_del_pdf: "https://api.nubefact.com/grande.pdf",
+      });
+      assert.match(grande.errores[0]?.mensaje ?? "", /vacío o supera 20 MB/);
+      assert.equal(llamada, 2);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   test("genera la nota de venta HTML escapada, descarga y elimina archivos", async () => {
     const archivo = await servicio.archivarDocumentoNotaVenta({ id: randomUUID(), codigo: "NV-<1>", fecha: hoy, clienteNombre: null, clienteNumeroDocumento: null, clienteDireccion: "Jr. \"A\" & 'B'",
       medioPago: "EFECTIVO", total: "10.00", subtotal: "8.47", igv: "1.53", detalles: [{ descripcion: "<b>Item</b>", cantidad: "1", precioUnitario: "10.00", total: "10.00" }] });
@@ -231,16 +307,32 @@ describe("reportes", () => {
   test("inventario y resumen gerencial respetan permisos", async () => {
     const categoriaId = await contexto.crearCategoria();
     const marcaId = await contexto.crearMarca("AMBOS");
-    await contexto.crearProducto({ categoriaId, marcaId, stock: 0 });
+    const productoSinStock = await contexto.crearProducto({ categoriaId, marcaId, stock: 0 });
+    const productoConStock = await contexto.crearProducto({ categoriaId, marcaId, stock: 3 });
+    await contexto.sql.unsafe(
+      `INSERT INTO movimientos_stock (producto_id, tipo, origen_tipo, origen_id, origen_detalle_id, cantidad_base, saldo_anterior, saldo_final, costo_unitario_base, sentido, motivo, usuario_id, creado_en)
+       VALUES ($1, 'AJUSTE', 'AJUSTE', $2, $3, 2, 1, 3, 4, 'INGRESO', 'INVENTARIO_FISICO', $4, now())`,
+      [productoConStock.productoId, randomUUID(), randomUUID(), usuarioId],
+    );
     const sinMototaxis = await reportes.inventario({ desde: hoy, hasta: hoy });
     assert.equal("mototaxis" in sinMototaxis, false);
     assert.ok(sinMototaxis.resumen.sinStock >= 1);
+    const inventarioProductos = new Map(sinMototaxis.items.map((item) => [item.id, item]));
+    assert.equal(Number(inventarioProductos.get(productoSinStock.productoId)?.stockActual), 0);
+    assert.equal(Number(inventarioProductos.get(productoConStock.productoId)?.stockActual), 3);
+    assert.equal(Number(inventarioProductos.get(productoConStock.productoId)?.entradasPeriodo), 2);
     const [modelo] = await contexto.sql.unsafe<{ id: string }[]>("INSERT INTO modelos_mototaxis (codigo, marca_id, nombre, version, stock_disponible) VALUES ($1, $2, 'Modelo rep', 'V1', 2) RETURNING id", [`MQ-${randomUUID().slice(0, 8)}`, marcaId]);
+    const [modeloSinVersion] = await contexto.sql.unsafe<{ id: string }[]>("INSERT INTO modelos_mototaxis (codigo, marca_id, nombre, version, stock_disponible) VALUES ($1, $2, 'Modelo sin versión', NULL, 0) RETURNING id", [`MQ-${randomUUID().slice(0, 8)}`, marcaId]);
     const conMototaxis = await reportes.inventario({ desde: hoy, hasta: hoy }, ["MOTOTAXIS.LEER"]);
     assert.equal(conMototaxis.mototaxis?.items.find((item) => item.id === modelo.id)?.nombre, "Modelo rep V1");
+    assert.equal(conMototaxis.mototaxis?.items.find((item) => item.id === modeloSinVersion.id)?.nombre, "Modelo sin versión");
+    assert.ok((conMototaxis.mototaxis?.resumen.modelosConStock ?? 0) >= 1);
+    assert.ok((conMototaxis.mototaxis?.resumen.sinStock ?? 0) >= 1);
     const resumen = await reportes.resumenGerencial(["INGRESOS.LEER", "PERSONAS.LEER", "INVENTARIO.LEER", "MOTOTAXIS.LEER"]);
     assert.equal(resumen.ventasUltimosSieteDias?.length, 7);
     assert.ok((resumen.inventarioMototaxis?.unidades ?? 0) >= 2);
+    const resumenSinPermisos = await reportes.resumenGerencial([]);
+    assert.deepEqual(Object.keys(resumenSinPermisos), ["generadoPara"], "Sin permisos no se devuelven indicadores financieros, personales ni de inventario.");
   });
 
 });

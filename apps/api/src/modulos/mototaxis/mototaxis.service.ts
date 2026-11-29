@@ -611,7 +611,7 @@ export class ServicioMototaxis {
       .innerJoin(marcasProductos, eq(modelosMototaxis.marcaId, marcasProductos.id))
       .innerJoin(usuarios, eq(usuarios.id, ajustesInventarioMototaxis.usuarioId))
       .leftJoin(movimientosModelosMototaxis, and(eq(movimientosModelosMototaxis.tipo, "AJUSTE"), eq(movimientosModelosMototaxis.origenId, ajustesInventarioMototaxis.id)))
-      .orderBy(desc(ajustesInventarioMototaxis.creadoEn), desc(ajustesInventarioMototaxis.id));
+      .orderBy(desc(ajustesInventarioMototaxis.creadoEn), desc(ajustesInventarioMototaxis.id)).limit(200);
   }
 
   async listarMovimientos(unidadId: string) {
@@ -679,7 +679,7 @@ export class ServicioMototaxis {
       .innerJoin(marcasProductos, eq(modelosMototaxis.marcaId, marcasProductos.id))
       .innerJoin(personas, eq(garantiasMototaxis.proveedorPersonaId, personas.id))
       .where(sql`${comprasMototaxis.estado} is distinct from 'ANULADA'`)
-      .orderBy(desc(garantiasMototaxis.terminaEn), asc(garantiasMototaxis.id));
+      .orderBy(desc(garantiasMototaxis.terminaEn), asc(garantiasMototaxis.id)).limit(500);
   }
 
   async crearReclamo(valor: unknown, usuarioId: string) {
@@ -752,7 +752,7 @@ export class ServicioMototaxis {
     }).from(reclamosGarantiaMototaxis)
       .leftJoin(ingresosDetalle, eq(reclamosGarantiaMototaxis.ingresoDetalleId, ingresosDetalle.id))
       .leftJoin(ingresos, eq(ingresosDetalle.ingresoId, ingresos.id))
-      .orderBy(desc(reclamosGarantiaMototaxis.fecha), desc(reclamosGarantiaMototaxis.creadoEn));
+      .orderBy(desc(reclamosGarantiaMototaxis.fecha), desc(reclamosGarantiaMototaxis.creadoEn)).limit(500);
   }
 
   private esDuplicado(error: unknown) { return esViolacionUnicidad(error); }

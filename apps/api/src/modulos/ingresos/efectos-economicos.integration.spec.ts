@@ -289,9 +289,11 @@ async function saldo(ventaId: string) {
 }
 async function cifras(dia: string) {
   const rango = { desde: dia, hasta: dia };
-  const [ingreso, cobranza, rentabilidad, articulos, comparativo, panel] = await Promise.all([
+  const [ingreso, cobranza, rentabilidad, articulos, comparativo, panel, porLinea] = await Promise.all([
     reportes.reporteIngresos(rango), reportes.cobranza(rango), reportes.rentabilidad(rango, []), reportes.articulosMasVendidos(rango), reportes.ingresosComparativo(rango), reportes.ingresosDashboard(rango, rango),
+    Promise.all((['PRODUCTO', 'SERVICIO', 'MOTOTAXI'] as const).map((linea) => reportes.reporteIngresos(rango, linea))),
   ]);
+  assert.equal(porLinea.reduce((total, fila) => total + Number(fila.resumen.totalNeto), 0), Number(ingreso.resumen.totalNeto), "El total filtrado por línea coincide con el reporte general.");
   const sumar = (filas: { total: string | null }[]) => filas.reduce((suma, fila) => suma + Number(fila.total), 0).toFixed(2);
   return {
     neto: ingreso.resumen.totalNeto, facturado: Number(cobranza.facturado).toFixed(2), cobrado: Number(cobranza.cobrado).toFixed(2),
@@ -305,6 +307,86 @@ async function trasladar(ventaId: string, dia: string) {
   await db.update(esquema.comprobantesRelacionados).set({ fecha: dia }).where(eq(esquema.comprobantesRelacionados.ingresoOrigenId, ventaId));
 }
 const todas = (importe: string, cobrado: string) => ({ neto: importe, facturado: importe, cobrado, rentabilidad: importe, articulos: importe, porArticulo: importe, comparativo: importe, panel: importe, concepto: importe });
+
+describe("cobros divididos de ventas", () => {
+  const solicitud = (partes: unknown[], cambios: { idempotencyKey?: string; fechaPago?: string } = {}) => ({ idempotencyKey: randomUUID(), fechaPago: hoy, partes, ...cambios });
+
+  test("valida entradas, cuentas, importes, duplicados y límites del vuelto", async () => {
+    const id = randomUUID();
+    await rechazaCon(servicio.registrarCobroDividido("invalido", solicitud([]), usuarioId), BadRequestException, /comprobante/);
+    await rechazaCon(servicio.registrarCobroDividido(id, null, usuarioId), BadRequestException, /datos del cobro/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([], { idempotencyKey: "clave" }), usuarioId), BadRequestException, /clave/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([], { fechaPago: "2026-02-30" }), usuarioId), BadRequestException, /fecha/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([]), usuarioId), BadRequestException, /entre una y ocho/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud(Array.from({ length: 9 }, () => ({}))), usuarioId), BadRequestException, /entre una y ocho/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([null]), usuarioId), BadRequestException, /datos del cobro/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([{ medioPago: "CHEQUE" }]), usuarioId), BadRequestException, /medio de pago/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([{ medioPago: "EFECTIVO", cuentaFinancieraId: "no-uuid" }]), usuarioId), BadRequestException, /cuenta financiera/);
+
+    const efectivo = await crearCuenta("EFECTIVO");
+    const banco = await crearCuenta("BANCO");
+    const parte = (cuentaFinancieraId: string, medioPago = "EFECTIVO", importeAplicado: number | string = 10, importeRecibido?: number | string) => ({ cuentaFinancieraId, medioPago, importeAplicado, importeRecibido });
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([parte(efectivo, "EFECTIVO", 0)]), usuarioId), BadRequestException, /importe aplicado/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([parte(efectivo, "EFECTIVO", 10, 9)]), usuarioId), BadRequestException, /menor que el aplicado/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([parte(banco, "TRANSFERENCIA", 10, 11)]), usuarioId), BadRequestException, /Solo el efectivo/);
+    await rechazaCon(servicio.registrarCobroDividido(id, solicitud([parte(efectivo), parte(efectivo)]), usuarioId), BadRequestException, /No repitas la misma cuenta/);
+  });
+
+  test("cobra varias cuentas y repite la misma solicitud sin duplicar pagos", async () => {
+    const efectivo = await crearCuenta("EFECTIVO");
+    const banco = await crearCuenta("BANCO");
+    const v = await vender({ cuenta: efectivo });
+    const cobro = solicitud([
+      { medioPago: "EFECTIVO", cuentaFinancieraId: efectivo, importeAplicado: 15, importeRecibido: 20 },
+      { medioPago: "TRANSFERENCIA", cuentaFinancieraId: banco, importeAplicado: 25 },
+    ]);
+    const primero = await servicio.registrarCobroDividido(v.id, cobro, usuarioId);
+    assert.deepEqual(primero.map((pago) => [pago.medioPago, pago.importeAplicado, pago.importeRecibido]), [
+      ["EFECTIVO", "15.00", "20.00"], ["TRANSFERENCIA", "25.00", "25.00"],
+    ]);
+    const pagosGuardados = await db.select().from(esquema.ingresosPagos).where(eq(esquema.ingresosPagos.ingresoId, v.id));
+    assert.ok(pagosGuardados.every((pago) => pago.observacion === "Cobro dividido en varias cuentas"));
+    assert.equal(await saldo(v.id), "0.00");
+    const repetido = await servicio.registrarCobroDividido(v.id, cobro, usuarioId);
+    assert.deepEqual(repetido.map((pago) => pago.id), primero.map((pago) => pago.id));
+
+    const otraVenta = await vender({ cuenta: efectivo });
+    await rechazaCon(servicio.registrarCobroDividido(otraVenta.id, cobro, usuarioId), ConflictException, /ya fue usada para otro comprobante/);
+  });
+
+  test("rechaza ventas no emitidas, saldo excedido y pagos parciales al contado", async () => {
+    const efectivo = await crearCuenta("EFECTIVO");
+    const v = await vender({ cuenta: efectivo });
+    const pago = (importeAplicado: number) => solicitud([{ medioPago: "EFECTIVO", cuentaFinancieraId: efectivo, importeAplicado }]);
+    await rechazaCon(servicio.registrarCobroDividido(randomUUID(), pago(10), usuarioId), NotFoundException, /comprobante/);
+    await rechazaCon(servicio.registrarCobroDividido(v.id, pago(v.total + 1), usuarioId), BadRequestException, /supera el saldo/);
+    await rechazaCon(servicio.registrarCobroDividido(v.id, pago(10), usuarioId), BadRequestException, /debe cobrarse completa/);
+    const nota = await vender({ cuenta: efectivo, tipo: "NOTA_VENTA" });
+    await rechazaCon(servicio.registrarCobroDividido(nota.id, pago(1), usuarioId), BadRequestException, /comprobantes emitidos/);
+  });
+
+  test("respeta inicial, cronología, bajas y notas de crédito sin resultado confirmado", async () => {
+    const efectivo = await crearCuenta("EFECTIVO");
+    const banco = await crearCuenta("BANCO");
+    const v = await vender({ cuenta: efectivo, credito: { inicial: 10 } });
+    const cobro = (fechaPago: string, importeAplicado = 5) => solicitud([
+      { medioPago: "TRANSFERENCIA", cuentaFinancieraId: banco, importeAplicado },
+    ], { fechaPago });
+
+    await rechazaCon(servicio.registrarCobroDividido(v.id, cobro(hoy), usuarioId), ConflictException, /inicial declarada/);
+    await cobrar(v.id, 10, efectivo);
+    await rechazaCon(servicio.registrarCobroDividido(v.id, cobro(diasAtras(1)), usuarioId), BadRequestException, /orden cronológico/);
+
+    baja(pendiente);
+    await servicio.anularIngreso(v.id, confirmar, usuarioId);
+    await rechazaCon(servicio.registrarCobroDividido(v.id, cobro(hoy), usuarioId), ConflictException, /baja.*pendiente/);
+
+    // Una nota de crédito cuya solicitud quedó sin respuesta puede haberse emitido en SUNAT.
+    const otra = await vender({ cuenta: efectivo, credito: { inicial: 0 } });
+    await rechazaCon(emitir(otra.id, "NOTA_CREDITO", otra.detalle, "5.00", efectivo, sinRespuesta), BadRequestException, /No hubo respuesta/);
+    await rechazaCon(servicio.registrarCobroDividido(otra.id, cobro(hoy), usuarioId), ConflictException, /nota de crédito sin resultado/);
+  });
+});
 
 describe("anulación de boletas", () => {
   test("al contado: la baja pendiente no revierte nada y la aceptada devuelve dinero y stock una sola vez", async () => {

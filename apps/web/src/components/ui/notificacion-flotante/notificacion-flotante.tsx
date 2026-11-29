@@ -40,11 +40,7 @@ export function AlertasProvider({ children }: { children: ReactNode }) {
 
   const cerrar = useCallback((id: number, alCerrar?: () => void) => {
     if (temporizadoresSalida.current.has(id)) return;
-    setAlertas((actuales) => {
-      const notificacion = actuales.find((alerta) => alerta.id === id);
-      if (!notificacion || notificacion.cerrando) return actuales;
-      return actuales.map((alerta) => alerta.id === id ? { ...alerta, cerrando: true } : alerta);
-    });
+    setAlertas((actuales) => actuales.map((alerta) => alerta.id === id ? { ...alerta, cerrando: true } : alerta));
     const temporizador = window.setTimeout(() => {
       setAlertas((actuales) => actuales.filter((alerta) => alerta.id !== id));
       temporizadoresSalida.current.delete(id);

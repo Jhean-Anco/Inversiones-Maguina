@@ -141,6 +141,21 @@ describe("entradas de stock", () => {
     assert.equal((await productos.historial(productoId)).compra?.importe, "10.0000");
   });
 
+  test("admite el resumen de pago único heredado y rechaza registrar una compra sin pago", async () => {
+    const { productoId, presentacionId } = await contexto.crearProducto({ categoriaId, marcaId });
+    const base = {
+      fecha: hoy,
+      tipoDocumento: "SIN_DOCUMENTO",
+      medioPago: "EFECTIVO",
+      cuentaFinancieraId: cuentaId,
+      detalles: [{ productoId, presentacionId, cantidad: 2, costoUnitario: 4.25, importeTotal: 8.5 }],
+    };
+    const pagada = await entradas.crear({ ...base, montoPagado: "8.50" }, usuarioId);
+    assert.deepEqual(pagada.pagos.map((pago) => pago.importePagado), ["8.50"]);
+
+    await assert.rejects(entradas.crear({ ...base, montoPagado: "0" }, usuarioId), esBadRequest(/Distribuye el monto pagado completo/));
+  });
+
   test("edita una compra conservando el código: ajusta stock y pagos, y protege el stock ya usado", async () => {
     const { productoId, presentacionId } = await contexto.crearProducto({ categoriaId, marcaId });
     const original = await entradas.crear(compra(productoId, presentacionId), usuarioId);

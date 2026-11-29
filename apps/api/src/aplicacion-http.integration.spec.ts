@@ -43,6 +43,8 @@ import { ControladorTransportistas } from "./modulos/personas/transportistas.con
 import { ServicioTransportistas } from "./modulos/personas/transportistas.service";
 import { ControladorReportes } from "./modulos/reportes/reportes.controller";
 import { ServicioReportes } from "./modulos/reportes/reportes.service";
+import { ControladorEmpresa } from "./modulos/empresa/empresa.controller";
+import { ServicioEmpresa } from "./modulos/empresa/empresa.service";
 
 /**
  * tsx (esbuild) no emite `design:paramtypes`, que Nest usa para resolver dependencias por constructor.
@@ -58,6 +60,7 @@ const dependencias: Array<[object, unknown[]]> = [
   [ControladorMototaxis, [ServicioMototaxis]], [ControladorDirectorioProveedores, [ServicioMototaxis]],
   [ControladorConductores, [ServicioConductores]], [ControladorTransportistas, [ServicioTransportistas]],
   [ControladorReportes, [ServicioReportes]],
+  [ControladorEmpresa, [ServicioEmpresa]],
 ];
 for (const [clase, tipos] of dependencias) Reflect.defineMetadata("design:paramtypes", tipos, clase);
 
@@ -390,6 +393,24 @@ describe("rutas protegidas con un usuario administrador", () => {
     assert.equal((await get(`/reportes/inventario?desde=${sumarDias(hoy, -7)}&hasta=${hoy}`)).json().mototaxis !== undefined, true);
     const resumen = (await get("/reportes/resumen")).json();
     assert.ok(["ventasHoy", "clientesActivos", "inventario", "inventarioMototaxis"].every((clave) => clave in resumen));
+  });
+
+  test("empresa: obtiene el emisor del entorno y prioriza la fila guardada", async () => {
+    const inicial = await get("/empresa");
+    assert.equal(inicial.statusCode, 200);
+    assert.equal("empresa" in inicial.json(), true);
+
+    const guardada = await enviar("PUT", "/empresa", {
+      ruc: "20100066603", razonSocial: "Empresa de prueba SAC", nombreComercial: "Empresa QA",
+      direccion: "Av. Uno 100", telefono: "999111222", correo: "qa@example.pe", sitioWeb: "qa.example.pe",
+      mensajePie: "Gracias por su compra", urlConsultaComprobantes: "https://consulta.example.pe/cpe",
+    });
+    assert.equal(guardada.statusCode, 200);
+    assert.equal(guardada.json().empresa.razonSocial, "EMPRESA DE PRUEBA SAC");
+
+    const recuperada = await get("/empresa");
+    assert.equal(recuperada.statusCode, 200);
+    assert.equal(recuperada.json().empresa.nombreComercial, "Empresa QA");
   });
 
   test("archivos registrados se sirven solo con permiso y con cabeceras de descarga segura", async () => {

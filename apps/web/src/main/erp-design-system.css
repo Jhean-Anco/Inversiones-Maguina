@@ -296,11 +296,6 @@ input[type="reset"] {
     box-shadow: none;
   }
 
-  /* Esqueleto de carga. */
-}
-@keyframes erp-skeleton {
-  from { background-position: 100% 0; }
-  to { background-position: -120% 0; }
 }
 
 /* Alias de botones heredados: primario de diálogo y acción secundaria. */
@@ -463,11 +458,7 @@ input[type="reset"] {
     padding: 0 20px;
     font-size: var(--erp-text-md);
   }
-  .erp-btn--sm {
-    min-height: var(--erp-control-h-sm);
-    padding: 0 12px;
-    font-size: var(--erp-text-sm);
-  }
+
   .erp-btn--primary {
     border-color: #b51d2f;
     background: linear-gradient(180deg, #d42a3e, var(--erp-accent));
@@ -479,15 +470,7 @@ input[type="reset"] {
     background: linear-gradient(180deg, #c62539, var(--erp-accent-hover));
     box-shadow: 0 4px 12px -3px rgb(140 26 43 / 40%), inset 0 1px 0 rgb(255 255 255 / 16%);
   }
-  .erp-btn--brand {
-    border-color: var(--erp-brand-deep);
-    background: linear-gradient(180deg, var(--erp-brand-strong), var(--erp-brand));
-    color: #fff;
-    box-shadow: 0 1px 2px rgb(7 30 60 / 24%), inset 0 1px 0 rgb(255 255 255 / 12%);
-  }
-  .erp-btn--brand:hover:not(:disabled) {
-    background: linear-gradient(180deg, var(--erp-brand), var(--erp-brand-deep));
-  }
+
   .erp-btn--secondary {
     border-color: var(--erp-border-strong);
     background: var(--erp-surface);
@@ -498,23 +481,7 @@ input[type="reset"] {
     border-color: #b6c3d0;
     background: var(--erp-surface-hover);
   }
-  .erp-btn--ghost {
-    background: transparent;
-    color: var(--erp-ink-muted);
-  }
-  .erp-btn--ghost:hover:not(:disabled) {
-    background: var(--erp-surface-sunken);
-    color: var(--erp-ink);
-  }
-  .erp-btn--danger {
-    border-color: var(--erp-danger-border);
-    background: var(--erp-danger-bg);
-    color: var(--erp-danger);
-  }
-  .erp-btn--danger:hover:not(:disabled) {
-    border-color: #e5a5ae;
-    background: #fbe2e6;
-  }
+
   .erp-btn:disabled,
   .erp-btn[aria-disabled="true"] {
     cursor: not-allowed;
@@ -522,16 +489,6 @@ input[type="reset"] {
     box-shadow: none;
   }
 
-  /* Esqueleto de carga. */
-  .erp-skeleton {
-    border-radius: var(--erp-radius-sm);
-    background: linear-gradient(90deg, var(--erp-surface-sunken) 0%, #e9eef4 45%, var(--erp-surface-sunken) 90%) 0 0 / 220% 100%;
-    animation: erp-skeleton 1.4s ease-in-out infinite;
-  }
-}
-@keyframes erp-skeleton {
-  from { background-position: 100% 0; }
-  to { background-position: -120% 0; }
 }
 
 /* Alias de botones heredados: primario de diálogo y acción secundaria. */

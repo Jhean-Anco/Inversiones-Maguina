@@ -1,4 +1,4 @@
-import { solicitarApi } from "../api-cliente";
+import { solicitarApi, solicitarApiCacheada } from "../api-cliente";
 import { servicioCategorias } from "./catalogos.service";
 
 export type OpcionCatalogo = { id: string; nombre: string; codigo?: string; descripcion?: string | null };
@@ -95,7 +95,7 @@ export type ConfiguracionPrecio = {
 };
 
 export const servicioProductos = {
-  catalogos: () => solicitarApi<CatalogosProducto>("/inventario/productos/catalogos"),
+  catalogos: () => solicitarApiCacheada<CatalogosProducto>("/inventario/productos/catalogos"),
   alertasStockBajo: (pagina = 1, porPagina = 20) => solicitarApi<PaginaAlertasStockBajo>(`/inventario/productos/alertas-stock-bajo?${new URLSearchParams({ pagina: String(pagina), porPagina: String(porPagina) })}`),
   listar: (pagina: number, porPagina: number, busqueda: string, filtros: { estado?: string; marca?: string; precio?: string; existencia?: string } = {}) => {
     const parametros = new URLSearchParams({ pagina: String(pagina), porPagina: String(porPagina), busqueda, ...filtros });

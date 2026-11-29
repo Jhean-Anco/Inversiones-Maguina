@@ -25,9 +25,9 @@ type Props = { modulo: ReturnType<typeof useEntradasStock>; alCerrar: () => void
 
 /** Pagos vigentes de la compra como partes del pago: todas con su importe salvo la última, que toma el resto. */
 function partesIniciales(compra?: EntradaStock): ParteCobro[] {
-  const pagos = (compra?.pagos ?? []).filter((pago) => pago.cuentaFinancieraId);
+  const pagos = (compra?.pagos ?? []).filter((pago): pago is typeof pago & { cuentaFinancieraId: string } => Boolean(pago.cuentaFinancieraId));
   if (!pagos.length) return [parteCobroVacia()];
-  return pagos.map((pago, indice) => ({ ...parteCobroVacia(), cuentaId: pago.cuentaFinancieraId ?? "", medioPago: pago.medioPago, monto: indice < pagos.length - 1 ? Number(pago.importePagado).toFixed(2) : "" }));
+  return pagos.map((pago, indice) => ({ ...parteCobroVacia(), cuentaId: pago.cuentaFinancieraId, medioPago: pago.medioPago, monto: indice < pagos.length - 1 ? Number(pago.importePagado).toFixed(2) : "" }));
 }
 
 function Tarjeta({ paso, id, titulo, extra, children }: { paso: number; id: string; titulo: string; extra?: React.ReactNode; children: React.ReactNode }) {
