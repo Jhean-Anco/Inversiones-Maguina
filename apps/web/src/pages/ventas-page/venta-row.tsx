@@ -68,7 +68,7 @@ export function VentaRow({ venta, puedeEmitirNotas, puedeAnular, onConsultarEsta
         <div className={c.rowActions}>
           {puedeImprimir && <MenuImpresion origen={{ ingresoId: venta.id }} codigo={venta.codigoComprobante} />}
           {onEditarNota && venta.tipoComprobante === "NOTA_VENTA" && venta.estado === "REGISTRADO" && <BotonAccion tono="informativa" etiqueta={`Editar ${venta.codigoComprobante}`} onClick={() => onEditarNota(venta)} icono={<Pencil aria-hidden="true" size={16} />} />}
-          {onAplicarGarantia && venta.estado === "EMITIDO" && (venta.mototaxis?.length ?? 0) > 0 && <BotonAccion tono="advertencia" etiqueta={`Aplicar garantía a la venta ${venta.codigoComprobante}`} onClick={() => onAplicarGarantia(venta)} icono={<ShieldCheck aria-hidden="true" size={16} />} />}
+          {onAplicarGarantia && (venta.estado === "EMITIDO" || venta.estado === "REGISTRADO") && venta.mototaxis?.some((moto) => moto.garantiaModeloActiva || moto.garantiaAplicada) && <BotonAccion tono="advertencia" etiqueta={`Aplicar garantía a la venta ${venta.codigoComprobante}`} onClick={() => onAplicarGarantia(venta)} icono={<ShieldCheck aria-hidden="true" size={16} />} />}
           {puedeEmitirNota && (
             <>
               <BotonAccion tono="informativa" etiqueta={`Emitir nota de cr\u00e9dito para ${venta.codigoComprobante}`} onClick={() => onEmitirNota(venta, "NOTA_CREDITO")} icono={<span className="text-[11px] font-[850] tracking-[-.025em]" aria-hidden="true">NC</span>} />

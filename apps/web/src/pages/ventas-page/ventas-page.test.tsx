@@ -674,7 +674,7 @@ describe("respuestas tardías del historial de ventas", () => {
     renderPagina({ puedeCrear: false });
     await screen.findByText("B001-000001");
     window.dispatchEvent(new Event("resize"));
-    await waitFor(() => expect(mocks.listarVentas).toHaveBeenLastCalledWith("REPUESTOS", 1, 4, "", "", "", "TODAS", false));
+    await waitFor(() => expect(mocks.listarVentas).toHaveBeenLastCalledWith("REPUESTOS", 1, 8, "", "", "", "TODAS", false));
     if (anchoOriginal) Object.defineProperty(window, "innerWidth", anchoOriginal);
   });
 

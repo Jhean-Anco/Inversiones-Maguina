@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
-export type AnchoDialogo = "sm" | "md" | "lg";
+type AnchoDialogo = "sm" | "md" | "lg";
 
 type DialogoProps = {
   /** Título visible y nombre accesible del diálogo. */

@@ -1,4 +1,4 @@
-export type PermisoNavegacion =
+type PermisoNavegacion =
   | "INGRESOS.CREAR"
   | "INGRESOS.LEER"
   | "INVENTARIO.CREAR"
@@ -59,7 +59,7 @@ export const elementosAside: ModuloAside[] = [
     nombre: "Inventario",
     icono: "inventario",
     hijos: [
-      { nombre: "Mototaxis", ruta: "/inventario/mototaxis", rutasRelacionadas: ["/mototaxis/garantias"].map((ruta) => ({ ruta, permiso: "MOTOTAXIS.LEER" as const })), permiso: "MOTOTAXIS.LEER" },
+      { nombre: "Mototaxis", ruta: "/inventario/mototaxis", permiso: "MOTOTAXIS.LEER" },
       { nombre: "Repuestos", ruta: "/inventario/productos", permiso: "INVENTARIO.LEER" },
       { nombre: "Ajustes de inventario de repuestos", ruta: "/inventario/movimientos-ajustes", permiso: "INVENTARIO.LEER" },
       { nombre: "Ajustes de inventario de mototaxis", ruta: "/mototaxis/movimientos", permiso: "MOTOTAXIS.LEER" },

@@ -1,7 +1,7 @@
 import { BadGatewayException, BadRequestException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { rucPeruValido } from "./ruc-peru";
 
-export type TipoDocumentoIdentidad = "DNI" | "RUC";
+type TipoDocumentoIdentidad = "DNI" | "RUC";
 
 export type IdentidadPeru = {
   tipoDocumento: TipoDocumentoIdentidad;

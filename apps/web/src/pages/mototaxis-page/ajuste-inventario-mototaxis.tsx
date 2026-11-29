@@ -11,6 +11,7 @@ import { useConfirmarCancelacionFormulario } from "../../hooks/use-confirmar-can
 import { ErrorApi } from "../../services/api-cliente";
 import { servicioMototaxis, type AjusteInventarioMototaxi, type ModeloMototaxi, type ReconteoModeloMototaxi } from "../../services/mototaxis.service";
 import { ventasClasses as c } from "../ventas-page/ventas-classes";
+import "./mototaxis-listado.css";
 
 const LIMITE_OBSERVACION = 2000;
 const fechaHora = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
@@ -24,11 +25,17 @@ const tonos = {
   SIN_CAMBIO: { etiqueta: "Sin diferencia", caja: "border-[#dbe3e9] bg-[#f3f6f9] text-[#52697d]", punto: "bg-[#52697d]" },
 } as const;
 
+type FiltroAjuste = "TODOS" | keyof typeof tonos;
+const tipoAjuste = (ajuste: AjusteInventarioMototaxi): keyof typeof tonos => {
+  const variacion = ajuste.cantidadContada - ajuste.cantidadSistema;
+  return !ajuste.aplicado || variacion === 0 ? "SIN_CAMBIO" : variacion > 0 ? "ALZA" : "BAJA";
+};
+
 const encabezado = <tr><th>Fecha y hora</th><th>Modelo</th><th>Anterior</th><th>Variación</th><th>Final</th><th>Motivo</th><th>Responsable</th></tr>;
 
 function FilaAjuste({ ajuste }: { ajuste: AjusteInventarioMototaxi }) {
   const variacion = ajuste.cantidadContada - ajuste.cantidadSistema;
-  const tono = !ajuste.aplicado ? tonos.SIN_CAMBIO : tonos[variacion > 0 ? "ALZA" : variacion < 0 ? "BAJA" : "SIN_CAMBIO"];
+  const tono = tonos[tipoAjuste(ajuste)];
   return <tr>
     <td className="whitespace-nowrap [font-variant-numeric:tabular-nums] text-[#142b42]"><time dateTime={ajuste.creadoEn}>{fechaHora.format(new Date(ajuste.creadoEn))}</time></td>
     <td>
@@ -222,6 +229,7 @@ export function AjusteInventarioMototaxis({ puedeAjustar }: { puedeAjustar: bool
   const [modelos, setModelos] = useState<ModeloMototaxi[]>([]);
   const [ajustes, setAjustes] = useState<AjusteInventarioMototaxi[]>([]);
   const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState<FiltroAjuste>("TODOS");
   const [abierto, setAbierto] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -239,10 +247,16 @@ export function AjusteInventarioMototaxis({ puedeAjustar }: { puedeAjustar: bool
 
   const filtrados = useMemo(() => {
     const termino = busqueda.trim().toLocaleLowerCase("es");
-    if (!termino) return ajustes;
-    return ajustes.filter((ajuste) => [ajuste.codigo, ajuste.marca, ajuste.modelo, ajuste.version, ajuste.motivo, ajuste.usuario, ajuste.observacion]
+    const porTipo = filtro === "TODOS" ? ajustes : ajustes.filter((ajuste) => tipoAjuste(ajuste) === filtro);
+    if (!termino) return porTipo;
+    return porTipo.filter((ajuste) => [ajuste.codigo, ajuste.marca, ajuste.modelo, ajuste.version, ajuste.motivo, ajuste.usuario, ajuste.observacion]
       .some((valor) => valor?.toLocaleLowerCase("es").includes(termino)));
-  }, [ajustes, busqueda]);
+  }, [ajustes, busqueda, filtro]);
+  const conteos = useMemo(() => {
+    const total = { ALZA: 0, BAJA: 0, SIN_CAMBIO: 0 };
+    for (const ajuste of ajustes) total[tipoAjuste(ajuste)] += 1;
+    return total;
+  }, [ajustes]);
 
   const notificacion = aviso && <NotificacionFlotante tipo="exito" mensaje={aviso} onCerrar={() => setAviso("")} />;
 
@@ -250,14 +264,23 @@ export function AjusteInventarioMototaxis({ puedeAjustar }: { puedeAjustar: bool
   if (abierto) return <>{notificacion}<FormularioAjusteMototaxis modelos={modelos} alCerrar={() => setAbierto(false)}
     alGuardar={(mensaje) => { setAbierto(false); setAviso(mensaje); void cargar(); }} /></>;
 
-  return <section className={c.page}>
+  return <section className={`${c.page} mototaxis-listado`}>
     {puedeAjustar && <RegistrarAccionPrincipal etiqueta="Nuevo ajuste de mototaxis" onClick={() => { setAviso(""); setAbierto(true); }} />}
     {notificacion}
     {error && !cargando && <NotificacionFlotante mensaje={error} onCerrar={() => setError("")} />}
-    <div className={c.toolbar}>
-      <label className={`${c.search} listado-maestro-busqueda-icono`}>
+    <div className={c.filtrosLinea}>
+      <label className={`${c.search} ${c.buscadorLinea} listado-maestro-busqueda-icono`}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
         <input type="search" value={busqueda} placeholder="Buscar modelo, código o motivo" aria-label="Buscar ajustes de inventario de mototaxis" onChange={(evento) => setBusqueda(evento.target.value)} />
+      </label>
+      <label className={`${c.selectField} ${c.selectLinea}`}>
+        <select aria-label="Filtrar por variación" value={filtro} onChange={(evento) => setFiltro(evento.target.value as FiltroAjuste)}>
+          <option value="TODOS">Todos ({ajustes.length})</option>
+          <option value="ALZA">Aumentos ({conteos.ALZA})</option>
+          <option value="BAJA">Disminuciones ({conteos.BAJA})</option>
+          <option value="SIN_CAMBIO">Sin diferencia ({conteos.SIN_CAMBIO})</option>
+        </select>
+        <ChevronDown aria-hidden="true" />
       </label>
     </div>
     <ListadoMaestro<AjusteInventarioMototaxi>
@@ -266,10 +289,11 @@ export function AjusteInventarioMototaxis({ puedeAjustar }: { puedeAjustar: bool
       registros={filtrados}
       cargando={cargando}
       claseCabecera={c.header}
-      claseTabla={c.table}
+      claseTabla={`${c.table} mototaxis-tabla`}
       claseContenedor={c.tableScroll}
+      resetKey={`${busqueda}|${filtro}`}
       paginacion={{ modo: "local" }}
-      vacio={<div className={c.empty}><strong>No hay ajustes para mostrar</strong><span>{busqueda.trim() ? "Prueba con otra búsqueda." : "Los reconteos que registres aparecerán aquí."}</span></div>}
+      vacio={<div className={c.empty}><strong>No hay ajustes para mostrar</strong><span>{busqueda.trim() ? "Prueba con otra búsqueda." : filtro !== "TODOS" ? "Prueba con otro filtro." : "Los reconteos que registres aparecerán aquí."}</span></div>}
       encabezadoTabla={encabezado}
       renderizarFila={(ajuste) => <FilaAjuste key={ajuste.id} ajuste={ajuste} />}
     />

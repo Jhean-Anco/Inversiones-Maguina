@@ -9,10 +9,18 @@ vi.mock("../../services/api-cliente", () => ({ urlApi: mocks.urlApi }));
 vi.mock("../../components/impresion/menu-impresion", () => ({ MenuImpresion: ({ codigo }: { codigo: string }) => <button>Imprimir {codigo}</button> }));
 vi.mock("../../components/ui/boton-accion", () => ({ BotonAccion: ({ etiqueta, onClick, href, disabled }: { etiqueta: string; onClick?: () => void; href?: string; disabled?: boolean }) => href ? <a href={href}>{etiqueta}</a> : <button disabled={disabled} onClick={onClick}>{etiqueta}</button> }));
 
-const base: VentaListado = { id: "v1", codigoVenta: "V1", codigoComprobante: "B001-1", fecha: "2026-11-27", tipoComprobante: "BOLETA", clienteNombre: " Ana ", clienteNumeroDocumento: "12345678", medioPago: "EFECTIVO", condicionPago: "CONTADO", subtotal: "100", igv: "18", total: "118", estado: "EMITIDO", estadoProveedor: "ACEPTADO_SUNAT", estadoAnulacion: null, motivoAnulacion: null, detalleProveedor: null, enlacePdf: null, enlaceXml: "/xml", enlaceCdr: "/cdr", mototaxis: [{ id: "m1", ingresoId: "v1", modeloId: "mod-1", garantiaAplicada: null, descripcion: "Bajaj RE 4S", cantidad: "1" }] };
+const base: VentaListado = { id: "v1", codigoVenta: "V1", codigoComprobante: "B001-1", fecha: "2026-11-27", tipoComprobante: "BOLETA", clienteNombre: " Ana ", clienteNumeroDocumento: "12345678", medioPago: "EFECTIVO", condicionPago: "CONTADO", subtotal: "100", igv: "18", total: "118", estado: "EMITIDO", estadoProveedor: "ACEPTADO_SUNAT", estadoAnulacion: null, motivoAnulacion: null, detalleProveedor: null, enlacePdf: null, enlaceXml: "/xml", enlaceCdr: "/cdr", mototaxis: [{ id: "m1", ingresoId: "v1", modeloId: "mod-1", garantiaModeloActiva: true, garantiaAplicada: null, descripcion: "Bajaj RE 4S", cantidad: "1" }] };
 
 describe("venta-row", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("solo ofrece aplicar garantía si el modelo vendido tiene garantía activa", () => {
+    const sinGarantia = { ...base, mototaxis: base.mototaxis!.map((moto) => ({ ...moto, garantiaModeloActiva: false })) };
+    const { rerender } = render(<table><tbody><VentaRow venta={sinGarantia} puedeEmitirNotas={false} puedeAnular={false} onConsultarEstado={vi.fn()} onEmitirNota={vi.fn()} onAnular={vi.fn()} onAplicarGarantia={vi.fn()} /></tbody></table>);
+    expect(screen.queryByRole("button", { name: /Aplicar garantía/ })).toBeNull();
+    rerender(<table><tbody><VentaRow venta={{ ...base, tipoComprobante: "NOTA_VENTA", estado: "REGISTRADO", estadoProveedor: "NO_APLICA" }} puedeEmitirNotas={false} puedeAnular={false} onConsultarEstado={vi.fn()} onEmitirNota={vi.fn()} onAnular={vi.fn()} onAplicarGarantia={vi.fn()} /></tbody></table>);
+    expect(screen.getByRole("button", { name: /Aplicar garantía/ })).toBeTruthy();
+  });
 
   it("expone acciones de nota, garantía, anulación, impresión y enlaces en comprobante aceptado", async () => {
     const user = userEvent.setup();

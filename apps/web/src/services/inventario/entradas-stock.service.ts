@@ -1,6 +1,6 @@
 import { solicitarApi } from "../api-cliente";
 
-export type LineaDocumentoCompra = {
+type LineaDocumentoCompra = {
   codigo: string;
   descripcion: string;
   unidad: string;
@@ -23,7 +23,7 @@ export type ProductoParaCompra = {
   factorAUnidadBase: string;
 };
 
-export type DetalleEntradaStock = {
+type DetalleEntradaStock = {
   id: string;
   productoId: string;
   presentacionId: string;

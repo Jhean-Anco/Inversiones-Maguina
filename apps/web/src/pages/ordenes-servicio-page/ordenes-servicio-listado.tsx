@@ -89,16 +89,14 @@ export function OrdenesServicioListado({
   return <section className={`${c.page} ordenes-page`}>
     {error && <NotificacionFlotante mensaje={error} />}
     {puedeCrear && <RegistrarAccionPrincipal etiqueta="Crear orden de servicio" onClick={onCrear} />}
-    <div className={c.toolbar}>
-      <label className={`${c.search} listado-maestro-busqueda-icono`}>
+    <div className={c.filtrosLinea}>
+      <label className={`${c.search} ${c.buscadorLinea} listado-maestro-busqueda-icono`}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
         <input type="search" value={busqueda} placeholder="Buscar por orden, cliente o vehículo" aria-label="Buscar órdenes de servicio" onChange={(evento) => onBuscar(evento.target.value)} />
       </label>
-      <div className={c.filters} role="group" aria-label="Filtrar por estado">
-        {filtrosVisibles.map(({ valor, etiqueta }) => <button key={valor} className={c.chip} type="button" aria-pressed={filtro === valor} onClick={() => setFiltro(valor)}>
-          {etiqueta}<span className={c.chipCount}>{conteos.get(valor) ?? 0}</span>
-        </button>)}
-      </div>
+      <select className={c.select} value={filtro} aria-label="Filtrar por estado" onChange={(evento) => setFiltro(evento.target.value as FiltroEstado)}>
+        {filtrosVisibles.map(({ valor, etiqueta }) => <option key={valor} value={valor}>{`${etiqueta} (${conteos.get(valor) ?? 0})`}</option>)}
+      </select>
     </div>
     <ListadoMaestro
       variante="tabla"

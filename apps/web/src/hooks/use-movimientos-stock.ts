@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ErrorApi } from "../services/api-cliente";
 import { tamanioTablaInicial } from "../components/ui/listado-maestro/paginacion-responsive";
 import { useCatalogoRecientes, type CatalogoReciente, MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../components/catalogo/use-catalogo-recientes";
-import { servicioMovimientosStock, type DatosAjusteStock, type MovimientoStock, type PaginaMovimientosStock, type ProductoParaAjuste } from "../services/inventario/movimientos-stock.service";
+import { servicioMovimientosStock, type DatosAjusteStock, type PaginaMovimientosStock, type ProductoParaAjuste } from "../services/inventario/movimientos-stock.service";
 
 export const MOTIVOS_AJUSTE = [
   { codigo: "INVENTARIO_FISICO", nombre: "Conteo de inventario" },
@@ -136,4 +136,3 @@ export function useMovimientosStock() {
 }
 
 export type ModuloMovimientosStock = ReturnType<typeof useMovimientosStock>;
-export type { MovimientoStock };

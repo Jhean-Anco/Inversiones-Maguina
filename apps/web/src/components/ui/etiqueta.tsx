@@ -1,6 +1,6 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
-export type TonoEtiqueta = "neutral" | "informativa" | "positiva" | "advertencia" | "peligro" | "marca";
+type TonoEtiqueta = "neutral" | "informativa" | "positiva" | "advertencia" | "peligro" | "marca";
 type PropiedadesEtiqueta = HTMLAttributes<HTMLSpanElement> & {
   children: ReactNode;
   tono?: TonoEtiqueta;

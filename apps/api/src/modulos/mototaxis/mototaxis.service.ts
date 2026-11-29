@@ -647,7 +647,7 @@ export class ServicioMototaxis {
     return db.transaction(async (tx) => {
       const [detalle] = await tx.select({ id: ingresosDetalle.id, modeloId: ingresosDetalle.mototaxiModeloId, cantidad: ingresosDetalle.cantidad, tipo: ingresosDetalle.tipo, fecha: ingresos.fecha, estado: ingresos.estado })
         .from(ingresosDetalle).innerJoin(ingresos, eq(ingresos.id, ingresosDetalle.ingresoId)).where(eq(ingresosDetalle.id, detalleId)).for("update").limit(1);
-      if (!detalle || detalle.tipo !== "MOTOTAXI" || !detalle.modeloId || detalle.estado !== "EMITIDO") throw new BadRequestException("La línea debe pertenecer a una venta emitida de mototaxi.");
+      if (!detalle || detalle.tipo !== "MOTOTAXI" || !detalle.modeloId || !["EMITIDO", "REGISTRADO"].includes(detalle.estado)) throw new BadRequestException("La línea debe pertenecer a una venta vigente de mototaxi.");
       const [existente] = await tx.select().from(garantiasVentasMototaxis).where(eq(garantiasVentasMototaxis.ingresoDetalleId, detalleId)).limit(1);
       if (existente) return existente;
       const [politica] = await tx.select().from(garantiasModelosMototaxis).where(and(eq(garantiasModelosMototaxis.modeloId, detalle.modeloId), eq(garantiasModelosMototaxis.activa, true))).limit(1);
@@ -699,7 +699,7 @@ export class ServicioMototaxis {
       const [detalleVenta] = await db.select({ id: ingresosDetalle.id, ingresoId: ingresosDetalle.ingresoId, modeloId: ingresosDetalle.mototaxiModeloId, tipo: ingresosDetalle.tipo, fecha: ingresos.fecha, estado: ingresos.estado })
         .from(ingresosDetalle).innerJoin(ingresos, eq(ingresos.id, ingresosDetalle.ingresoId))
         .where(eq(ingresosDetalle.id, d.ingresoDetalleId)).limit(1);
-      if (!detalleVenta || detalleVenta.tipo !== "MOTOTAXI" || !detalleVenta.modeloId || detalleVenta.estado !== "EMITIDO") throw new BadRequestException("El artículo elegido no corresponde a una venta emitida de mototaxi.");
+      if (!detalleVenta || detalleVenta.tipo !== "MOTOTAXI" || !detalleVenta.modeloId || !["EMITIDO", "REGISTRADO"].includes(detalleVenta.estado)) throw new BadRequestException("El artículo elegido no corresponde a una venta vigente de mototaxi.");
       const [modeloGarantia] = await db.select({ modeloId: sql<string>`coalesce(${comprasMototaxisDetalle.modeloId}, ${unidadesMototaxis.modeloId})` })
         .from(garantiasMototaxis)
         .leftJoin(comprasMototaxisDetalle, eq(garantiasMototaxis.compraDetalleId, comprasMototaxisDetalle.id))

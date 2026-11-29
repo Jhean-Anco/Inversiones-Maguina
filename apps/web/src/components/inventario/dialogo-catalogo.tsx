@@ -19,9 +19,6 @@ export function estadoPrecio(precio: { vigenteDesde?: string | null; vigenteHast
   return "Vigente";
 }
 
-export const clasesCamposPrecio = "grid gap-3 sm:grid-cols-2 [&_label]:grid [&_label]:gap-1.5 [&_label]:text-sm [&_label]:font-medium [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:w-full [&_select]:w-full [&_input]:rounded-md [&_select]:rounded-md [&_input]:border [&_select]:border [&_input]:border-[var(--erp-border)] [&_select]:border-[var(--erp-border)] [&_input]:bg-[var(--erp-surface)] [&_select]:bg-[var(--erp-surface)] [&_input]:p-2 [&_select]:p-2";
-export const clasesTablaDialogo = "w-full border-collapse text-sm [&_td]:text-center [&_th]:text-center [&_td]:border-t [&_th]:border-t [&_td]:border-[var(--erp-border)] [&_th]:border-[var(--erp-border)] [&_td]:px-3 [&_th]:px-3 [&_td]:py-2 [&_th]:py-2 [&_th]:text-xs [&_th]:font-medium";
-
 type Props = {
   titulo: string;
   articulo: string;

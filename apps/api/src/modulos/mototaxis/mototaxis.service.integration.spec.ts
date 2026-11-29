@@ -440,7 +440,7 @@ describe("garantías y reclamos", () => {
 
     await assert.rejects(servicio.aplicarGarantiaVenta("x"), esBadRequest());
     for (const detalleId of [randomUUID(), venta.detalles[1], anulada.detalles[0]]) {
-      await assert.rejects(servicio.aplicarGarantiaVenta(detalleId), esBadRequest(/venta emitida de mototaxi/));
+      await assert.rejects(servicio.aplicarGarantiaVenta(detalleId), esBadRequest(/venta vigente de mototaxi/));
     }
     await assert.rejects(servicio.aplicarGarantiaVenta(venta.detalles[2]), esConflicto);
     await assert.rejects(servicio.aplicarGarantiaVenta(ventaAntigua.detalles[0]), esConflicto);
@@ -469,7 +469,7 @@ describe("garantías y reclamos", () => {
       [[], /reclamo no son válidos/], [{ ...base, garantiaId: "x" }, /garantía válida/], [{ ...base, fecha: "hoy" }, /fecha válida/],
       [{ ...base, fecha: manana }, /no puede ser futura/], [{ ...base, descripcionFalla: "" }, /obligatorio/], [{ ...base, costoTotal: "x" }, /importe válido/],
       [{ ...base, costoTotal: 1_000_000_000_000 }, /máximo permitido/], [{ ...base, ingresoDetalleId: "x" }, /artículo vendido válido/],
-      [{ ...base, ingresoDetalleId: ventaOtro.detalles[1] }, /venta emitida de mototaxi/], [{ ...base, ingresoDetalleId: ventaOtro.detalles[0] }, /no corresponde al modelo/],
+      [{ ...base, ingresoDetalleId: ventaOtro.detalles[1] }, /venta vigente de mototaxi/], [{ ...base, ingresoDetalleId: ventaOtro.detalles[0] }, /no corresponde al modelo/],
       [{ ...base, fecha: sumarDias(hoy, -6), ingresoDetalleId: ventaModelo.detalles[0] }, /anterior a la venta/],
       [{ ...base, fecha: sumarDias(hoy, -30) }, /fuera de la vigencia/],
     ] as const) {

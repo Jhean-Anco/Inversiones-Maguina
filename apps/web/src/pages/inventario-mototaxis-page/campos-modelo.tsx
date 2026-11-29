@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 // Piezas de formulario con la paleta de Órdenes de servicio (inputs de 46px, foco azul, tarjetas numeradas).
-export const claseControl = "box-border h-[46px] w-full min-w-0 rounded-[10px] border border-[#c5d1db] bg-white px-3 text-[14px] text-[#142b42] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#8a9aab] focus:border-[#2878b9] focus:shadow-[0_0_0_3px_#2878b933] disabled:cursor-not-allowed disabled:bg-[#f3f6f9] aria-[invalid=true]:border-[#c91f32]";
+const claseControl = "box-border h-[46px] w-full min-w-0 rounded-[10px] border border-[#c5d1db] bg-white px-3 text-[14px] text-[#142b42] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#8a9aab] focus:border-[#2878b9] focus:shadow-[0_0_0_3px_#2878b933] disabled:cursor-not-allowed disabled:bg-[#f3f6f9] aria-[invalid=true]:border-[#c91f32]";
 const claseArea = "box-border min-h-[96px] w-full resize-y rounded-[10px] border border-[#c5d1db] bg-white p-3 text-[14px] leading-[1.5] text-[#142b42] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#8a9aab] focus:border-[#2878b9] focus:shadow-[0_0_0_3px_#2878b933] disabled:cursor-not-allowed disabled:bg-[#f3f6f9] aria-[invalid=true]:border-[#c91f32]";
 
 export const clasesBoton = {

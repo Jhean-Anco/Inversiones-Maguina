@@ -50,14 +50,13 @@ describe("ReporteIngresosPage", () => {
     imprimir.mockRestore();
   });
 
-  it("muestra tarjetas en móvil y una gráfica vacía sin filas mensuales", async () => {
+  it("muestra la tabla en móvil y una gráfica vacía sin filas mensuales", async () => {
     mocks.viewport.mockReturnValue("mobile-portrait");
     mocks.reporte.mockResolvedValue({ ...datos, porMes: [] });
     render(<ReporteIngresosPage />);
 
     expect(await screen.findByText("No hay comprobantes para mostrar en este periodo.")).toBeTruthy();
-    expect(screen.getByText("Factura").closest("article")).toBeTruthy();
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByText("Factura").closest("table")).toBeTruthy();
   });
 
   it("rechaza un periodo invertido y recupera la consulta al corregirlo", async () => {

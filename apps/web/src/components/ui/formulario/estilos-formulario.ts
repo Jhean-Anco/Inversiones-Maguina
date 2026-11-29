@@ -3,8 +3,6 @@ const base = "box-border w-full min-w-0 text-[length:var(--erp-text-md)] text-[v
 
 export const claseControlFormulario = `${base} h-11 rounded-[var(--erp-radius-sm)] border border-[var(--erp-border-strong)] bg-[var(--erp-surface)] px-3 hover:border-[#b6c3d0] focus:border-[var(--erp-focus)] aria-[invalid=true]:border-[var(--erp-danger)] aria-[invalid=true]:focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--erp-danger)_20%,transparent)]`;
 
-export const claseAreaFormulario = `${base} min-h-24 resize-y rounded-[var(--erp-radius-sm)] border border-[var(--erp-border-strong)] bg-[var(--erp-surface)] px-3 py-2.5 leading-relaxed hover:border-[#b6c3d0] focus:border-[var(--erp-focus)] aria-[invalid=true]:border-[var(--erp-danger)]`;
-
 /** Control dentro de un contenedor con unidad: el borde y el foco los pone el contenedor. */
 export const claseControlConUnidad = `${base} h-[42px] rounded-none border-0 bg-transparent px-3 shadow-none focus:shadow-none`;
 

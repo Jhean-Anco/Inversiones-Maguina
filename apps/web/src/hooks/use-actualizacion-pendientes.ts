@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export const INTERVALO_PENDIENTES_MS = 15_000;
+const INTERVALO_PENDIENTES_MS = 15_000;
 
 /**
  * Vuelve a cargar en silencio un listado mientras tenga documentos pendientes de SUNAT. No consulta con la pestaña

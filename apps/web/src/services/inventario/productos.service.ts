@@ -2,7 +2,7 @@ import { solicitarApi, solicitarApiCacheada } from "../api-cliente";
 import { servicioCategorias } from "./catalogos.service";
 
 export type OpcionCatalogo = { id: string; nombre: string; codigo?: string; descripcion?: string | null };
-export type UnidadMedida = { codigo: string; nombre: string };
+type UnidadMedida = { codigo: string; nombre: string };
 export type CatalogosProducto = {
   categorias: OpcionCatalogo[];
   marcas: OpcionCatalogo[];
@@ -60,8 +60,8 @@ export type Producto = {
   precios: PrecioProducto[];
 };
 export type ProductoTarjeta = Pick<Producto, "id" | "codigoInterno" | "nombre" | "descripcion" | "activo" | "categoriaId" | "categoria" | "marcaId" | "marca" | "unidadBaseCodigo" | "unidadBase" | "creadoEn" | "stockActual" | "stockMinimo" | "precioGeneral">;
-export type ConteosStockProductos = { todos: number; conStock: number; sinStock: number };
-export type ConteosEstadoProductos = { todos: number; activos: number; inactivos: number; stockBajo: number };
+type ConteosStockProductos = { todos: number; conStock: number; sinStock: number };
+type ConteosEstadoProductos = { todos: number; activos: number; inactivos: number; stockBajo: number };
 export type PaginaProductos = { items: ProductoTarjeta[]; total: number; pagina: number; porPagina: number; totalPaginas: number; conteosStock: ConteosStockProductos; conteosEstado: ConteosEstadoProductos };
 export type AlertaStockBajo = { id: string; codigo: string; nombre: string; stockActual: string; stockMinimo: string; unidad: string };
 export type PaginaAlertasStockBajo = { items: AlertaStockBajo[]; total?: number; pagina: number; porPagina: number; hayMas: boolean };

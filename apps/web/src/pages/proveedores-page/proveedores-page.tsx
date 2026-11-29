@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { ErrorApi } from "../../services/api-cliente";
 import { servicioIdentidad } from "../../services/identidad.service";
 import { servicioProveedores, type DatosProveedorNuevo, type FichaProveedor, type ProveedorRegistrado } from "../../services/proveedores.service";
-import { tamanioListadoSegunPantalla } from "../../components/ui/listado-maestro/paginacion-responsive";
+import { tamanioTablaInicial } from "../../components/ui/listado-maestro/paginacion-responsive";
 import { BotonAccion } from "../../components/ui/boton-accion";
 import { Eye } from "lucide-react";
 import { BuscadorDirectorio, directorioClasses, Opcional, precargaBusqueda, SelectDirectorio, VacioDirectorio } from "../../components/ui/directorio/directorio";
@@ -25,7 +25,7 @@ export function ProveedoresPage({ puedeCrear }: { puedeCrear: boolean }) {
   const navegar = useNavigate();
   const [proveedores, setProveedores] = useState<ProveedorRegistrado[]>([]);
   const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(() => tamanioListadoSegunPantalla(window.innerWidth, "tabla"));
+  const [porPagina, setPorPagina] = useState(tamanioTablaInicial);
   const [total, setTotal] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
   const [busqueda, setBusqueda] = useState("");

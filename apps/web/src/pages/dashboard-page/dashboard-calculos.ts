@@ -110,8 +110,8 @@ export function construirCascadaCaja(items: ReadonlyArray<{ moneda: string; conc
 }
 
 export type MetricaCalor = "importe" | "operaciones";
-export type CeldaCalor = { hora: number; valor: number; operaciones: number; total: number; intensidad: number };
-export type FilaCalor = { dia: number; nombre: string; nombreCompleto: string; celdas: CeldaCalor[] };
+type CeldaCalor = { hora: number; valor: number; operaciones: number; total: number; intensidad: number };
+type FilaCalor = { dia: number; nombre: string; nombreCompleto: string; celdas: CeldaCalor[] };
 export type MapaCalor = {
   horas: number[];
   filas: FilaCalor[];

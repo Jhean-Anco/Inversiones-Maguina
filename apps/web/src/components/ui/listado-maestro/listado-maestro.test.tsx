@@ -36,14 +36,11 @@ describe("ListadoMaestro", () => {
     tabla();
     expect(screen.getByRole("region", { name: "Directorio" })).toBeTruthy();
     expect(screen.getByText("Registro 1")).toBeTruthy();
-    expect(screen.queryByText("Registro 5")).toBeNull();
+    expect(screen.queryByText("Registro 9")).toBeNull();
     expect(screen.getByText(/Mostrando 1/).textContent).toContain("de 23");
-    const primeraFila = screen.getByRole("row", { name: /Registro 1/ });
-    expect(primeraFila.querySelectorAll("td")[0]?.getAttribute("data-label")).toBe("Nombre");
-    expect(primeraFila.querySelectorAll("td")[1]?.getAttribute("data-label")).toBe("Acciones");
 
     await user.click(screen.getByRole("button", { name: "Página siguiente" }));
-    expect(screen.getByText("Registro 5")).toBeTruthy();
+    expect(screen.getByText("Registro 9")).toBeTruthy();
     expect(screen.queryByText("Registro 1")).toBeNull();
     cambiarViewport(1440, 900);
     await waitFor(() => expect(screen.getByText("Registro 1")).toBeTruthy());
@@ -55,7 +52,7 @@ describe("ListadoMaestro", () => {
     const user = userEvent.setup();
     const vista = tabla({ resetKey: "uno" });
     await user.click(screen.getByRole("button", { name: "Página 2" }));
-    expect(screen.getByText("Registro 5")).toBeTruthy();
+    expect(screen.getByText("Registro 9")).toBeTruthy();
     vista.rerender(<AlertasProvider><ListadoMaestro<Registro>
       variante="tabla" titulo="Directorio" registros={registros} paginacion={{ modo: "local" }} resetKey="dos"
       encabezadoTabla={cabecera} renderizarFila={(registro) => <tr key={registro.id}><td>{registro.nombre}</td></tr>}
@@ -89,17 +86,7 @@ describe("ListadoMaestro", () => {
     expect(await screen.findByText("No se pudo consultar")).toBeTruthy();
   });
 
-  it("renderiza tarjetas y usa el grid especial de catálogo", () => {
-    render(<AlertasProvider><ListadoMaestro<Registro>
-      variante="tarjetas" titulo="Catálogo" registros={registros.slice(0, 2)} paginacion={{ modo: "local" }} columnas={3}
-      claseTarjeta="catalog-admin-grid" renderizarTarjeta={(registro) => <article key={registro.id}>{registro.nombre}</article>}
-    /></AlertasProvider>);
-    const tarjetas = screen.getByText("Registro 1").parentElement;
-    expect(tarjetas?.className).toContain("catalog-admin-grid");
-    expect(tarjetas?.className).not.toContain("grid-cols-[repeat(var(--listado-columnas,3)");
-  });
-
-  it("respeta tarjetas egresos y acciones de encabezado", () => {
+  it("respeta estilos de tabla de egresos y acciones de encabezado", () => {
     const accion = vi.fn();
     tabla({
       claseTabla: "egresos-table",

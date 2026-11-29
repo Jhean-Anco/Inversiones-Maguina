@@ -1,10 +1,10 @@
-﻿
+
 import { useLayoutEffect, useRef, type FormEventHandler, type ReactNode } from "react";
 import { SelectorCuentaFinanciera } from "../finanzas/selector-cuenta-financiera/selector-cuenta-financiera";
 import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import "../../pages/nuevo-ingreso-page/nuevo-ingreso-page.css";
 
-export type PagoDocumentoCompra = { clave: string; cuentaFinancieraId: string; medioPago: string; importe: string };
+type PagoDocumentoCompra = { clave: string; cuentaFinancieraId: string; medioPago: string; importe: string };
 
 type CompraDocumentoProps = {
   titulo: string;

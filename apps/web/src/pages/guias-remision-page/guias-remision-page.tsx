@@ -1,5 +1,5 @@
 import { useAlertas, type TipoNotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
-import { FileCheck, FileCode, FileText, RefreshCw } from "lucide-react";
+import { ChevronDown, FileCheck, FileCode, FileText, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MenuImpresion } from "../../components/impresion/menu-impresion";
 import { RegistrarAccionPrincipal } from "../../components/ui/accion-principal/accion-principal";
@@ -7,10 +7,11 @@ import { BotonAccion } from "../../components/ui/boton-accion";
 import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maestro";
 import { tamanioTablaInicial } from "../../components/ui/listado-maestro/paginacion-responsive";
 import { urlApi } from "../../services/api-cliente";
-import { servicioIngresos, type GuiaRemision } from "../../services/ingresos.service";
+import { servicioIngresos, type GrupoGuiasRemision, type GuiaRemision } from "../../services/ingresos.service";
 import { ventasClasses as c } from "../ventas-page/ventas-classes";
 import { documentoDeGuia } from "./documento-guia";
 import { FormularioGuiaRemision } from "./formulario-guia-remision";
+import "./guias-remision-listado.css";
 
 const rechazada = (estado: string) => estado.startsWith("ERROR") || estado.startsWith("RECHAZADO");
 
@@ -46,6 +47,7 @@ export function GuiasRemisionPage({ puedeCrear = false }: { puedeCrear?: boolean
   const [total, setTotal] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
   const [busqueda, setBusqueda] = useState("");
+  const [grupo, setGrupo] = useState<GrupoGuiasRemision>("TODAS");
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(tamanioTablaInicial);
   const [cargando, setCargando] = useState(true);
@@ -59,7 +61,7 @@ export function GuiasRemisionPage({ puedeCrear = false }: { puedeCrear?: boolean
     let vigente = true;
     const temporizador = window.setTimeout(() => {
       setCargando(true);
-      void servicioIngresos.listarGuias(pagina, porPagina, "TODAS", busqueda).then((resultado) => {
+      void servicioIngresos.listarGuias(pagina, porPagina, grupo, busqueda).then((resultado) => {
         if (!vigente) return;
         setGuias(resultado.items); setTotal(resultado.total); setTotalPaginas(resultado.totalPaginas); setError("");
       }).catch((problema) => {
@@ -67,7 +69,7 @@ export function GuiasRemisionPage({ puedeCrear = false }: { puedeCrear?: boolean
       }).finally(() => { if (vigente) setCargando(false); });
     }, busqueda ? 220 : 0);
     return () => { vigente = false; window.clearTimeout(temporizador); };
-  }, [actualizada, pagina, porPagina, busqueda]);
+  }, [actualizada, pagina, porPagina, busqueda, grupo]);
 
   async function consultar(guia: GuiaRemision) {
     setConsultando(guia.id);
@@ -99,13 +101,22 @@ export function GuiasRemisionPage({ puedeCrear = false }: { puedeCrear?: boolean
   />;
 
   return (
-    <section className={c.page}>
+    <section className={`${c.page} guias-remision-page`}>
       {puedeCrear && <RegistrarAccionPrincipal etiqueta="Crear guía de remisión" onClick={() => setMostrarFormulario(true)} />}
-      <div className={c.toolbar}>
-        <label className={`${c.search} listado-maestro-busqueda-icono`}>
+      <div className={c.filtrosLinea}>
+        <label className={`${c.search} ${c.buscadorLinea} listado-maestro-busqueda-icono`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
           <input type="search" value={busqueda} placeholder="Buscar por guía, comprobante o cliente" aria-label="Buscar guías de remisión"
             onChange={(evento) => { setPagina(1); setBusqueda(evento.target.value); }} />
+        </label>
+        <label className={`${c.selectField} ${c.selectLinea}`}>
+          <select aria-label="Filtrar por estado SUNAT" value={grupo} onChange={(evento) => { setPagina(1); setGrupo(evento.target.value as GrupoGuiasRemision); }}>
+            <option value="TODAS">Todas las guías</option>
+            <option value="EMITIDAS">Emitidas</option>
+            <option value="PENDIENTES">Pendientes</option>
+            <option value="RECHAZADAS">Rechazadas</option>
+          </select>
+          <ChevronDown aria-hidden="true" />
         </label>
       </div>
       <ListadoMaestro<GuiaRemision>
@@ -115,8 +126,7 @@ export function GuiasRemisionPage({ puedeCrear = false }: { puedeCrear?: boolean
         cargando={cargando}
         error={error || undefined}
         claseCabecera={c.header}
-        centrarCeldas={false}
-        claseTabla={c.table}
+                claseTabla={`${c.table} guias-tabla`}
         claseContenedor={c.tableScroll}
         paginacion={{
           modo: "remota", pagina, tamanio: porPagina, total, totalPaginas,
@@ -125,7 +135,7 @@ export function GuiasRemisionPage({ puedeCrear = false }: { puedeCrear?: boolean
           alCambiarPagina: setPagina,
           alCambiarTamanio: (tamanio) => { setPorPagina(tamanio); setPagina(1); },
         }}
-        vacio={<div className={c.empty}><strong>No hay guías para mostrar</strong><span>{busqueda.trim() ? "Prueba con otra búsqueda." : "Las guías emitidas aparecerán aquí."}</span></div>}
+        vacio={<div className={c.empty}><strong>No hay guías para mostrar</strong><span>{busqueda.trim() || grupo !== "TODAS" ? "Prueba con otra búsqueda o filtro." : "Las guías emitidas aparecerán aquí."}</span></div>}
         encabezadoTabla={encabezado}
         renderizarFila={(guia) => {
           const visible = estadoVisible(guia.estado);

@@ -1,4 +1,4 @@
-import { Pencil, Power } from "lucide-react";
+import { ChevronDown, Pencil, Power } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { RegistrarAccionPrincipal } from "../../components/ui/accion-principal/accion-principal";
 import { BotonAccion } from "../../components/ui/boton-accion";
@@ -6,7 +6,10 @@ import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maes
 import { useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { servicioFinanzas, type CuentaFinanciera, type DatosCuentaFinanciera } from "../../services/finanzas.service";
 import { dialogosModeloClasses as d, tonosPill } from "../inventario-mototaxis-page/dialogos-modelo-classes";
+import { cotizacionesListadoClasses as c } from "../ordenes-cotizaciones-page/cotizaciones-tabla-classes";
+import { ordenesListadoClasses as o } from "../ordenes-servicio-page/ordenes-tabla-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
+import "./cuentas-financieras.css";
 import { cuentaVacia, datosDeCuenta, etiquetaTipo, identificadorCuenta, moneda, saldoConciliado } from "./finanzas-formatters";
 import { FormularioCuenta } from "./formulario-cuenta";
 
@@ -64,21 +67,24 @@ export function CuentasFinancieras({ puedeAdministrar, manejarError }: { puedeAd
   const cuentasVisibles = items.filter((cuenta) => (estado === "ACTIVAS") === cuenta.activa
     && normalizar([cuenta.nombre, cuenta.entidad, etiquetaTipo(cuenta.tipo)].filter(Boolean).join(" ")).includes(termino));
 
-  return <section className={v.page}>
+  return <section className={`${v.page} cuentas-financieras-page`}>
     {puedeAdministrar && <RegistrarAccionPrincipal etiqueta="Crear cuenta financiera" onClick={abrirNueva} />}
-    <div className={v.toolbar}>
-      <label className={`${v.search} listado-maestro-busqueda-icono`}>
+    <div className={o.filtrosLinea}>
+      <label className={`${c.search} ${c.buscadorLinea} listado-maestro-busqueda-icono`}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
         <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por nombre, entidad o tipo" aria-label="Buscar cuenta" />
       </label>
-      <div className={v.filters} role="group" aria-label="Estado">
-        {([["ACTIVAS", "Activas", activas.length], ["INACTIVAS", "Inactivas", items.length - activas.length]] as const).map(([valor, etiqueta, total]) =>
-          <button key={valor} type="button" className={v.chip} aria-pressed={estado === valor} onClick={() => setEstado(valor)}>{etiqueta}<span className={v.chipCount}>{total}</span></button>)}
-      </div>
+      <span className={c.selectWrap}>
+        <select className={c.select} aria-label="Filtrar por estado" value={estado} onChange={(e) => setEstado(e.target.value as FiltroEstado)}>
+          <option value="ACTIVAS">{`Activas (${activas.length})`}</option>
+          <option value="INACTIVAS">{`Inactivas (${items.length - activas.length})`}</option>
+        </select>
+        <ChevronDown className={c.selectIcon} aria-hidden="true" />
+      </span>
     </div>
     <ListadoMaestro<CuentaFinanciera> variante="tabla" titulo="Cuentas y medios de pago"
       registros={cuentasVisibles} paginacion={{ modo: "local" }} resetKey={`${busqueda}|${estado}`} cargando={cargando} error={errorCarga || undefined}
-      claseCabecera={v.header} centrarCeldas={false} claseTabla={v.table} claseContenedor={v.tableScroll}
+      claseCabecera={v.header} centrarCeldas claseTabla={`${v.table} cuentas-financieras-tabla`} claseContenedor={v.tableScroll}
       vacio={<div className={v.empty}><strong>No hay cuentas para mostrar</strong><span>{termino ? "Prueba con otra búsqueda." : estado === "ACTIVAS" ? "Registra la primera caja o cuenta del negocio." : "No hay cuentas desactivadas."}</span></div>}
       encabezadoTabla={<tr><th>Cuenta</th><th>Tipo</th><th>Número</th><th>Saldo calculado</th><th>Entradas del mes</th><th>Salidas del mes</th><th>Estado</th>{puedeAdministrar && <th>Acciones</th>}</tr>}
       renderizarFila={(cuenta) => {

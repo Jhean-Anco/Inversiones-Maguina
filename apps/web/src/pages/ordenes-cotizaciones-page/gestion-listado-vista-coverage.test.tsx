@@ -27,10 +27,10 @@ describe("GestionListadoVista con datos", () => {
 
     expect(screen.getByText("COT-ABIERTA")).toBeTruthy();
     expect(screen.queryByText("COT-CERRADA")).toBeNull();
-    expect(screen.getByRole("button", { name: /Abiertas/ }).textContent).toContain("1");
-    expect(screen.getByRole("button", { name: /Cerradas/ }).textContent).toContain("1");
+    expect(screen.getByRole("option", { name: "Abiertas (1)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Cerradas (1)" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /Cerradas/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por estado" }), { target: { value: "CERRADA" } });
     expect(screen.getByText("COT-CERRADA")).toBeTruthy();
     expect(screen.queryByText("COT-ABIERTA")).toBeNull();
 

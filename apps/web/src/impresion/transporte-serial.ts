@@ -9,7 +9,7 @@ export type PuertoSerial = {
 type ApiSerial = { requestPort: (opciones?: object) => Promise<PuertoSerial>; getPorts: () => Promise<PuertoSerial[]> };
 
 /** UUID del perfil SPP: permite elegir impresoras Bluetooth clásicas emparejadas (Chrome 117+). */
-export const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb";
+const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb";
 
 const api = () => (navigator as Navigator & { serial?: ApiSerial }).serial;
 

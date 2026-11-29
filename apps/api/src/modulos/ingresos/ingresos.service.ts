@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, exists, gt, gte, ilike, inArray, isNull, lte, not, or, sql } from "drizzle-orm";
-import { db, clientes, conductores, comprobantesRelacionados, comprobantesRelacionadosDetalle, cotizaciones, correlativosDocumentosInternos, cuentasFinancieras, entradasStockDetalle, garantiasVentasMototaxis, guiasRemision, ingresos, ingresosDetalle, ingresosPagos, marcasProductos, movimientosModelosMototaxis, movimientosStock, nubefactCorrelativos, seriesComprobantes, ordenesServicio, personas, personasDocumentos, preciosProductos, productos, productosCodigos, productosPresentaciones, saldosStock, tiposDocumento, tiposListasPrecio, tiposPersona, ubigeosPeru, unidadesMedida, modelosMototaxis, transportistas, trabajadores } from "@magina/database";
+import { db, clientes, conductores, comprobantesRelacionados, comprobantesRelacionadosDetalle, cotizaciones, correlativosDocumentosInternos, cuentasFinancieras, entradasStockDetalle, garantiasModelosMototaxis, garantiasVentasMototaxis, guiasRemision, ingresos, ingresosDetalle, ingresosPagos, marcasProductos, movimientosModelosMototaxis, movimientosStock, nubefactCorrelativos, seriesComprobantes, ordenesServicio, personas, personasDocumentos, preciosProductos, productos, productosCodigos, productosPresentaciones, saldosStock, tiposDocumento, tiposListasPrecio, tiposPersona, ubigeosPeru, unidadesMedida, modelosMototaxis, transportistas, trabajadores } from "@magina/database";
 import { validarConfiguracionEntorno } from "../../configuracion-entorno";
 import { lineaRepuestoVigente } from "../inventario/compras-vigentes.sql";
 import { fechaActualPeru } from "../../utilidades/fecha-peru";
@@ -886,6 +886,7 @@ export class ServicioIngresos {
     ]);
     const detallesMototaxi = tipoVenta === "MOTOTAXIS" && filas.length
       ? await db.select({ id: ingresosDetalle.id, ingresoId: ingresosDetalle.ingresoId, modeloId: ingresosDetalle.mototaxiModeloId, descripcion: ingresosDetalle.descripcion, cantidad: ingresosDetalle.cantidad,
+        garantiaModeloActiva: exists(db.select({ id: garantiasModelosMototaxis.id }).from(garantiasModelosMototaxis).where(and(eq(garantiasModelosMototaxis.modeloId, ingresosDetalle.mototaxiModeloId), eq(garantiasModelosMototaxis.activa, true)))).mapWith(Boolean),
         garantiaAplicada: { id: garantiasVentasMototaxis.id, iniciaEn: garantiasVentasMototaxis.iniciaEn, terminaEn: garantiasVentasMototaxis.terminaEn, mesesVigencia: garantiasVentasMototaxis.mesesVigencia, cantidad: garantiasVentasMototaxis.cantidad, alcance: garantiasVentasMototaxis.alcance, exclusiones: garantiasVentasMototaxis.exclusiones } })
         .from(ingresosDetalle).leftJoin(garantiasVentasMototaxis, eq(garantiasVentasMototaxis.ingresoDetalleId, ingresosDetalle.id)).where(and(inArray(ingresosDetalle.ingresoId, filas.map((fila) => fila.id)), eq(ingresosDetalle.tipo, "MOTOTAXI")))
       : [];

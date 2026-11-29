@@ -3,7 +3,7 @@ import { cn } from "../../../lib/utils";
 import { claseContenedorUnidad, claseControlConUnidad, claseControlFormulario } from "./estilos-formulario";
 
 /** Atributos que el campo entrega al control para asociar etiqueta, ayuda y error. */
-export type PropsControlFormulario = {
+type PropsControlFormulario = {
   id: string;
   className: string;
   "aria-describedby"?: string;

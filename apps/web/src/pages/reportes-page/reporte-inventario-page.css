@@ -1,0 +1,26 @@
+.reporte-inventario-page{font-size:14px}
+.reporte-inventario-tabla td:nth-child(2) strong{display:inline-block;max-width:280px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+@media(min-width:701px){
+.reporte-inventario-toolbar{flex-wrap:nowrap;gap:12px}
+.reporte-inventario-toolbar>label:first-child{flex:1 1 auto;width:auto;min-width:0}
+.reporte-inventario-toolbar>label:not(:first-child){flex:0 1 220px;min-width:0}
+.reporte-inventario-toolbar>button{flex:none;margin-left:0;white-space:nowrap}
+}
+@media(max-width:700px){
+.reporte-inventario-page{gap:14px}
+.reporte-inventario-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.reporte-inventario-toolbar>label{width:auto;min-width:0}
+.reporte-inventario-toolbar>label:first-child{grid-column:1/-1}
+.reporte-inventario-toolbar:has(>label:nth-of-type(3))>button{grid-column:1/-1}
+.reporte-inventario-toolbar>button{width:100%;margin:0;justify-content:center;padding:0 10px}
+.reporte-inventario-toolbar select{padding-left:12px!important;padding-right:34px!important;font-size:13px!important;text-overflow:ellipsis}
+}
+/* Mobile: tabla con scroll horizontal, una fila por registro (sin tarjetas) */
+:where(html[data-responsive-profile="mobile-portrait"]) .reporte-inventario-page .listado-maestro-tabla-scroll{overflow-x:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+:where(html[data-responsive-profile="mobile-portrait"]) .reporte-inventario-page .listado-maestro-tabla.reporte-inventario-tabla{display:table!important;width:max-content!important;min-width:860px!important}
+:where(html[data-responsive-profile="mobile-portrait"]) .reporte-inventario-page .listado-maestro-tabla.reporte-inventario-tabla.es-mototaxis{min-width:600px!important}
+:where(html[data-responsive-profile="mobile-portrait"]) .reporte-inventario-page .listado-maestro-tabla.reporte-inventario-tabla thead{position:static!important;display:table-header-group!important;width:auto!important;height:auto!important;margin:0!important;overflow:visible!important;clip:auto!important}
+:where(html[data-responsive-profile="mobile-portrait"]) .reporte-inventario-page .listado-maestro-tabla.reporte-inventario-tabla tbody{display:table-row-group!important;padding:0!important}
+:where(html[data-responsive-profile="mobile-portrait"]) .reporte-inventario-page .listado-maestro-tabla.reporte-inventario-tabla tbody tr{display:table-row!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+:where(html[data-responsive-profile="mobile-portrait"]) .reporte-inventario-page .listado-maestro-tabla.reporte-inventario-tabla tbody tr>td{display:table-cell!important;padding:10px 12px!important;border-top:1px solid #edf1f5!important;overflow-wrap:normal;text-align:center!important;vertical-align:middle}
+:where(html[data-responsive-profile="mobile-portrait"]) .reporte-inventario-page .listado-maestro-tabla.reporte-inventario-tabla tbody tr>td::before{content:none!important}

@@ -6,7 +6,7 @@ export type Periodo = "SEMANA" | "MES" | "TRIMESTRE" | "ANIO";
 export type Comparacion = "ANTERIOR" | "ANIO_PASADO";
 /** Un rango de fechas ya transcurrido; `dias` cuenta ambos extremos. */
 export type Tramo = { desde: string; hasta: string; dias: number };
-export type Limites = { inicio: string; fin: string };
+type Limites = { inicio: string; fin: string };
 export type RangosPeriodo = {
   periodo: Periodo;
   /** Días que dura el periodo completo en curso (7, 28 a 31, 90 a 92 o 365/366). */
@@ -139,7 +139,7 @@ export function variacionPorConcepto(dias: ReadonlyArray<PuntoIngresos>, rangos:
   });
 }
 
-export type PuntoRitmo = { dia: number; actual: number | null; proyeccion: number | null; anterior: number | null; anioPasado: number | null };
+type PuntoRitmo = { dia: number; actual: number | null; proyeccion: number | null; anterior: number | null; anioPasado: number | null };
 export type Ritmo = {
   puntos: PuntoRitmo[];
   acumuladoActual: number;
