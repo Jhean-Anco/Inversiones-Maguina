@@ -106,6 +106,75 @@ describe("ESC/POS", () => {
     expect(texto(ticketEscPos({ ...guia, items: [] }))).not.toContain("CANT");
     expect(texto(ticketEscPos({ ...guia, items: [{ ...guia.items[0], precioUnitario: null, total: "5.00" }] }))).toContain("S/ 5.00");
   });
+
+  it("imprime los campos opcionales de un comprobante mixto con adelanto", () => {
+    const documento: DocumentoImprimible = {
+      ...base,
+      tipo: "FACTURA",
+      electronico: true,
+      horaEmision: null,
+      fechaVencimiento: "2026-12-01",
+      emisor: { ...emisor!, nombreComercial: "", telefono: null, mensajePie: "Gracias", urlConsultaComprobantes: "https://consulta.test" },
+      cliente: { ...base.cliente, tipoDocumento: null, numeroDocumento: null, direccion: "Av. Norte" },
+      documentoModificado: null,
+      items: [
+        { ...base.items[0], precioUnitario: "1.00", descuento: null, total: null },
+        { ...base.items[1], precioUnitario: "5.00", descuento: "1.00", total: "4.00" },
+      ],
+      totales: { gravada: "4.00", exonerada: "1.00", inafecta: "2.00", descuento: "1.00", igv: "0.72", tasaIgv: "18.00", total: "7.72" },
+      adelanto: { monto: "2.00", saldo: "5.72" },
+      montoEnLetras: "SIETE CON 72/100 SOLES",
+      condicionPago: "CONTADO",
+      observacion: null,
+      hash: null,
+      cadenaQr: null,
+      leyenda: "",
+      advertencias: [],
+    };
+
+    const ticket = texto(ticketEscPos(documento));
+    expect(ticket).toContain("INVERSIONES DEMO SAC");
+    expect(ticket).toContain("FECHA DE VENC");
+    expect(ticket).toContain("Av. Norte");
+    expect(ticket).toContain("Dsct.");
+    expect(ticket).toContain("OP. GRAVADA");
+    expect(ticket).toContain("OP. EXONERADA");
+    expect(ticket).toContain("OP. INAFECTA");
+    expect(ticket).toContain("ADELANTO");
+    expect(ticket).toContain("FALTA PAGAR");
+    expect(ticket).toContain("IMPORTE EN LETRAS");
+    expect(ticket).toContain("Consulta en https://consulta.test");
+    expect(ticket).toContain("Gracias");
+  });
+
+  it("omite el desglose tributario cuando sus importes son cero", () => {
+    const documento: DocumentoImprimible = {
+      ...base,
+      tipo: "BOLETA",
+      electronico: true,
+      emisor: null,
+      horaEmision: null,
+      fechaVencimiento: null,
+      cliente: { ...base.cliente, tipoDocumento: null, numeroDocumento: "A-1", direccion: null },
+      totales: { gravada: "0", exonerada: "0", inafecta: "0", descuento: "0", igv: "0", tasaIgv: "18", total: "0" },
+      montoEnLetras: "",
+      documentoModificado: null,
+      items: [{ ...base.items[0], precioUnitario: null, descuento: null, total: null }],
+      cadenaQr: null,
+      hash: null,
+      condicionPago: "CONTADO",
+      medioPago: null,
+      observacion: null,
+      leyenda: "",
+      advertencias: [],
+    };
+    const ticket = texto(ticketEscPos(documento));
+    expect(ticket).toContain("MONEDA:");
+    expect(ticket).toContain("DOC.: A-1");
+    expect(ticket).not.toContain("OP. GRAVADA");
+    expect(ticket).not.toContain("DESCUENTOS");
+    expect(ticket).not.toContain("IMPORTE EN LETRAS");
+  });
 });
 
 describe("ticket y A4 HTML", () => {
@@ -169,5 +238,47 @@ describe("diseño del ticket y logo", () => {
     expect(ticket).toContain("Resumen:");
     // Solo líneas de texto: las que llevan comandos binarios (QR, imagen) no cuentan.
     for (const linea of ticket.split("\n")) if (!/[\u0000-\u001f]/.test(linea)) expect(linea.length).toBeLessThanOrEqual(48);
+  });
+
+  it("representa adelantos, desglose completo y datos del emisor alternativos", () => {
+    const orden: DocumentoImprimible = {
+      ...base,
+      tipo: "ORDEN_SERVICIO",
+      titulo: "Orden",
+      electronico: true,
+      horaEmision: null,
+      fechaVencimiento: null,
+      emisor: { ...emisor!, nombreComercial: null, telefono: null, correo: null, urlConsultaComprobantes: "https://consulta.example.test" },
+      cliente: { ...base.cliente, tipoDocumento: null, numeroDocumento: "12345678", direccion: "Calle Uno" },
+      datosExtra: [],
+      totales: { gravada: "80.00", exonerada: "5.00", inafecta: "3.00", descuento: "4.00", igv: "14.40", tasaIgv: "18.00", total: "98.40" },
+      adelanto: { monto: "20.00", saldo: "78.40" },
+      montoEnLetras: "NOVENTA Y OCHO SOLES",
+      condicionPago: "CREDITO",
+      medioPago: null,
+      cuotas: [{ cuota: 1, fecha: "2026-12-01", importe: "40.00" }, { cuota: 2, fecha: "2026-12-15", importe: "38.40" }],
+      documentoModificado: null,
+      observacion: null,
+      hash: null,
+      cadenaQr: null,
+      leyenda: "",
+      advertencias: [],
+      items: [{ codigo: null, descripcion: "Servicio", unidad: null, cantidad: "1", precioUnitario: null, descuento: null, total: null }],
+    };
+    const html = ticketHtml(orden);
+    expect(html).toContain("INVERSIONES DEMO SAC");
+    expect(html).toContain("RUC 20100066603");
+    expect(html).toContain(`DIRECCI\u00d3N: Calle Uno`);
+    expect(html).toContain("OP. GRAVADA");
+    expect(html).toContain("OP. EXONERADA");
+    expect(html).toContain("OP. INAFECTA");
+    expect(html).toContain("DESCUENTOS");
+    expect(html).toContain("ADELANTO");
+    expect(html).toContain("FALTA PAGAR");
+    expect(html).toContain("Cuota 2");
+    expect(html).toContain("Consulta en https://consulta.example.test");
+    expect(html).not.toContain("Tel.");
+    expect(html).not.toContain("<p>a@b.pe</p>");
+    expect(html).not.toContain("<p class=\"hash\">");
   });
 });

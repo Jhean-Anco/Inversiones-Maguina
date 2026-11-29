@@ -1,4 +1,4 @@
-import { solicitarApi } from "./api-cliente";
+import { solicitarApi, solicitarApiCacheada } from "./api-cliente";
 import { servicioIdentidad } from "./identidad.service";
 
 export type TramoPrecio = { listaCodigo: string; listaNombre: string; precio: string; cantidadMinima: string };
@@ -69,7 +69,7 @@ export const servicioIngresos = {
   consultarGuia(id: string) {
     return solicitarApi<GuiaRemision>(`/ingresos/guias/${encodeURIComponent(id)}/consultar`, { method: "POST" });
   },
-  mediosPagoDisponibles: () => solicitarApi<MedioPagoDisponible[]>("/ingresos/medios-pago"),
+  mediosPagoDisponibles: () => solicitarApiCacheada<MedioPagoDisponible[]>("/ingresos/medios-pago"),
   listarOrdenesServicio(busqueda = "") { return solicitarApi<OrdenServicio[]>(`/ingresos/ordenes-servicio?busqueda=${encodeURIComponent(busqueda)}`); },
   crearOrdenServicio(datos: Record<string, unknown>) { return solicitarApi<OrdenServicio>("/ingresos/ordenes-servicio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }); },
   actualizarOrdenServicio(id: string, datos: Record<string, unknown>) { return solicitarApi<OrdenServicio>(`/ingresos/ordenes-servicio/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }); },

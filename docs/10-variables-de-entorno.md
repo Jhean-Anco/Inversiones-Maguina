@@ -9,6 +9,7 @@
 | `DATABASE_POOL_MAX` | database | no | 10 (Compose prod: 10) | todos | interna |
 | `DATABASE_IDLE_TIMEOUT_SECONDS` | database | no | 20 | todos | interna |
 | `PORT` | API | no | 3000 | servidor | interna |
+| `LIMITE_SOLICITUDES_MINUTO` | API | no | 600 | servidor | interna; limite general por IP, separado del contador de inicio de sesion |
 | `FRONTEND_ORIGIN` | API | sí | ninguno | servidor | configuración |
 | `TRUST_PROXY` | API | no | false | servidor | configuración |
 | `AUTENTICACION_SECRETO` | API | sí | ninguno | servidor | secreto |

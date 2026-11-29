@@ -86,12 +86,8 @@ jobs:
         run: pnpm lint
       - name: Regenerar catálogo y validar documentación técnica
         run: pnpm docs:check
-      - name: Probar integración de despliegue
-        run: node --test .github/scripts/deploy-dokploy.test.mjs
-      - name: Verificar retiro de cargas e imágenes
-        run: node --test .github/scripts/no-user-files.test.mjs
-      - name: Probar guardas de promoción, migraciones y publicación
-        run: node --test .github/scripts/check-migrations.test.mjs .github/scripts/check-quality-gate.test.mjs .github/scripts/promote-release.test.mjs .github/scripts/verify-main-release.test.mjs
+      - name: Ejecutar todas las pruebas Node de guards y scripts
+        run: node --test .github/scripts/*.test.mjs
       - name: Bloquear cambios históricos y migraciones destructivas
         env:
           MIGRATION_DESTRUCTIVE_APPROVED: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'migracion-destructiva-aprobada') }}

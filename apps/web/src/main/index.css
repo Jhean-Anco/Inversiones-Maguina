@@ -6,12 +6,6 @@
 @custom-variant tablet-landscape (&:where(html[data-responsive-profile="tablet-landscape"] *));
 @custom-variant tablet-portrait (&:where(html[data-responsive-profile="tablet-portrait"] *));
 
-@plugin "daisyui" {
-  prefix: "d-";
-  themes: false;
-  include: button;
-  logs: false;
-}
 
 @theme inline {
   --color-background: var(--erp-canvas);
@@ -242,23 +236,3 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.inventario-dialogo-cabecera {
-  background: var(--erp-brand);
-  color: #fff;
-  border-inline-start: 4px solid var(--erp-accent);
-}
-
-.inventario-dialogo-cerrar {
-  color: inherit;
-  background: #ffffff1a;
-  border: 1px solid #ffffff52;
-}
-
-.inventario-dialogo-cerrar:hover {
-  background: #ffffff30;
-}
-
-.inventario-dialogo-cerrar:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}

@@ -112,7 +112,6 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
   const totalAjuste = Object.values(ajustesNota).reduce((total, importe) => total + (Number(importe) > 0 ? Number(importe) : 0), 0);
 
   const abrirNota = (venta: VentaListado, tipo: "NOTA_CREDITO" | "NOTA_DEBITO") => {
-    if (!puedeEmitirNotas) return;
     setVentaSeleccionada(venta); setTipoNota(tipo); setFuenteNota(null); setAjustesNota({}); setCuentaNotaId(""); setMedioNota(""); setErrorNota(""); setNotas([]); setObservacionNota("");
     setNotaEmitida("");
     setCargandoFuente(true);
@@ -120,17 +119,16 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
 
   const abrirAnulacion = (documento: DocumentoAnulacion) => { setDocumentoAnulacion(documento); setMotivoAnulacion(""); setConfirmoNoEntregado(false); setErrorAnulacion(""); };
   const abrirEstadoComprobante = (venta: VentaListado) => { setVentaRechazada(venta); setErrorReintento(""); setMensajeReintento(""); };
-  const procesarConsultaRechazo = async () => {
-    if (!ventaRechazada) return;
+  const procesarConsultaRechazo = async (venta: VentaListado) => {
     setConsultandoRechazo(true); setErrorReintento("");
     try {
-      const resultado = await servicioIngresos.consultarEstadoComprobante(ventaRechazada.id);
+      const resultado = await servicioIngresos.consultarEstadoComprobante(venta.id);
       const actualizado = await servicioIngresos.listarVentas(tipoVenta, pagina, porPagina, busqueda, tipoDocumento, medioPago, estadoFiltro, soloConSaldo);
       setVentas(actualizado.items); setTotal(actualizado.total); setTotalPaginas(actualizado.totalPaginas);
-      const ventaActualizada = actualizado.items.find((item) => item.id === ventaRechazada.id);
+      const ventaActualizada = actualizado.items.find((item) => item.id === venta.id);
       if (resultado.estadoProveedor === "ACEPTADO_SUNAT") {
         setVentaRechazada(null);
-        setMensajeReintento(`NubeFact confirmó que ${ventaRechazada.codigoComprobante} fue aceptado por SUNAT.`);
+        setMensajeReintento(`NubeFact confirmó que ${venta.codigoComprobante} fue aceptado por SUNAT.`);
       } else {
         if (ventaActualizada && ["RECHAZADO_SUNAT", "PENDIENTE_CONFIRMACION", "EN_PROCESO"].includes(ventaActualizada.estadoProveedor)) {
           setVentaRechazada({ ...ventaActualizada, detalleProveedor: resultado.detalleProveedor || ventaActualizada.detalleProveedor });
@@ -145,20 +143,19 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
       setErrorReintento(problema instanceof Error ? problema.message : "No se pudo consultar el comprobante en NubeFact.");
     } finally { setConsultandoRechazo(false); }
   };
-  const procesarReintento = async () => {
-    if (!ventaRechazada) return;
+  const procesarReintento = async (venta: VentaListado) => {
     setGuardandoReintento(true); setErrorReintento("");
     try {
-      const resultado = await servicioIngresos.reintentarEmision(ventaRechazada.id);
+      const resultado = await servicioIngresos.reintentarEmision(venta.id);
       const actualizado = await servicioIngresos.listarVentas(tipoVenta, pagina, porPagina, busqueda, tipoDocumento, medioPago, estadoFiltro, soloConSaldo);
       setVentas(actualizado.items); setTotal(actualizado.total); setTotalPaginas(actualizado.totalPaginas);
-      const ventaActualizada = actualizado.items.find((item) => item.id === ventaRechazada.id);
+      const ventaActualizada = actualizado.items.find((item) => item.id === venta.id);
       if (ventaActualizada?.estadoProveedor === "RECHAZADO_SUNAT") {
         setVentaRechazada(ventaActualizada);
         setErrorReintento(ventaActualizada.detalleProveedor || resultado.mensaje || "SUNAT volvió a rechazar el comprobante. Revisa el motivo antes de otro intento.");
       } else if (resultado.estado === "PENDIENTE") {
         setVentaRechazada(null);
-        setMensajeReintento(`La emisión de ${ventaRechazada.codigoComprobante} quedó pendiente de confirmación. Consulta el estado en el listado antes de volver a enviar.`);
+        setMensajeReintento(`La emisión de ${venta.codigoComprobante} quedó pendiente de confirmación. Consulta el estado en el listado antes de volver a enviar.`);
       } else {
         setVentaRechazada(null);
         setMensajeReintento(resultado.estado === "EMITIDO" ? `El nuevo comprobante ${resultado.codigo ?? ""} fue aceptado por SUNAT.` : resultado.mensaje || "La emisión no se confirmó. Revisa el estado y el motivo en el listado.");
@@ -167,21 +164,20 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
       setErrorReintento(problema instanceof Error ? problema.message : "No se pudo reintentar la emisión.");
     } finally { setGuardandoReintento(false); }
   };
-  const procesarAnulacion = async (evento: React.FormEvent<HTMLFormElement>) => {
+  const procesarAnulacion = async (evento: React.FormEvent<HTMLFormElement>, documento: DocumentoAnulacion) => {
     evento.preventDefault();
-    if (!documentoAnulacion) return;
     setGuardandoAnulacion(true); setErrorAnulacion("");
     try {
-      const resultado = documentoAnulacion.interna
-        ? await servicioIngresos.anularNotaVenta(documentoAnulacion.ingresoId, motivoAnulacion)
-        : documentoAnulacion.pendiente
-        ? documentoAnulacion.esNota ? await servicioIngresos.consultarAnulacionNota(documentoAnulacion.ingresoId, documentoAnulacion.documentoId) : await servicioIngresos.consultarAnulacionIngreso(documentoAnulacion.ingresoId)
-        : documentoAnulacion.esNota ? await servicioIngresos.anularNota(documentoAnulacion.ingresoId, documentoAnulacion.documentoId, motivoAnulacion, confirmoNoEntregado) : await servicioIngresos.anularIngreso(documentoAnulacion.ingresoId, motivoAnulacion, confirmoNoEntregado);
-      setDocumentoAnulacion({ ...documentoAnulacion, pendiente: resultado.estado === "ANULACION_PENDIENTE" });
-      setErrorAnulacion(resultado.estado === "ANULADO" ? documentoAnulacion.interna ? "La nota de venta fue anulada: se revirtieron sus cobros y el inventario." : "La baja fue aceptada por SUNAT." : resultado.estado === "ANULACION_PENDIENTE" ? resultado.mensaje || "La comunicación sigue pendiente de respuesta de SUNAT. Consulta nuevamente más tarde." : resultado.detalle || "NubeFact rechazó la comunicación de baja.");
+      const resultado = documento.interna
+        ? await servicioIngresos.anularNotaVenta(documento.ingresoId, motivoAnulacion)
+        : documento.pendiente
+        ? documento.esNota ? await servicioIngresos.consultarAnulacionNota(documento.ingresoId, documento.documentoId) : await servicioIngresos.consultarAnulacionIngreso(documento.ingresoId)
+        : documento.esNota ? await servicioIngresos.anularNota(documento.ingresoId, documento.documentoId, motivoAnulacion, confirmoNoEntregado) : await servicioIngresos.anularIngreso(documento.ingresoId, motivoAnulacion, confirmoNoEntregado);
+      setDocumentoAnulacion({ ...documento, pendiente: resultado.estado === "ANULACION_PENDIENTE" });
+      setErrorAnulacion(resultado.estado === "ANULADO" ? documento.interna ? "La nota de venta fue anulada: se revirtieron sus cobros y el inventario." : "La baja fue aceptada por SUNAT." : resultado.estado === "ANULACION_PENDIENTE" ? resultado.mensaje || "La comunicación sigue pendiente de respuesta de SUNAT. Consulta nuevamente más tarde." : resultado.detalle || "NubeFact rechazó la comunicación de baja.");
       const actualizado = await servicioIngresos.listarVentas(tipoVenta, pagina, porPagina, busqueda, tipoDocumento, medioPago, estadoFiltro, soloConSaldo);
       setVentas(actualizado.items);
-      if (documentoAnulacion.esNota) {
+      if (documento.esNota) {
         setFuenteNota(null);
         setCargandoFuente(true);
         setRevisionNotas((actual) => actual + 1);
@@ -230,7 +226,7 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
     />}
     {documentoAnulacion && <DialogoAnulacion
       documento={documentoAnulacion} motivo={motivoAnulacion} confirmado={confirmoNoEntregado} error={errorAnulacion} guardando={guardandoAnulacion}
-      onClose={() => setDocumentoAnulacion(null)} onMotivo={setMotivoAnulacion} onConfirmar={setConfirmoNoEntregado} onSubmit={procesarAnulacion}
+      onClose={() => setDocumentoAnulacion(null)} onMotivo={setMotivoAnulacion} onConfirmar={setConfirmoNoEntregado} onSubmit={(evento) => void procesarAnulacion(evento, documentoAnulacion)}
     />}
   </>;
 
@@ -273,7 +269,7 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
       claseContenedor={ventasClasses.tableScroll}
     />
     <p className="sr-only" role="status">{pendientes > 0 ? `${pendientes} ${pendientes === 1 ? "documento pendiente" : "documentos pendientes"} de confirmación de SUNAT. El listado se actualiza automáticamente.` : ""}</p>
-    {ventaRechazada && <DialogoRechazo venta={ventaRechazada} error={errorReintento} guardando={guardandoReintento} consultando={consultandoRechazo} puedeCrear={puedeCrear} onClose={() => setVentaRechazada(null)} onConsultar={() => void procesarConsultaRechazo()} onReintentar={() => void procesarReintento()} />}
+    {ventaRechazada && <DialogoRechazo venta={ventaRechazada} error={errorReintento} guardando={guardandoReintento} consultando={consultandoRechazo} puedeCrear={puedeCrear} onClose={() => setVentaRechazada(null)} onConsultar={() => void procesarConsultaRechazo(ventaRechazada)} onReintentar={() => void procesarReintento(ventaRechazada)} />}
     {mensajeGarantia && <NotificacionFlotante tipo="exito" mensaje={mensajeGarantia} onCerrar={() => setMensajeGarantia("")} />}
     {mensajeEdicion && <NotificacionFlotante tipo="exito" mensaje={mensajeEdicion} onCerrar={() => setMensajeEdicion("")} />}
     {ventaParaGarantia && <AplicarGarantiaVentaDialog venta={ventaParaGarantia} onClose={() => setVentaParaGarantia(null)} onApplied={() => { setMensajeGarantia(`Garantía aplicada a ${ventaParaGarantia.codigoComprobante}.`); setRevisionGarantias((n) => n + 1); }} />}

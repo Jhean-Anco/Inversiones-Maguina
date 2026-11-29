@@ -38,6 +38,27 @@ describe("documentos imprimibles de cada listado", () => {
     expect((await documentoDeOrden(orden)).cliente.nombre).toBe("Clientes varios");
   });
 
+  it("ordena los datos opcionales y normaliza líneas sin nombre, precio o adelanto", async () => {
+    const orden = {
+      codigo: "OS-3", fechaRecepcion: "2026-11-25", fechaAcabado: null, clienteNombre: "  Ana  ",
+      vehiculoPlaca: "", condicionRecepcion: "Raspones en el lado izquierdo", motivo: "", adelanto: "-5",
+      detalles: [
+        { tipo: "SERVICIO", nombreVisible: "", descripcion: "Inspección", cantidad: "1", precioUnitario: null, descuento: "0", afectacionIgv: "EXONERADO" },
+        { tipo: "SERVICIO", nombreVisible: "Ajuste", cantidad: "1", precioUnitario: "10", descuento: "15", afectacionIgv: "INAFECTO" },
+        { tipo: "SERVICIO", nombreVisible: "", descripcion: "", cantidad: undefined, precioUnitario: undefined, descuento: undefined, afectacionIgv: "EXONERADO" },
+      ],
+    } as never;
+    const documento = await documentoDeOrden(orden);
+    expect(documento.cliente.nombre).toBe("Ana");
+    expect(documento.datosExtra).toEqual([{ etiqueta: "Condición de recepción", valor: "Raspones en el lado izquierdo" }]);
+    expect(documento.items).toEqual([
+      expect.objectContaining({ descripcion: "Inspección", precioUnitario: "0.00", descuento: null, total: "0.00" }),
+      expect.objectContaining({ descripcion: "Ajuste", precioUnitario: "10.00", descuento: "15.00", total: "0.00" }),
+      expect.objectContaining({ descripcion: "Servicio", cantidad: "1", precioUnitario: "0.00", descuento: null }),
+    ]);
+    expect(documento.adelanto).toBeNull();
+  });
+
   it("guía con bienes del comprobante de origen, y sin ellos si la consulta falla", async () => {
     const guia = { id: "g", tipo: "REMITENTE", codigo: "T001-1", fecha: "2026-11-25", ingresoId: "i", estado: "EMITIDO", enlacePdf: "https://n/g.pdf", comprobanteOrigen: { codigo: "B001-1", tipo: "BOLETA" } } as never;
     ingresos.obtenerDocumentoParaGuia.mockResolvedValueOnce({ clienteNombreCompleto: "Ana", clienteTipoDocumento: "DNI", clienteNumeroDocumento: "1", clienteDireccion: "Jr", detalles: [{ descripcion: "Bien", cantidad: "3.000" }] });

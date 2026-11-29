@@ -20,7 +20,7 @@
   display: none !important;
 }
 
-:is(.catalog-modal, .catalog-manager-dialog) > form > header {
+.catalog-modal > form > header {
   position: relative !important;
   z-index: 2;
   display: flex !important;
@@ -37,7 +37,7 @@
   background: linear-gradient(112deg, #082744 0%, #10436e 57%, #176094 100%) !important;
   color: #f5f9fc !important;
 }
-:is(.catalog-modal, .catalog-manager-dialog) > form > header::before {
+.catalog-modal > form > header::before {
   position: absolute;
   top: 50%;
   left: 28px;
@@ -48,18 +48,18 @@
   background: none;
   content: "";
 }
-:is(.catalog-modal, .catalog-manager-dialog) > form > header h2 {
+.catalog-modal > form > header h2 {
   margin: 6px 0 4px !important;
   color: #fff !important;
   font-size: clamp(21px, 2vw, 28px) !important;
   letter-spacing: -.025em;
 }
-:is(.catalog-modal, .catalog-manager-dialog) > form > header p {
+.catalog-modal > form > header p {
   margin: 0 !important;
   color: #d2e2f0 !important;
   font-size: 13px;
 }
-:is(.catalog-modal, .catalog-manager-dialog) > form > header > button {
+.catalog-modal > form > header > button {
   flex: 0 0 44px;
   width: 44px !important;
   height: 44px !important;
@@ -70,7 +70,7 @@
   color: #fff !important;
   font-size: 23px;
 }
-:is(.catalog-modal, .catalog-manager-dialog) > form > footer {
+.catalog-modal > form > footer {
   position: sticky;
   z-index: 3;
   bottom: 0;
@@ -84,44 +84,44 @@
   border-radius: 0 0 19px 19px;
   background: #fff !important;
 }
-:is(.catalog-modal:has(> form), .catalog-manager-dialog) > form {
+.catalog-modal:has(> form) > form {
   display: flex;
   min-height: 0;
   flex: 1 1 auto;
   flex-direction: column;
   overflow: hidden;
 }
-:is(.clientes-modal, .proveedores-form, .conductores-form, .finanzas-form, .pago-dialog) > footer {
+.finanzas-form > footer {
   flex: 0 0 auto;
 }
-:is(.catalog-modal:has(> form), .catalog-manager-dialog) > form > :is(.egreso-form-scroll, .producto-form-scroll, .catalog-form-body) {
+.catalog-modal:has(> form) > form > .producto-form-scroll {
   min-height: 0;
   flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
 }
-  :where(html[data-responsive-profile="mobile-landscape"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header {
+  :where(html[data-responsive-profile="mobile-landscape"]) .catalog-modal > form > header {
     min-height: 92px !important;
     padding: 14px 16px 14px 112px !important;
   }
-  :where(html[data-responsive-profile="mobile-landscape"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header::before {
+  :where(html[data-responsive-profile="mobile-landscape"]) .catalog-modal > form > header::before {
     left: 14px;
     width: 78px;
     height: 78px;
     border-radius: 13px;
   }
-  :where(html[data-responsive-profile="mobile-landscape"]) :is(.catalog-modal, .catalog-manager-dialog) > form > footer { padding: 12px 14px !important; }
-  :where(html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header {
+  :where(html[data-responsive-profile="mobile-landscape"]) .catalog-modal > form > footer { padding: 12px 14px !important; }
+  :where(html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > header {
     min-height: 92px !important;
     padding: 14px 16px 14px 112px !important;
   }
-  :where(html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header::before {
+  :where(html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > header::before {
     left: 14px;
     width: 78px;
     height: 78px;
     border-radius: 13px;
   }
-  :where(html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > footer { padding: 12px 14px !important; }
+  :where(html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > footer { padding: 12px 14px !important; }
 
 /* Variantes cuyo encabezado o pie usa contenedores propios. */
 
@@ -131,12 +131,12 @@
   :where(html[data-responsive-profile="mobile-portrait"]) .catalog-modal .producto-form-scroll { padding-right: 14px; padding-left: 14px; }
 
 /* Cabeceras compactas y scroll interno para equipos de pocos recursos y pantallas bajas. */
-:is(.catalog-modal, .catalog-manager-dialog) > form > header {
+.catalog-modal > form > header {
   min-height: 76px !important;
   padding: 16px 20px 16px 72px !important;
   gap: 12px !important;
 }
-:is(.catalog-modal, .catalog-manager-dialog) > form > header::before {
+.catalog-modal > form > header::before {
   display: block !important;
   width: 44px !important;
   height: 44px !important;
@@ -157,38 +157,38 @@
   overscroll-behavior: contain;
 }
 @media (max-height: 620px) {
-  :is(.catalog-modal, .catalog-manager-dialog) > form > header { min-height: 60px !important; padding: 10px 14px !important; }
+  .catalog-modal > form > header { min-height: 60px !important; padding: 10px 14px !important; }
 }
 @media (max-width: 640px) {
-  :is(.catalog-modal, .catalog-manager-dialog) > form > header { padding-left: 68px !important; }
-  :is(.catalog-modal, .catalog-manager-dialog) > form > header::before { width: 38px !important; height: 38px !important; left: 12px !important; }
+  .catalog-modal > form > header { padding-left: 68px !important; }
+  .catalog-modal > form > header::before { width: 38px !important; height: 38px !important; left: 12px !important; }
 }
 
 /* Keep the brand mark small on both mobile orientations. */
 @media (max-width: 640px) {
-  :where(html[data-responsive-profile="mobile-landscape"], html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header {
+  :where(html[data-responsive-profile="mobile-landscape"], html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > header {
     min-height: 60px !important;
     padding: 10px 12px 10px 60px !important;
   }
-  :where(html[data-responsive-profile="mobile-landscape"], html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header::before {
+  :where(html[data-responsive-profile="mobile-landscape"], html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > header::before {
     left: 12px !important;
     width: 36px !important;
     height: 36px !important;
   }
 }
-  :where(html[data-responsive-profile="mobile-landscape"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header { min-height: 60px !important; padding: 10px 12px !important; }
-  :where(html[data-responsive-profile="mobile-landscape"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header::before { left: 14px; width: 78px; height: 78px; border-radius: 13px; }
-  :where(html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header { min-height: 60px !important; padding: 10px 12px !important; }
-  :where(html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header::before { left: 14px; width: 78px; height: 78px; border-radius: 13px; }
+  :where(html[data-responsive-profile="mobile-landscape"]) .catalog-modal > form > header { min-height: 60px !important; padding: 10px 12px !important; }
+  :where(html[data-responsive-profile="mobile-landscape"]) .catalog-modal > form > header::before { left: 14px; width: 78px; height: 78px; border-radius: 13px; }
+  :where(html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > header { min-height: 60px !important; padding: 10px 12px !important; }
+  :where(html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > header::before { left: 14px; width: 78px; height: 78px; border-radius: 13px; }
 
 /* Mobile headers stay compact and leave room for the form title. */
 @media (max-width: 640px) {
-  :where(html[data-responsive-profile="mobile-landscape"], html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header { min-height: 60px !important; padding: 10px 12px 10px 60px !important; }
-  :where(html[data-responsive-profile="mobile-landscape"], html[data-responsive-profile="mobile-portrait"]) :is(.catalog-modal, .catalog-manager-dialog) > form > header::before { left: 12px !important; width: 36px !important; height: 36px !important; }
+  :where(html[data-responsive-profile="mobile-landscape"], html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > header { min-height: 60px !important; padding: 10px 12px 10px 60px !important; }
+  :where(html[data-responsive-profile="mobile-landscape"], html[data-responsive-profile="mobile-portrait"]) .catalog-modal > form > header::before { left: 12px !important; width: 36px !important; height: 36px !important; }
 }
 
 /* Las fichas flotantes usan títulos compactos, sin logos decorativos. */
-:is(.catalog-modal, .catalog-manager-dialog) > form > header::before {
+.catalog-modal > form > header::before {
   display: none !important;
   content: none !important;
   background: none !important;

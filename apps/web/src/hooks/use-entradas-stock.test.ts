@@ -3,11 +3,11 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { FormEvent } from "react";
 import { useEntradasStock } from "./use-entradas-stock";
 import { ErrorApi } from "../services/api-cliente";
-import { servicioEntradasStock, type PaginaEntradasStock, type ProductoParaCompra } from "../services/inventario/entradas-stock.service";
+import { servicioEntradasStock, type EntradaStock, type PaginaEntradasStock, type ProductoParaCompra } from "../services/inventario/entradas-stock.service";
 
 const navegar = vi.fn();
 vi.mock("react-router-dom", () => ({ useNavigate: () => navegar }));
-vi.mock("../services/inventario/entradas-stock.service", () => ({ servicioEntradasStock: { listar: vi.fn(), consultar: vi.fn(), buscarProductos: vi.fn(), crear: vi.fn() } }));
+vi.mock("../services/inventario/entradas-stock.service", () => ({ servicioEntradasStock: { listar: vi.fn(), consultar: vi.fn(), buscarProductos: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), anular: vi.fn() } }));
 vi.mock("../services/proveedores.service", () => ({ servicioProveedores: { listar: vi.fn(), crear: vi.fn() } }));
 vi.mock("../services/identidad.service", () => ({ servicioIdentidad: { consultar: vi.fn() } }));
 const s = vi.mocked(servicioEntradasStock);
@@ -68,6 +68,18 @@ describe("useEntradasStock", () => {
     expect(result.current.total).toBe(7);
   });
 
+  it("ignora el error y el cierre de carga de una consulta antigua", async () => {
+    let rechazar!: (problema: unknown) => void;
+    s.listar.mockReturnValueOnce(new Promise((_resolver, reject) => { rechazar = reject; })).mockResolvedValue(pagina({ total: 7 }));
+    const { result } = renderHook(() => useEntradasStock());
+    await waitFor(() => expect(s.listar).toHaveBeenCalledTimes(1));
+    act(() => result.current.setFiltroPago("PAGADAS"));
+    await waitFor(() => expect(result.current.total).toBe(7));
+    await act(async () => { rechazar(new Error("respuesta antigua")); });
+    expect(result.current.error).toBe("");
+    expect(result.current.cargando).toBe(false);
+  });
+
   it("busca productos de compra con espera", async () => {
     s.buscarProductos.mockResolvedValueOnce([producto()]);
     const { result } = await montar();
@@ -78,6 +90,40 @@ describe("useEntradasStock", () => {
     s.buscarProductos.mockRejectedValueOnce(new Error("Caído"));
     act(() => result.current.cambiarBusquedaProducto("filtros"));
     await waitFor(() => expect(result.current.error).toBe("Caído"));
+  });
+
+  it("ignora resultados de búsquedas de productos ya reemplazadas", async () => {
+    let resolverAntigua!: (productos: ProductoParaCompra[]) => void;
+    let resolverVigente!: (productos: ProductoParaCompra[]) => void;
+    let rechazarAntigua!: (problema: unknown) => void;
+    let resolverFinal!: (productos: ProductoParaCompra[]) => void;
+    s.buscarProductos
+      .mockReturnValueOnce(new Promise((resolve) => { resolverAntigua = resolve; }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolverVigente = resolve; }))
+      .mockReturnValueOnce(new Promise((_resolve, reject) => { rechazarAntigua = reject; }))
+      .mockReturnValueOnce(new Promise((resolve) => { resolverFinal = resolve; }));
+    const { result } = await montar();
+    const esperarBusqueda = () => act(async () => { await new Promise((resolver) => window.setTimeout(resolver, 240)); });
+    act(() => result.current.cambiarBusquedaProducto("filtro"));
+    await esperarBusqueda();
+    await waitFor(() => expect(s.buscarProductos).toHaveBeenCalledTimes(1));
+    act(() => result.current.cambiarBusquedaProducto("filtros"));
+    await esperarBusqueda();
+    await waitFor(() => expect(s.buscarProductos).toHaveBeenCalledTimes(2));
+    await act(async () => { resolverAntigua([producto("antiguo")]); });
+    expect(result.current.error).toBe("");
+    expect(result.current.productosEncontrados).toEqual([]);
+    await act(async () => { resolverVigente([producto()]); });
+    expect(result.current.productosEncontrados).toEqual([producto()]);
+    expect(result.current.buscandoProductos).toBe(false);
+    act(() => result.current.cambiarBusquedaProducto("filtro nuevo"));
+    await esperarBusqueda();
+    act(() => result.current.cambiarBusquedaProducto("filtro nuevo vigente"));
+    await esperarBusqueda();
+    await act(async () => { rechazarAntigua(new Error("fallo de búsqueda reemplazada")); });
+    expect(result.current.error).toBe("");
+    await act(async () => { resolverFinal([producto("final")]); });
+    expect(result.current.productosEncontrados).toEqual([producto("final")]);
   });
 
   it("agrega productos seleccionados evitando duplicados", async () => {
@@ -203,5 +249,50 @@ describe("useEntradasStock", () => {
     act(() => result.current.cerrarModal());
     expect(result.current.modalAbierto).toBe(false);
     act(() => result.current.setError(""));
+  });
+
+  it("edita entradas existentes, omite datos fiscales sin documento y acepta pagos explícitos", async () => {
+    s.actualizar.mockResolvedValue({ id: "e1" } as never);
+    const alGuardarse = vi.fn();
+    const { result } = await montar(alGuardarse);
+    const entrada = {
+      id: "e1", fecha: "2026-02-03T00:00:00.000Z", tipoDocumento: "SIN_DOCUMENTO", numeroDocumento: null, observacion: null,
+      proveedor: "Proveedor anterior", proveedorTipoPersona: "JURIDICA", proveedorTipoDocumento: "RUC", proveedorNumeroDocumento: "20123456789", proveedorDireccion: "Av. Perú",
+      detalles: [{ productoId: "p1", presentacionId: "pr1", codigoProducto: "R-1", nombreProducto: "Filtro", presentacion: "Caja", unidadMedidaCodigo: "BX", cantidad: "2", costoUnitario: "50", subtotal: "100", factorAUnidadBase: "12" }],
+    } as never;
+    act(() => result.current.abrirEdicion(entrada));
+    expect(result.current).toMatchObject({ editandoId: "e1", tipoDocumento: "SIN_DOCUMENTO", numeroDocumento: "", proveedor: "Proveedor anterior" });
+    let guardada: unknown = null;
+    await act(async () => { guardada = await result.current.guardar(evento(), [{ cuentaFinancieraId: "c1", medioPago: "EFECTIVO", importePagado: "100.00" }]); });
+    expect(s.actualizar).toHaveBeenCalledWith("e1", expect.objectContaining({
+      claveIdempotencia: undefined, tipoDocumento: "SIN_DOCUMENTO", numeroDocumento: "", proveedor: "", proveedorTipoPersona: null,
+      proveedorTipoDocumento: null, proveedorNumeroDocumento: "", proveedorDireccion: "", pagos: [{ cuentaFinancieraId: "c1", medioPago: "EFECTIVO", importePagado: "100.00" }],
+    }));
+    expect(guardada).toEqual({ id: "e1" });
+    expect(alGuardarse).toHaveBeenCalledOnce();
+    expect(result.current.modalAbierto).toBe(false);
+  });
+
+  it("prepara la edición de un registro con campos de proveedor y líneas ausentes", async () => {
+    const { result } = await montar();
+    const entrada = {
+      id: "e2", fecha: "2026-05-06T00:00:00.000Z", tipoDocumento: "FACTURA", numeroDocumento: null, observacion: null,
+      proveedor: null, proveedorTipoPersona: null, proveedorTipoDocumento: null, proveedorNumeroDocumento: null, proveedorDireccion: null,
+      detalles: undefined,
+    } as unknown as EntradaStock;
+    act(() => result.current.abrirEdicion(entrada));
+    expect(result.current).toMatchObject({
+      editandoId: "e2", numeroDocumento: "", observacion: "", proveedor: "", proveedorTipoPersona: "",
+      proveedorTipoDocumento: "", proveedorNumeroDocumento: "", proveedorDireccion: "", detalles: [], modalAbierto: true,
+    });
+  });
+
+  it("anula una compra y recarga la lista", async () => {
+    s.anular.mockResolvedValue(undefined as never);
+    const { result } = await montar();
+    await act(() => result.current.anularCompra("e1", "Documento duplicado"));
+    expect(s.anular).toHaveBeenCalledWith("e1", "Documento duplicado");
+    expect(s.listar).toHaveBeenCalledTimes(2);
+    expect(result.current.entradaDetalle).toBeNull();
   });
 });

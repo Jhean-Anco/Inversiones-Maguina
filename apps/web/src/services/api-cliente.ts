@@ -1,3 +1,5 @@
+import { guardarCache, leerCache, TTL_REFERENCIA_MS, vaciarCache } from "../lib/cache-api";
+
 const API = import.meta.env.VITE_API_URL ?? "";
 
 export function urlApi(ruta: string) { return `${API}${ruta}`; }
@@ -10,6 +12,14 @@ export class ErrorApi extends Error {
 }
 
 const lecturasGetEnCurso = new Map<string, Promise<unknown>>();
+
+/** Sube con cada escritura: una lectura iniciada antes no puede guardar en caché un dato ya superado. */
+let generacionDatos = 0;
+
+function invalidarTrasEscritura() {
+  generacionDatos += 1;
+  vaciarCache();
+}
 
 async function solicitarJson<T>(ruta: string, opciones: RequestInit): Promise<T> {
   let respuesta: Response;
@@ -25,7 +35,10 @@ async function solicitarJson<T>(ruta: string, opciones: RequestInit): Promise<T>
 
 export function solicitarApi<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   const metodo = (opciones.method ?? "GET").toUpperCase();
-  if (metodo !== "GET" || opciones.signal || opciones.body) return solicitarJson<T>(ruta, opciones);
+  if (metodo !== "GET" && metodo !== "HEAD") {
+    return solicitarJson<T>(ruta, opciones).then((respuesta) => { invalidarTrasEscritura(); return respuesta; });
+  }
+  if (opciones.signal || opciones.body) return solicitarJson<T>(ruta, opciones);
 
   const cabeceras = Array.from(new Headers(opciones.headers).entries())
     .sort(([a], [b]) => a.localeCompare(b))
@@ -41,4 +54,18 @@ export function solicitarApi<T>(ruta: string, opciones: RequestInit = {}): Promi
   const retirar = () => { if (lecturasGetEnCurso.get(clave) === solicitud) lecturasGetEnCurso.delete(clave); };
   void solicitud.then(retirar, retirar);
   return solicitud;
+}
+
+/**
+ * GET de datos de referencia con caché (ver `lib/cache-api`). Usar solo para datos que cambian poco y no dependen
+ * de lo que registren otros usuarios al instante (no para saldos, correlativos ni listados operativos).
+ */
+export async function solicitarApiCacheada<T>(ruta: string, ttlMs = TTL_REFERENCIA_MS): Promise<T> {
+  const clave = urlApi(ruta);
+  const enCache = leerCache<T>(clave);
+  if (enCache !== undefined) return enCache;
+  const generacion = generacionDatos;
+  const datos = await solicitarApi<T>(ruta);
+  if (generacion === generacionDatos) guardarCache(clave, datos, ttlMs);
+  return datos;
 }

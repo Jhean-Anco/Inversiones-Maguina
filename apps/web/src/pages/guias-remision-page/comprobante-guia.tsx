@@ -22,7 +22,7 @@ function BuscadorDocumentoGuia({ cargandoDocumento, alSeleccionar }: { cargandoD
   useEffect(() => () => solicitud.current?.abort(), []);
 
   async function buscar(texto: string, tipoBusqueda = tipo) {
-    if (texto.length === 1 || cargandoDocumento) return;
+    if (texto.length === 1) return;
     solicitud.current?.abort();
     const control = new AbortController();
     solicitud.current = control;

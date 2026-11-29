@@ -83,7 +83,7 @@ export function EntradaStockFormulario({ modulo, cerrar, alAgregarProducto }: {
       <label>Fecha de ingreso<input type="date" value={fecha} onChange={(evento) => setFecha(evento.target.value)} required /></label>
       {tipoDocumento !== "SIN_DOCUMENTO" && <label>Número del documento
         <input value={numeroDocumento} onChange={(evento) => setNumeroDocumento(evento.target.value)} maxLength={60}
-          placeholder={tipoDocumento === "SIN_DOCUMENTO" ? "Opcional" : "Ej. F001-00001234"} required={!["SIN_DOCUMENTO", "OTRO"].includes(tipoDocumento)} />
+          placeholder="Ej. F001-00001234" required={tipoDocumento !== "OTRO"} />
       </label>}
     </div>
     {tipoDocumento === "SIN_DOCUMENTO" ? <p className="compra-ayuda">Se asignará una serie y número interno al guardar. No necesitas registrar ni buscar un proveedor.</p> : <ProveedorCompraRepuestos modulo={modulo} />}

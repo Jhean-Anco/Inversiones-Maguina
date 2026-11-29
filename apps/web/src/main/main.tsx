@@ -6,6 +6,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { LoginPage } from "../pages/login-page/login-page";
 import { AlertasProvider } from "../components/ui/notificacion-flotante/notificacion-flotante";
 import { getViewportProfile } from "../utilidades/viewport";
+import { instalarRecargaPorChunkFallido, useVersionApp } from "../lib/version-app";
 import "./erp-design-system.css";
 import "./formularios-flotantes.css";
 
@@ -17,16 +18,23 @@ if (typeof window !== "undefined") {
   };
 
   actualizarPerfilResponsive();
+  instalarRecargaPorChunkFallido();
   window.addEventListener("resize", actualizarPerfilResponsive, { passive: true });
   window.addEventListener("orientationchange", actualizarPerfilResponsive, { passive: true });
 }
 
 const InicioPage = React.lazy(() => import("../pages/inicio-page/inicio-page").then((modulo) => ({ default: modulo.InicioPage })));
 
+function VigilanteVersion() {
+  useVersionApp();
+  return null;
+}
+
 function App() {
   return (
     <AlertasProvider>
       <BrowserRouter>
+        <VigilanteVersion />
         <React.Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Navigate to="/login" replace />} />
@@ -34,7 +42,6 @@ function App() {
             <Route path="/inicio" element={<InicioPage />} />
             <Route path="/configuracion/series" element={<InicioPage />} />
             <Route path="/finanzas/cuentas" element={<InicioPage />} />
-            <Route path="/finanzas/movimientos" element={<InicioPage />} />
             <Route path="/ingresos/nuevo" element={<Navigate to="/ingresos/nuevo/repuestos" replace />} />
             <Route path="/ingresos/nuevo/repuestos" element={<InicioPage />} />
             <Route path="/ingresos/nuevo/mototaxis" element={<InicioPage />} />

@@ -1,4 +1,4 @@
-import { input, password, select } from "@inquirer/prompts";
+import { input as preguntar, password as preguntarClave, select as elegir } from "@inquirer/prompts";
 import * as argon2 from "argon2";
 import { eq, or, sql } from "drizzle-orm";
 import {
@@ -16,7 +16,10 @@ import {
   usuariosRoles,
 } from "@magina/database";
 
-async function crearAdministrador() {
+type InteraccionesAdministrador = { input: typeof preguntar; password: typeof preguntarClave; select: typeof elegir };
+
+export async function crearAdministrador(interacciones: InteraccionesAdministrador = { input: preguntar, password: preguntarClave, select: elegir }) {
+  const { input, password, select } = interacciones;
   const [tipoNatural] = await db.select().from(tiposPersona).where(eq(tiposPersona.codigo, "NATURAL")).limit(1);
   const [rolAdministrador] = await db.select().from(roles).where(eq(roles.codigo, "ADMINISTRADOR")).limit(1);
   const [cargoAdministrador] = await db.select().from(cargos).where(eq(cargos.codigo, "ADMINISTRADOR")).limit(1);
@@ -132,9 +135,11 @@ async function crearAdministrador() {
   console.log("Cuenta administradora creada. Ya puedes iniciar sesión en el sistema.");
 }
 
-crearAdministrador()
-  .catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : "No se pudo crear el administrador.");
-    process.exitCode = 1;
-  })
-  .finally(cerrarBaseDatos);
+if (require.main === module) {
+  void crearAdministrador()
+    .catch((error: unknown) => {
+      console.error(error instanceof Error ? error.message : "No se pudo crear el administrador.");
+      process.exitCode = 1;
+    })
+    .finally(cerrarBaseDatos);
+}
