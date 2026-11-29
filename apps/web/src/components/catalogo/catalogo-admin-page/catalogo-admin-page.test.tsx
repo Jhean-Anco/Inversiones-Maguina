@@ -146,6 +146,7 @@ describe("CatalogoAdminPage", () => {
     render(<CatalogoAdminPage tipo="marca" ejemplo="Ej. Honda" servicio={servicio} mensajeCarga="Error" />);
     await screen.findByText("Honda");
     await user.click(screen.getByRole("button", { name: "Editar marca Honda" }));
+    await user.click(within(screen.getByRole("dialog", { name: /Editar esta/ })).getByRole("button", { name: /editar/i }));
     expect(screen.getByRole("dialog", { name: "Editar marca" })).toBeTruthy();
     expect(screen.getByLabelText(/Se usa en/)).toHaveProperty("value", "AMBOS");
     await user.selectOptions(screen.getByLabelText(/Se usa en/), "REPUESTOS");
