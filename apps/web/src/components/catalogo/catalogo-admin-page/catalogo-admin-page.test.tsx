@@ -73,6 +73,7 @@ describe("CatalogoAdminPage", () => {
     render(<CatalogoAdminPage tipo="categoria" ejemplo="Ej. Motor" servicio={servicio} mensajeCarga="Error" />);
     await screen.findByText("Honda");
     await user.click(screen.getByRole("button", { name: "Editar categoría Honda" }));
+    await user.click(within(screen.getByRole("dialog", { name: /Editar esta/ })).getByRole("button", { name: /editar/i }));
     await user.clear(screen.getByLabelText(/Nombre/));
     await user.type(screen.getByLabelText(/Nombre/), "Motor actualizado");
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));

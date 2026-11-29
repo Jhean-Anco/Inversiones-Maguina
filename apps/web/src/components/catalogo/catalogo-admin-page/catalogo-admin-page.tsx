@@ -9,6 +9,7 @@ import { Dialogo } from "../../ui/dialogo/dialogo";
 import { RegistrarAccionPrincipal } from "../../ui/accion-principal/accion-principal";
 import { ListadoMaestro } from "../../ui/listado-maestro/listado-maestro";
 import { BotonAccion } from "../../ui/boton-accion";
+import { BotonEditarConfirmacion } from "../../ui/confirmar-edicion";
 import { Etiqueta } from "../../ui/etiqueta";
 import type { RegistroCatalogo, ServicioCatalogo, UsoMarca } from "../../../services/inventario/catalogos.service";
 
@@ -144,7 +145,9 @@ export function CatalogoAdminPage<T extends RegistroCatalogo>({ tipo, ejemplo, s
         </div></td>}
         <td><span className={cn(ui.status, registro.activo ? ui.statusActive : ui.statusInactive)}><i className={cn("h-[7px] w-[7px] rounded-full", registro.activo ? ui.dotActive : ui.dotInactive)} aria-hidden="true" />{registro.activo ? "Activa" : "Inactiva"}</span></td>
         <td className="whitespace-nowrap"><div className={ui.rowActions}>
-          <BotonAccion etiqueta={`Editar ${singular} ${registro.nombre}`} tono="informativa" icono={<Pencil aria-hidden="true" />} onClick={() => abrirEdicion(registro)} />
+          <BotonEditarConfirmacion titulo={`¿Editar esta ${singular}?`} descripcion={`Vas a abrir ${registro.nombre} para revisar sus datos. Los cambios solo se aplicarán cuando pulses «Guardar cambios».`} etiquetaConfirmar="Sí, editar" onConfirmar={() => abrirEdicion(registro)}>
+            <BotonAccion etiqueta={`Editar ${singular} ${registro.nombre}`} tono="informativa" icono={<Pencil aria-hidden="true" />} />
+          </BotonEditarConfirmacion>
           <BotonAccion etiqueta={`${registro.activo ? "Desactivar" : "Activar"} ${singular} ${registro.nombre}`} tono={registro.activo ? "peligro" : "positiva"} icono={<Power aria-hidden="true" />} onClick={() => setConfirmacionEstado(registro)} />
         </div></td>
       </tr>}
