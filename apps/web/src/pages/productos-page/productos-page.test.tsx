@@ -153,4 +153,43 @@ describe("productos page: resultados alternativos", () => {
     expect(await screen.findByRole("dialog", { name: "Etiqueta" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cerrar etiqueta" }));
   });
+
+  it("muestra el estado vacío y las variantes de producto inactivo sin precio", async () => {
+    const user = userEvent.setup();
+    mocks.modulo.productos = [];
+    const { rerender } = render(<ProductosPage permisos={[]} />);
+    expect(screen.getByText("Registra el primer repuesto del inventario.")).toBeTruthy();
+    mocks.modulo.busqueda = "filtro";
+    rerender(<ProductosPage permisos={[]} />);
+    expect(screen.getByText("Prueba con otra búsqueda o marca.")).toBeTruthy();
+
+    mocks.modulo.productos = [{ ...item, activo: false, precioGeneral: null }];
+    rerender(<ProductosPage permisos={["INVENTARIO.EDITAR"]} />);
+    expect(screen.getByText("Sin precio")).toBeTruthy();
+    expect(screen.getByText("Inactivo")).toBeTruthy();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: "Activar Filtro" }));
+    expect(confirm).toHaveBeenCalledWith("¿Activar este repuesto?");
+    expect(mocks.cambiarEstado).toHaveBeenCalledWith(expect.objectContaining({ activo: false }));
+  });
+
+  it("descarta también un error tardío y omite edición desde una ficha de solo lectura", async () => {
+    const user = userEvent.setup();
+    let rechazar!: (error: Error) => void;
+    mocks.consultar.mockReturnValueOnce(new Promise<Producto>((_resolve, reject) => { rechazar = reject; }));
+    const vista = render(<ProductosPage permisos={[]} />);
+    await user.click(screen.getByRole("button", { name: "Ver ficha de Filtro" }));
+    await user.click(await screen.findByRole("button", { name: "Cerrar modal" }));
+    rechazar(new Error("resultado obsoleto"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.setError.mock.calls.every(([mensaje]) => mensaje === "")).toBe(true);
+
+    mocks.consultar.mockResolvedValueOnce(producto);
+    await user.click(screen.getByRole("button", { name: "Ver ficha de Filtro" }));
+    await screen.findByRole("dialog", { name: "Ficha" });
+    await user.click(screen.getByRole("button", { name: "Editar ficha" }));
+    expect(screen.getByRole("dialog", { name: "Ficha" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Editar repuesto" })).toBeNull();
+    vista.unmount();
+  });
 });

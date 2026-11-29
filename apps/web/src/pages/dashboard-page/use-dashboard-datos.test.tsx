@@ -201,3 +201,31 @@ describe("useDashboardDatos", () => {
     expect(result.current.cascada?.variasMonedas).toBe(false);
     expect(result.current.ingresosEgresos?.moneda).toBe("PEN");
   });
+
+describe("permisos y errores tardíos de useDashboardDatos", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.setSystemTime(new Date("2026-11-27T12:00:00.000Z"));
+  });
+
+  it("reconoce el permiso de lectura de mototaxis como acceso a costos", async () => {
+    vi.mocked(servicioDashboard.resumen).mockResolvedValue(resumen);
+    const { result } = renderHook(() => useDashboardDatos(false, ["MOTOTAXIS.LEER"]), { wrapper });
+    await waitFor(() => expect(result.current.cargando).toBe(false));
+    expect(result.current.puedeVerCostos).toBe(true);
+    expect(result.current.indicadores.mostrarMargen).toBe(false);
+  });
+
+  it("ignora los rechazos de todos los bloques después del desmontaje", async () => {
+    vi.mocked(servicioDashboard.resumen).mockRejectedValue("offline");
+    vi.mocked(servicioReportes.ingresosDashboard).mockRejectedValue("offline");
+    vi.mocked(servicioReportes.rentabilidad).mockRejectedValue("offline");
+    vi.mocked(servicioReportes.articulos).mockRejectedValue("offline");
+    vi.mocked(servicioReportes.horarios).mockRejectedValue("offline");
+    vi.mocked(servicioFinanzas.flujo).mockRejectedValue("offline");
+    vi.mocked(servicioFinanzas.composicion).mockRejectedValue("offline");
+    const vista = renderHook(() => useDashboardDatos(true, ["FINANZAS.LEER"]), { wrapper });
+    vista.unmount();
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  });
+});

@@ -1,15 +1,16 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AlertasProvider } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import type { NotaVentaEditable } from "../../services/ingresos.service";
+import { ErrorApi } from "../../services/api-cliente";
 import { EditorNotaVenta } from "./editor-nota-venta";
 
 const mocks = vi.hoisted(() => ({ obtener: vi.fn(), editar: vi.fn(), clientes: vi.fn(), productos: vi.fn(), mototaxis: vi.fn(), preparar: vi.fn(), imprimir: vi.fn() }));
 vi.mock("../../services/ingresos.service", () => ({ servicioIngresos: { obtenerNotaVenta: mocks.obtener, editarNotaVenta: mocks.editar, buscarClientes: mocks.clientes, buscarProductos: mocks.productos, buscarMototaxis: mocks.mototaxis } }));
 vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../components/ui/notificacion-flotante/notificacion-flotante")>();
-  return { ...original, NotificacionFlotante: ({ mensaje, accion }: { mensaje: string; accion?: { etiqueta: string; ejecutar: () => void } }) => <div role="alert">{mensaje}{accion && <button onClick={accion.ejecutar}>{accion.etiqueta}</button>}</div> };
+  return { ...original, NotificacionFlotante: ({ mensaje, accion, onCerrar }: { mensaje: string; accion?: { etiqueta: string; ejecutar: () => void }; onCerrar?: () => void }) => <div role="alert">{mensaje}{accion && <button onClick={accion.ejecutar}>{accion.etiqueta}</button>}{onCerrar && <button onClick={onCerrar}>Cerrar aviso</button>}</div> };
 });
 vi.mock("../../impresion/use-imprimir-al-emitir", () => ({ useImprimirAlEmitir: () => ({ preparar: mocks.preparar, imprimir: mocks.imprimir }) }));
 vi.mock("../../impresion/servicio-impresion", () => ({ documentoDeIngreso: vi.fn(async () => ({ titulo: "Nota" })) }));
@@ -140,5 +141,45 @@ describe("EditorNotaVenta", () => {
     expect(screen.queryByDisplayValue("Aceite")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.getByRole("dialog", { name: /Descartar los cambios/ })).toBeTruthy();
+  });
+
+  it("rechaza un servicio sin descripción antes de preparar la impresión", async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByDisplayValue("Filtro");
+    await user.click(screen.getByRole("button", { name: "Agregar servicio" }));
+    fireEvent.submit(document.querySelector("form.os-formulario")!);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(mocks.preparar).not.toHaveBeenCalled();
+    expect(mocks.editar).not.toHaveBeenCalled();
+  });
+
+  it("solicita confirmación si la edición reduce un pago ya cobrado", async () => {
+    const user = userEvent.setup();
+    mocks.editar.mockRejectedValueOnce(new ErrorApi("Confirma la devolución del exceso cobrado.", 409));
+    renderEditor();
+    await screen.findByDisplayValue("Filtro");
+    await user.clear(screen.getByLabelText("Cantidad de Filtro"));
+    await user.type(screen.getByLabelText("Cantidad de Filtro"), "0.5");
+    await user.click(screen.getByRole("button", { name: "Imprimir nota de venta" }));
+    const devolucion = await screen.findByRole("checkbox");
+    expect((screen.getByRole("button", { name: "Imprimir nota de venta" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(devolucion);
+    await user.click(screen.getByRole("button", { name: "Imprimir nota de venta" }));
+    await waitFor(() => expect(mocks.editar).toHaveBeenCalledTimes(2));
+    expect(mocks.editar.mock.calls[1]?.[1]).toEqual(expect.objectContaining({ confirmarDevolucionExceso: true }));
+  });
+
+  it("ignora submit durante la carga y mantiene una línea bloqueada", async () => {
+    let resolver!: (valor: NotaVentaEditable) => void;
+    mocks.obtener.mockReturnValueOnce(new Promise((resolve) => { resolver = resolve; }));
+    const vista = renderEditor();
+    fireEvent.submit(document.querySelector("form.os-formulario")!);
+    expect(mocks.preparar).not.toHaveBeenCalled();
+    resolver({ ...nota, detalles: [{ ...nota.detalles[0]!, bloqueo: "Incluido en una guía" }] });
+    expect(await screen.findByText(/Incluido en una guía/)).toBeTruthy();
+    expect((screen.getByLabelText("Cantidad de Filtro") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Quitar Filtro" })).toBeNull();
+    vista.unmount();
   });
 });

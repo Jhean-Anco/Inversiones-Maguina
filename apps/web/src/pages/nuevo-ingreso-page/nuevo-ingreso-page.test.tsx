@@ -269,6 +269,38 @@ describe("NuevoIngresoPage", () => {
     expect(mocks.navegar).toHaveBeenCalledWith("/ingresos/ventas/mototaxis");
   });
 
+  it("valida líneas para repuestos y reserva el saldo de una orden sin adelanto", async () => {
+    const sinLineas = crearVenta();
+    mocks.venta = sinLineas;
+    const vacia = renderPage();
+    fireEvent.submit(screen.getByRole("form", { name: "Nueva venta" }));
+    expect(sinLineas.setError).toHaveBeenCalledWith("Agrega al menos un repuesto o servicio para continuar.");
+    vacia.unmount();
+
+    const conLineas = crearVenta({
+      lineas: [{ clave: "l1", tipo: "SERVICIO", descripcion: "Cambio", cantidad: "1", precio: "100", descuento: "0", afectacionIgv: "GRAVADO" }],
+      totales: { total: 100 },
+    });
+    mocks.venta = conLineas;
+    mocks.location = { state: { ordenServicio: { id: "os-sin-adelanto", codigo: "OS01-000003", adelanto: "0" } } };
+    mocks.transferencia = { ordenVinculadaOS: true, saldoOrdenServicio: 100, medioAdelantoOrden: "Sin adelanto" };
+    renderPage();
+    const emitir = await screen.findByRole("button", { name: "Imprimir boleta" });
+    expect(emitir).toHaveProperty("disabled", true);
+    expect(screen.getByText(/Adelanto:/).textContent).toContain("Sin adelanto");
+  });
+
+  it("muestra una nota interna emitida sin archivo ni incidencias de archivo", () => {
+    mocks.venta = crearVenta({ tipoComprobante: "NOTA_VENTA", exito: {
+      id: "nota-sin-archivo", codigo: "NV01-000003", tipoComprobante: "NOTA_VENTA", total: "25.00", igv: "0.00", subtotal: "25.00", estado: "EMITIDO",
+      archivos: { guardados: [], errores: [] }, nubefact: null,
+    } });
+    renderPage();
+    expect(screen.getByText(/Salida de inventario registrada/)).toBeTruthy();
+    expect(screen.queryByText(/No se pudo archivar la nota/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Abrir nota" })).toBeNull();
+  });
+
   it("exige asignar una cuenta y revisar el cobro antes de emitir", async () => {
     const venta = crearVenta({ lineas: [{ clave: "l1", tipo: "SERVICIO", descripcion: "Cambio", cantidad: "1", precio: "100", descuento: "0", afectacionIgv: "GRAVADO" }] });
     mocks.venta = venta;
@@ -572,5 +604,27 @@ describe("NuevoIngresoPage", () => {
     await user.click(screen.getByRole("button", { name: "Completar cobro" }));
     fireEvent.submit(screen.getByRole("form", { name: "Nueva venta" }));
     expect(await screen.findByText("No se guardó el movimiento en caja")).toBeTruthy();
+  });
+  it("limpia la identificación incompatible al cambiar a factura y admite fecha de emisión ausente", async () => {
+    const user = userEvent.setup();
+    const venta = crearVenta({
+      fecha: "2026-11-20",
+      clienteSeleccionado: { id: "cliente-1" },
+      camposNubefact: { ...crearVenta().camposNubefact, cliente_tipo_de_documento: "1", fecha_de_emision: null },
+    });
+    mocks.venta = venta;
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Cambiar a factura" }));
+    expect(venta.quitarCliente).toHaveBeenCalledOnce();
+    expect(screen.getByText("B001-000001")).toBeTruthy();
+  });
+
+  it("usa el código local cuando NubeFact emitió sin devolver su código", () => {
+    mocks.venta = crearVenta({ exito: {
+      id: "ingreso-sin-codigo-remoto", codigo: "B001-000013", tipoComprobante: "BOLETA", condicionPago: "CONTADO", total: "10.00", importePagoInicial: "10.00",
+      estado: "EMITIDO", nubefact: { estado: "EMITIDO", serie: "B001", numero: 13 }, archivos: { guardados: [], errores: [] },
+    } });
+    renderPage();
+    expect(screen.getByText("Comprobante B001-000013 emitido.")).toBeTruthy();
   });
 });

@@ -60,4 +60,28 @@ describe("venta-row", () => {
     expect(onEditarNota).toHaveBeenCalledWith(nota);
     expect(onAnular).toHaveBeenCalledWith(expect.objectContaining({ interna: true, esNota: false }));
   });
+
+  it("presenta una factura a crédito pendiente y conserva enlaces externos", () => {
+    const factura: VentaListado = {
+      ...base,
+      tipoComprobante: "FACTURA",
+      condicionPago: "CREDITO",
+      estado: "EMISION_PENDIENTE",
+      estadoProveedor: "EN_PROCESO",
+      clienteNombre: "  ",
+      clienteNumeroDocumento: null,
+      mototaxis: [],
+      enlacePdf: "https://docs.example/factura.pdf",
+      enlaceXml: "https://docs.example/factura.xml",
+      enlaceCdr: null,
+    };
+    render(<table><tbody><VentaRow venta={factura} puedeEmitirNotas={false} puedeAnular={false} onConsultarEstado={vi.fn()} onEmitirNota={vi.fn()} onAnular={vi.fn()} /></tbody></table>);
+    expect(screen.getByText("Clientes varios")).toBeTruthy();
+    expect(screen.getByText("Factura")).toBeTruthy();
+    expect(screen.getByText("Crédito")).toBeTruthy();
+    expect(screen.getByText("Confirmando con SUNAT")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Descargar XML de B001-1" }).getAttribute("href")).toBe("https://docs.example/factura.xml");
+    expect(mocks.urlApi).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /garantía/ })).toBeNull();
+  });
 });

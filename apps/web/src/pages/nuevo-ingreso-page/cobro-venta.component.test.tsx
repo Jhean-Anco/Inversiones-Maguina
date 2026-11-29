@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,8 +28,10 @@ describe("CobroVenta", () => {
 
   it("filtra cuentas no activas o con moneda distinta y selecciona sola la única cuenta compatible", async () => {
     mocks.opciones.mockResolvedValue([cuentas[0], cuentas[2], cuentas[3]]);
-    render(<Harness />);
-    await waitFor(() => expect((screen.getByRole("combobox", { name: "Cuenta 1 del cobro" }) as HTMLSelectElement).value).toBe("cash-1"));
+    const parte = parteCobroVacia();
+    const onChange = vi.fn();
+    render(<CobroVenta partes={[parte]} total={100} onChange={onChange} />);
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith([{ ...parte, cuentaId: "cash-1", medioPago: "EFECTIVO" }]));
     expect(screen.getByRole("option", { name: "Caja principal" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Billetera USD" })).toBeNull();
     expect(screen.queryByRole("option", { name: "Caja inactiva" })).toBeNull();
@@ -50,6 +52,50 @@ describe("CobroVenta", () => {
     expect(screen.getByText("Vuelto").parentElement?.textContent).toContain("10.00");
     await user.click(screen.getByRole("button", { name: "Quitar cuenta 2 del cobro" }));
     expect(screen.queryByRole("combobox", { name: "Cuenta 2 del cobro" })).toBeNull();
+  });
+
+  it("maneja pagos parciales con importe previo, cuentas sin entidad y selecciones obsoletas", async () => {
+    mocks.opciones.mockResolvedValue([
+      { ...cuentas[0], entidad: "Sucursal Centro", numeroTarjeta: "1234" },
+      cuentas[1],
+    ]);
+    const inicial = [
+      { ...parteCobroVacia(), cuentaId: "cash-1", medioPago: "EFECTIVO", monto: "70", recibido: "" },
+      { ...parteCobroVacia(), clave: 400, cuentaId: "bank-1", medioPago: "TRANSFERENCIA" },
+    ];
+    const onChange = vi.fn();
+    render(<MemoryRouter><CobroVenta partes={inicial} total={100} onChange={onChange} titulo="Pago" /></MemoryRouter>);
+    const cuenta = await screen.findByRole("combobox", { name: "Cuenta 1 del cobro" });
+    expect(screen.getByRole("group", { name: "Pago de la compra" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /Caja principal.*Sucursal Centro.*1234/ })).toBeTruthy();
+    fireEvent.change(cuenta, { target: { value: "retirada" } });
+    expect(onChange).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ clave: inicial[0].clave, cuentaId: "", medioPago: "" })]));
+  });
+
+  it("al agregar una parte conserva el importe existente y permite resolver un resto no positivo", async () => {
+    const user = userEvent.setup();
+    mocks.opciones.mockResolvedValue([...cuentas, { ...cuentas[0], id: "cash-2", nombre: "Caja secundaria" }]);
+    const inicial = [
+      { ...parteCobroVacia(), cuentaId: "cash-1", medioPago: "EFECTIVO", monto: "100" },
+      { ...parteCobroVacia(), clave: 401, cuentaId: "bank-1", medioPago: "TRANSFERENCIA" },
+    ];
+    const cambios = vi.fn();
+    render(<CobroVenta partes={inicial} total={100} onChange={cambios} />);
+    await screen.findByRole("combobox", { name: "Cuenta 1 del cobro" });
+    expect(screen.getByText(/0\.00/).closest("strong")?.className).toContain("es-error");
+    await user.click(screen.getByRole("button", { name: "Agregar cuenta" }));
+    const siguiente = cambios.mock.calls.at(-1)?.[0] as ParteCobro[];
+    expect(siguiente[0].monto).toBe("100");
+    expect(siguiente[2].monto).toBe("");
+  });
+
+  it("ignora la respuesta de cuentas si se desmonta antes de que cargue", async () => {
+    let resolver!: (lista: typeof cuentas) => void;
+    mocks.opciones.mockReturnValueOnce(new Promise((resolve) => { resolver = resolve; }));
+    const vista = render(<Harness />);
+    vista.unmount();
+    resolver(cuentas);
+    await waitFor(() => expect(mocks.opciones).toHaveBeenCalledOnce());
   });
 
   it("muestra carga, error y ausencia de cuentas configuradas", async () => {

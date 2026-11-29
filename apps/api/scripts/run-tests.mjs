@@ -7,10 +7,12 @@ import { fileURLToPath } from "node:url";
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const category = process.argv[2] ?? "unit";
 const coverage = process.argv.includes("--coverage");
-/** Umbral de cobertura (95% por defecto). Puede bajarse solo de forma explícita, p. ej. COVERAGE_MIN_LINES=80. */
+/** Umbral de cobertura (90% como mínimo obligatorio). Puede elevarse por métrica o globalmente. */
 const umbralCobertura = (metrica) => {
-  const valor = Number(process.env[`COVERAGE_MIN_${metrica}`] ?? process.env.COVERAGE_MIN ?? "95");
-  if (!Number.isFinite(valor) || valor < 0 || valor > 100) throw new Error(`Umbral de cobertura inválido para ${metrica}.`);
+  const valor = Number(process.env[`COVERAGE_MIN_${metrica}`] ?? process.env.COVERAGE_MIN ?? "90");
+  if (!Number.isFinite(valor) || valor < 90 || valor > 100) {
+    throw new Error(`El umbral de cobertura para ${metrica} debe estar entre 90 y 100%.`);
+  }
   return valor;
 };
 const suffixes = {

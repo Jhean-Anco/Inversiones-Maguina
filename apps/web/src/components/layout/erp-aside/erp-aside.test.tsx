@@ -16,10 +16,12 @@ function AsideHarness({
   ruta = "/inventario/productos",
   permisos = ["INVENTARIO.LEER", "INGRESOS.LEER", "INGRESOS.CREAR", "PERSONAS.LEER", "FINANZAS.LEER", "FINANZAS.ADMINISTRAR", "MOTOTAXIS.LEER", "EGRESOS.LEER"],
   mobileMenuOpen = false,
+  navEmpty = false,
 }: {
   ruta?: string;
   permisos?: string[];
   mobileMenuOpen?: boolean;
+  navEmpty?: boolean;
 }) {
   const [contraido, setContraido] = useState(true);
   const [menuAbierto, setMenuAbierto] = useState(mobileMenuOpen);
@@ -32,6 +34,7 @@ function AsideHarness({
       <output data-testid="estado-aside">{String(contraido)}</output>
       <ErpAside
         {...navegacion}
+        navegacionVisible={navEmpty ? [] : navegacion.navegacionVisible}
         dashboardActivo={ruta === "/inicio"}
         contraido={contraido}
         menuMovilAbierto={menuAbierto}
@@ -84,6 +87,10 @@ describe("ErpAside", () => {
     fireEvent.click(screen.getByRole("button", { name: "Abrir navegación" }));
     await user.click(screen.getByRole("button", { name: "Ingresos" }));
     expect(screen.getByRole("link", { name: "Venta de repuestos" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Ingresos" }));
+    expect(screen.queryByRole("link", { name: "Venta de repuestos" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Ingresos" }));
+    expect(screen.getByRole("link", { name: "Venta de repuestos" })).toBeTruthy();
     fireEvent.keyDown(aside, { key: "Escape" });
     expect(screen.getByTestId("estado-menu").textContent).toBe("false");
   });
@@ -113,5 +120,32 @@ describe("ErpAside", () => {
     expect(document.activeElement).toBe(controles[0]);
     fireEvent.keyDown(controles[0], { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(controles[controles.length - 1]);
+  });
+  it("moves focus back after closing the mobile menu", async () => {
+    cambiarViewport(390, 844);
+    const user = userEvent.setup();
+    render(<AsideHarness mobileMenuOpen />);
+    await user.click(screen.getByRole("button", { name: "Ingresos" }));
+    await user.click(screen.getByRole("link", { name: "Venta de repuestos" }));
+    expect(screen.getByTestId("estado-menu").textContent).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: /Abrir naveg/ }));
+    await user.click(screen.getByRole("button", { name: /Cerrar men/ }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Abrir naveg/ }));
+  });
+
+  it("navigates to the summary on desktop", async () => {
+    cambiarViewport(1440, 900);
+    const user = userEvent.setup();
+    render(<AsideHarness ruta="/inicio" />);
+    await user.click(screen.getByRole("link", { name: "Resumen" }));
+    expect(screen.getByTestId("estado-aside").textContent).toBe("true");
+  });
+
+  it("accepts Tab without trapping focus when the mobile menu has no controls", () => {
+    cambiarViewport(390, 844);
+    render(<AsideHarness mobileMenuOpen navEmpty />);
+    const aside = screen.getByRole("complementary", { name: /Navegaci/ });
+    fireEvent.keyDown(aside, { key: "Tab" });
+    expect(aside.querySelectorAll("a[href], button:not(:disabled)")).toHaveLength(0);
   });
 });

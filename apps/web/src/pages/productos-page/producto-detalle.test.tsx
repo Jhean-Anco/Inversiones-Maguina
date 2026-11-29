@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogosProducto, HistorialProducto, Producto } from "../../services/inventario/productos.service";
 import { FichaRepuesto, PreciosRepuesto } from "./producto-detalle";
 
-const mocks = vi.hoisted(() => ({ costos: vi.fn(), configurar: vi.fn(), corregir: vi.fn() }));
+const mocks = vi.hoisted(() => ({ costos: vi.fn(), configurar: vi.fn(), corregir: vi.fn(), estadoPrecio: vi.fn((_item: { id?: string }, _ahora: number) => "Vigente") }));
 vi.mock("../../services/inventario/productos.service", () => ({ servicioProductos: { costosCompra: mocks.costos, configurarPrecio: mocks.configurar, corregirPrecio: mocks.corregir } }));
 vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", () => ({ NotificacionFlotante: ({ mensaje, onCerrar }: { mensaje: string; onCerrar?: () => void }) => <p role="alert">{mensaje}{onCerrar && <button onClick={onCerrar}>Cerrar aviso</button>}</p> }));
-vi.mock("../../components/inventario/dialogo-catalogo", () => ({ DialogoCatalogo: ({ titulo, articulo, codigo, acciones, children }: { titulo: string; articulo: string; codigo: string; acciones: ReactNode; children: ReactNode }) => <section role="dialog" aria-label={titulo}><header>{articulo} / {codigo}</header>{children}<footer>{acciones}</footer></section>, estadoPrecio: () => "Vigente", fechaInventario: (fecha?: string | null) => fecha ?? "Sin fecha", monedaInventario: (importe: string) => "S/ " + Number(importe).toFixed(2) }));
+vi.mock("../../components/inventario/dialogo-catalogo", () => ({ DialogoCatalogo: ({ titulo, articulo, codigo, acciones, children }: { titulo: string; articulo: string; codigo: string; acciones: ReactNode; children: ReactNode }) => <section role="dialog" aria-label={titulo}><header>{articulo} / {codigo}</header>{children}<footer>{acciones}</footer></section>, estadoPrecio: mocks.estadoPrecio, fechaInventario: (fecha?: string | null) => fecha ?? "Sin fecha", monedaInventario: (importe: string) => "S/ " + Number(importe).toFixed(2) }));
 vi.mock("../../components/ui/dialogo/dialogo", () => ({ Dialogo: ({ titulo, children, pie, onCerrar }: { titulo: string; children: ReactNode; pie: ReactNode; onCerrar: () => void }) => <section role="dialog" aria-label={titulo}>{children}{pie}<button onClick={onCerrar}>Cerrar</button></section> }));
 
 const presentacion = { id: "pres-1", clave: "UND", unidadMedidaCodigo: "UND", unidadMedida: "Unidad", nombre: "Unidad", factorAUnidadBase: "1", seCompra: true, seVende: true, esBase: true };
@@ -17,7 +17,7 @@ const historial: HistorialProducto = { movimientos: [{ id: "mov-1", tipo: "SALID
 const catalogos: CatalogosProducto = { categorias: [], marcas: [], unidadesMedida: [], tiposListasPrecio: [{ id: "lista-1", nombre: "General", codigo: "GENERAL" }] };
 
 describe("producto-detalle", () => {
-  beforeEach(() => { vi.clearAllMocks(); mocks.costos.mockResolvedValue({ ultima: { fecha: "2026-11-15", importe: "10.00" }, promedioPonderado: "9.50" }); mocks.configurar.mockResolvedValue(undefined); mocks.corregir.mockResolvedValue(undefined); });
+  beforeEach(() => { vi.clearAllMocks(); mocks.estadoPrecio.mockReturnValue("Vigente"); mocks.costos.mockResolvedValue({ ultima: { fecha: "2026-11-15", importe: "10.00" }, promedioPonderado: "9.50" }); mocks.configurar.mockResolvedValue(undefined); mocks.corregir.mockResolvedValue(undefined); });
   it("muestra datos, codigos, movimientos e historial", async () => { const user = userEvent.setup(); render(<FichaRepuesto producto={producto} historial={historial} alCerrar={vi.fn()} />); expect(screen.getByText("Filtro de aceite")).toBeTruthy(); expect(screen.getByText("original").nextElementSibling?.textContent).toBe("S\u00ed"); expect(screen.getByText("1234567890128")).toBeTruthy(); await user.click(screen.getByRole("button", { name: "Movimientos" })); expect(screen.getByText("salida")).toBeTruthy(); expect(screen.getByText("venta directa")).toBeTruthy(); expect(screen.getAllByRole("cell")[2].textContent).toContain("2"); await user.click(screen.getByRole("button", { name: "Historial comercial" })); expect(screen.getByText("S/ 10.00")).toBeTruthy(); expect(screen.getByText("S/ 15.00")).toBeTruthy(); });
   it("pide confirmacion antes de editar", async () => { const user = userEvent.setup(); const alEditar = vi.fn(); render(<FichaRepuesto producto={producto} historial={{ ...historial, movimientos: [], compra: null, venta: null }} alCerrar={vi.fn()} alEditar={alEditar} />); await user.click(screen.getByRole("button", { name: "Editar datos" })); expect(screen.getByRole("dialog", { name: "\u00bfEditar este repuesto?" })).toBeTruthy(); await user.click(screen.getByRole("button", { name: "S\u00ed, editar repuesto" })); expect(alEditar).toHaveBeenCalledOnce(); });
   it("configura un precio y recarga el producto", async () => { const user = userEvent.setup(); const alGuardar = vi.fn().mockResolvedValue({ ...producto, precioGeneral: "35.50" }); render(<PreciosRepuesto producto={producto} catalogos={catalogos} alCerrar={vi.fn()} alGuardar={alGuardar} puedeEditar />); expect(await screen.findByText("Costo promedio de compra")).toBeTruthy(); await user.type(screen.getByLabelText("Precio de venta (S/) *"), "35.50"); await user.click(screen.getByRole("button", { name: "Guardar precio" })); await waitFor(() => expect(mocks.configurar).toHaveBeenCalledWith("producto-1", expect.objectContaining({ presentacionId: "pres-1", tipoListaPrecioId: "lista-1", precio: "35.50" }))); expect(alGuardar).toHaveBeenCalledOnce(); expect(await screen.findByText("Precio guardado.")).toBeTruthy(); expect(screen.getByLabelText("Precio de venta (S/) *")).toHaveProperty("value", ""); });
@@ -48,5 +48,46 @@ describe("producto-detalle", () => {
     })));
     await user.click(screen.getByRole("button", { name: "Cerrar aviso" }));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("clasifica precios programados, vencidos y presentaciones archivadas", async () => {
+    const user = userEvent.setup();
+    mocks.estadoPrecio.mockImplementation((item: { id?: string }, _ahora: number) => item.id === "precio-1" ? "Programado" : "Vencido");
+    const vencido = { ...producto.precios[0]!, id: "precio-2", presentacionId: "archivada", tipoListaPrecioId: "lista-1" };
+    const articulo = { ...producto, precioGeneral: null, precios: [producto.precios[0]!, vencido] };
+    render(<PreciosRepuesto producto={articulo} catalogos={catalogos} alCerrar={vi.fn()} alGuardar={vi.fn()} puedeEditar />);
+    await screen.findByText("Costo promedio de compra");
+    expect(screen.getByText("Programado")).toBeTruthy();
+    expect(screen.getByText("Vencido")).toBeTruthy();
+    expect(screen.getByText("Sin precio")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Editar precio/ })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: /Editar precio/ }));
+    expect(screen.getByRole("dialog", { name: "¿Editar este precio?" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Volver a los precios" }));
+
+    const archivado = { ...producto, presentaciones: [], precios: [{ ...producto.precios[0]!, presentacionId: "archivada" }] };
+    render(<PreciosRepuesto producto={archivado} catalogos={catalogos} alCerrar={vi.fn()} alGuardar={vi.fn()} puedeEditar />);
+    expect(await screen.findAllByText("Presentación archivada")).toHaveLength(2);
+  });
+
+  it("ignora el fallo tardío de costos y evita un segundo guardado simultáneo", async () => {
+    let rechazar!: (error: Error) => void;
+    mocks.costos.mockReturnValueOnce(new Promise((_resolve, reject) => { rechazar = reject; }));
+    const desmontable = render(<PreciosRepuesto producto={producto} catalogos={catalogos} alCerrar={vi.fn()} alGuardar={vi.fn()} puedeEditar />);
+    desmontable.unmount();
+    rechazar(new Error("fuera de vista"));
+    await waitFor(() => expect(mocks.costos).toHaveBeenCalledOnce());
+
+    const user = userEvent.setup();
+    let resolver!: (valor: undefined) => void;
+    mocks.configurar.mockReturnValueOnce(new Promise((resolve) => { resolver = resolve; }));
+    render(<PreciosRepuesto producto={producto} catalogos={catalogos} alCerrar={vi.fn()} alGuardar={vi.fn()} puedeEditar />);
+    await screen.findByText("Costo promedio de compra");
+    await user.type(screen.getByLabelText("Precio de venta (S/) *"), "35.50");
+    const formulario = document.querySelector("form")!;
+    fireEvent.submit(formulario);
+    fireEvent.submit(formulario);
+    expect(mocks.configurar).toHaveBeenCalledOnce();
+    resolver(undefined);
   });
 });

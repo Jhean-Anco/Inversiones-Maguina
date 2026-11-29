@@ -11,13 +11,14 @@ const mocks = vi.hoisted(() => ({ navegar: vi.fn(), listar: vi.fn(), crear: vi.f
 vi.mock("react-router-dom", async (importOriginal) => ({ ...await importOriginal<typeof import("react-router-dom")>(), useNavigate: () => mocks.navegar }));
 vi.mock("../../services/proveedores.service", () => ({ servicioProveedores: { listarPaginado: mocks.listar, crear: mocks.crear, ficha: mocks.ficha } }));
 vi.mock("../../services/identidad.service", () => ({ servicioIdentidad: { consultar: mocks.consultar } }));
-vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", () => ({ NotificacionFlotante: ({ mensaje }: { mensaje: string }) => <p role="alert">{mensaje}</p> }));
+vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", () => ({ NotificacionFlotante: ({ mensaje, onCerrar }: { mensaje: string; onCerrar?: () => void }) => <p role="alert">{mensaje}{onCerrar && <button onClick={onCerrar}>Cerrar notificación</button>}</p> }));
 vi.mock("../../components/ui/dialogo/dialogo", () => ({ Dialogo: ({ titulo, children, pie, onCerrar }: { titulo: string; children: ReactNode; pie: ReactNode; onCerrar: () => void }) => <section role="dialog" aria-label={titulo}>{children}{pie}<button type="button" onClick={onCerrar}>Cerrar ventana</button></section> }));
 vi.mock("../../components/inventario/dialogo-catalogo", () => ({ DialogoCatalogo: ({ titulo, children, acciones }: { titulo: string; children: ReactNode; acciones: ReactNode }) => <section role="dialog" aria-label={titulo}>{children}{acciones}</section> }));
 vi.mock("../../hooks/use-dialogo-flotante", () => ({ useDialogoFlotante: vi.fn() }));
-vi.mock("../../components/ui/listado-maestro/listado-maestro", () => ({ ListadoMaestro: ({ registros, renderizarFila, encabezadoTabla, vacio, error }: {
+vi.mock("../../components/ui/listado-maestro/listado-maestro", () => ({ ListadoMaestro: ({ registros, renderizarFila, encabezadoTabla, vacio, error, paginacion }: {
   registros: ProveedorRegistrado[]; renderizarFila: (proveedor: ProveedorRegistrado) => ReactNode; encabezadoTabla: ReactNode; vacio: ReactNode; error?: string;
-}) => <div>{error && <p role="alert">{error}</p>}<table><thead>{encabezadoTabla}</thead><tbody>{registros.length ? registros.map((registro) => renderizarFila(registro)) : <tr><td>{vacio}</td></tr>}</tbody></table></div> }));
+  paginacion: { pagina: number; alCambiarPagina: (pagina: number) => void; alCambiarTamanio: (tamanio: number) => void };
+}) => <div>{error && <p role="alert">{error}</p>}<table><thead>{encabezadoTabla}</thead><tbody>{registros.length ? registros.map((registro) => renderizarFila(registro)) : <tr><td>{vacio}</td></tr>}</tbody></table><button onClick={() => paginacion.alCambiarPagina(paginacion.pagina + 1)}>Página siguiente</button><button onClick={() => paginacion.alCambiarTamanio(25)}>Mostrar 25</button></div> }));
 
 const persona: ProveedorRegistrado = { id: "prov-1", nombre: "Ana Torres", nombreComercial: "Repuestos Ana", razonSocial: null, nombres: "Ana", apellidoPaterno: "Torres", apellidoMaterno: null, tipoDocumento: "DNI", numeroDocumento: "12345678" };
 const empresa: ProveedorRegistrado = { id: "prov-2", nombre: "Maq Perú", nombreComercial: null, razonSocial: "Maq Perú SAC", nombres: null, apellidoPaterno: null, apellidoMaterno: null, tipoDocumento: "RUC", numeroDocumento: "20100066603" };
@@ -80,6 +81,8 @@ describe("ProveedoresPage", () => {
     await user.click(within(dialog).getByRole("button", { name: "Guardar proveedor" }));
     await waitFor(() => expect(mocks.crear).toHaveBeenCalledWith(expect.objectContaining({ tipoDocumento: "RUC", numeroDocumento: "20100066603", razonSocial: "Maq Perú SAC" })));
     expect((await screen.findByRole("alert")).textContent).toContain("Proveedor registrado y disponible para las compras.");
+    await user.click(screen.getByRole("button", { name: "Cerrar notificación" }));
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(mocks.listar).toHaveBeenCalledTimes(2);
   });
 
@@ -194,5 +197,49 @@ describe("ProveedoresPage", () => {
     await user.selectOptions(within(dialog).getByLabelText("Documento *"), "DNI");
     expect(within(dialog).queryByLabelText(/Razón social/)).toBeNull();
     expect(within(dialog).getByLabelText("Nombres *")).toBeTruthy();
+  });
+
+  it("cambia de página y tamaño, y no ofrece registrar cuando faltan permisos", async () => {
+    const user = userEvent.setup();
+    renderPage(false);
+    await screen.findByText("Ana Torres");
+    await user.click(screen.getByRole("button", { name: "Página siguiente" }));
+    await waitFor(() => expect(mocks.listar).toHaveBeenLastCalledWith(2, 10, ""));
+    await user.click(screen.getByRole("button", { name: "Mostrar 25" }));
+    await waitFor(() => expect(mocks.listar).toHaveBeenLastCalledWith(1, 25, ""));
+
+    mocks.listar.mockResolvedValue({ items: [], pagina: 1, porPagina: 25, total: 0, totalPaginas: 1 });
+    await user.type(screen.getByRole("searchbox", { name: "Buscar proveedor" }), "No existe");
+    expect(await screen.findByText(/No encontramos/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Registrar proveedor/ })).toBeNull();
+  });
+
+  it("ignora el rechazo tardío de la ficha del proveedor al desmontar", async () => {
+    const user = userEvent.setup();
+    let rechazar!: (error: Error) => void;
+    mocks.ficha.mockReturnValueOnce(new Promise((_resolve, reject) => { rechazar = reject; }));
+    const vista = renderPage();
+    await screen.findByText("Ana Torres");
+    await user.click(screen.getByRole("button", { name: "Ver ficha de Ana Torres" }));
+    await waitFor(() => expect(mocks.ficha).toHaveBeenCalledWith("prov-1"));
+    vista.unmount();
+    rechazar(new Error("Respuesta tardía"));
+    await waitFor(() => expect(mocks.ficha).toHaveBeenCalledOnce());
+  });
+
+  it("interpreta un RUC de persona como tal y muestra guion cuando faltan nombres", async () => {
+    const user = userEvent.setup();
+    mocks.ficha.mockResolvedValueOnce({
+      proveedor: { ...persona, razonSocial: null, nombres: null, apellidoPaterno: null, apellidoMaterno: null, tipoDocumento: "RUC", numeroDocumento: "10123456789", nombre: "" },
+      permisosCompras: { repuestos: true, mototaxis: true },
+      resumenCompras: [],
+      compras: [],
+    });
+    renderPage();
+    await screen.findByText("Ana Torres");
+    await user.click(screen.getByRole("button", { name: "Ver ficha de Ana Torres" }));
+    expect((await screen.findAllByText("Persona")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("—")).length).toBeGreaterThan(0);
+    expect(screen.getByText("No hay compras vinculadas a este proveedor.")).toBeTruthy();
   });
 });

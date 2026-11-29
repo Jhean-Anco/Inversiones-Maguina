@@ -232,5 +232,17 @@ describe("OrdenesCotizacionesPage", () => {
     await user.click(screen.getByRole("button", { name: "Crear repuesto" }));
     await waitFor(() => expect(mocks.buscarProductos).toHaveBeenCalledWith("FILTRO"));
   });
+
+  it("ignora el error de numeración que llega después de cerrar el borrador", async () => {
+    const user = userEvent.setup();
+    let rechazar!: (error: Error) => void;
+    mocks.numeraciones.mockReturnValueOnce(new Promise((_resolve, reject) => { rechazar = reject; }));
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Crear cotización" }));
+    await user.click(screen.getByRole("button", { name: "Cerrar editor" }));
+    rechazar(new Error("Respuesta tardía"));
+    await waitFor(() => expect(mocks.numeraciones).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("region", { name: "Editor de cotización" })).toBeNull();
+  });
 });
 

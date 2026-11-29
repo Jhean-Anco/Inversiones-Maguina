@@ -116,4 +116,61 @@ describe("selector de cliente de la venta", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Documento" }), { target: { value: "CE" } });
     expect(formulario.setTipoDocumentoNuevo).toHaveBeenCalledWith("CE");
   });
+
+  it("activa el alta solo cuando la búsqueda no encuentra clientes y evita duplicar un registro", () => {
+    const formulario = makeFormulario({ busquedaSinResultados: false, mostrarRegistroCliente: true });
+    const venta = makeVenta({ registrandoCliente: true });
+    const { rerender } = render(<SelectorClienteVenta {...props({ venta, formulario })} />);
+    expect((screen.getByRole("button", { name: "Crear cliente" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Guardando cliente…" }) as HTMLButtonElement).disabled).toBe(true);
+    const habilitado = makeFormulario({ busquedaSinResultados: true });
+    rerender(<SelectorClienteVenta {...props({ venta: makeVenta(), formulario: habilitado })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Crear cliente" }));
+    expect(habilitado.abrirRegistroCliente).toHaveBeenCalledOnce();
+  });
+
+  it("presenta el nombre comercial y el RUC alternativo de una empresa encontrada", () => {
+    const empresa = { ...cliente, id: "empresa-1", nombreComercial: "Taller Norte", razonSocial: "Taller Norte SAC", tipoDocumento: "06", numeroDocumento: "20100066603", documentos: [{ tipoDocumento: "06", numeroDocumento: "20100066603" }] };
+    const formulario = makeFormulario({ busquedaClienteEjecutada: "20100066603" });
+    const venta = makeVenta({ busquedaCliente: "20100066603", clientesEncontrados: [empresa] });
+    render(<SelectorClienteVenta {...props({ venta, formulario })} />);
+    expect(screen.getByRole("button", { name: /Taller NorteRUC 20100066603/ })).toBeTruthy();
+  });
+
+  it("muestra la etiqueta adecuada para RUC, documento desconocido y direcciÃ³n vacÃ­a", () => {
+    const { rerender } = render(<SelectorClienteVenta {...props({
+      venta: makeVenta({ clienteSeleccionado: cliente, camposNubefact: { cliente_direccion: null } }),
+      nombreCliente: "Ana PÃ©rez", numeroDocumento: "20100066603", tipoDocumento: "6",
+    })} />);
+    expect(screen.getByText("RUC 20100066603")).toBeTruthy();
+    expect(screen.queryByText("null")).toBeNull();
+
+    rerender(<SelectorClienteVenta {...props({
+      venta: makeVenta({ clienteSeleccionado: cliente }), nombreCliente: "Ana PÃ©rez",
+      numeroDocumento: "X-7", tipoDocumento: "04",
+    })} />);
+    expect(screen.getByText("Documento X-7")).toBeTruthy();
+  });
+
+  it("no busca con teclas distintas a Enter y ejecuta la bÃºsqueda con el botÃ³n", () => {
+    const formulario = makeFormulario();
+    render(<SelectorClienteVenta {...props({ formulario })} />);
+    const input = screen.getByRole("textbox", { name: /DNI/ });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(formulario.ejecutarBusquedaCliente).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Buscar cliente" }));
+    expect(formulario.setModoCliente).toHaveBeenCalledWith("buscar");
+    expect(formulario.setMostrarRegistroCliente).toHaveBeenCalledWith(false);
+    expect(formulario.ejecutarBusquedaCliente).toHaveBeenCalledOnce();
+  });
+
+  it("filtra caracteres no numÃ©ricos para DNI al registrar un cliente", () => {
+    const formulario = makeFormulario({ mostrarRegistroCliente: true, numeroDocumentoNuevo: "87654321" });
+    render(<SelectorClienteVenta {...props({ formulario })} />);
+    fireEvent.change(screen.getByDisplayValue("87654321"), { target: { value: "87-65A321" } });
+    expect(formulario.setNumeroDocumentoNuevo).toHaveBeenCalledWith("8765321");
+    expect(formulario.setIdentidadNuevaConsultada).toHaveBeenCalledWith(false);
+    fireEvent.change(screen.getByDisplayValue("Av. Central"), { target: { value: "Av. Central 123" } });
+    expect(formulario.setDireccionNueva).toHaveBeenCalledWith("Av. Central 123");
+  });
 });

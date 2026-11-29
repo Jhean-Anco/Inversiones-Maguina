@@ -92,4 +92,34 @@ describe("useMenuAccionExclusivo", () => {
     expect(screen.getByTestId("estado-uno").textContent).toBe("cerrado|false|false");
     expect(screen.getByTestId("estado-dos").textContent).toBe("cerrado|false|false");
   });
+
+  it("ignora teclado ajeno, objetivos que no son nodos y cierres de otro menú", () => {
+    vi.useFakeTimers();
+    render(<><MenuPrueba id="uno" /><MenuPrueba id="dos" /></>);
+    fireEvent.click(screen.getByRole("button", { name: "Alternar uno" }));
+    avanzar(160);
+    fireEvent.pointerDown(window);
+    fireEvent.keyDown(window, { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar dos" }));
+    expect(screen.getByTestId("estado-uno").textContent).toBe("abierto|true|true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Alternar uno" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar uno" }));
+    expect(screen.getByTestId("estado-uno").textContent).toBe("cerrando|false|true");
+    avanzar(140);
+    expect(screen.getByTestId("estado-uno").textContent).toBe("cerrado|false|false");
+  });
+
+  it("ignores the close request from another menu during a transfer", () => {
+    vi.useFakeTimers();
+    render(<><MenuPrueba id="uno" /><MenuPrueba id="dos" /></>);
+    fireEvent.click(screen.getByRole("button", { name: "Alternar uno" }));
+    avanzar(160);
+    fireEvent.click(screen.getByRole("button", { name: "Alternar dos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar dos" }));
+    avanzar(140);
+    expect(screen.getByTestId("estado-dos").textContent).toBe("abriendo|true|true");
+    avanzar(160);
+    expect(screen.getByTestId("estado-dos").textContent).toBe("abierto|true|true");
+  });
 });

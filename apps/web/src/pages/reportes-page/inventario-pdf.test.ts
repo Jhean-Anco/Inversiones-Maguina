@@ -103,5 +103,34 @@ describe("descarga del reporte de inventario PDF", () => {
     expect(canvas.textos).toContain("Sin precio");
     expect(canvas.descargas[0]?.nombre).toBe("inventario-mototaxis-2026-11-01-2026-11-27.pdf");
   });
+
+  it("genera promedios vacíos y recorta descripciones extensas del inventario", async () => {
+    const canvas = prepararCanvas();
+    const itemLargo = { ...producto(1), nombre: "Filtro " + "de alto rendimiento ".repeat(30) };
+    await descargarReporteInventarioPdf(reporte([itemLargo]), filtro, "repuestos");
+    expect(canvas.textos.some((texto) => texto.endsWith("…"))).toBe(true);
+
+    const datos = {
+      ...reporte([]),
+      mototaxis: { resumen: { modelos: 0, unidades: 0, modelosConStock: 0, sinStock: 0, modelosConMovimiento: 0 }, items: [] },
+    } satisfies ReporteInventario;
+    const otroCanvas = prepararCanvas();
+    await descargarReporteInventarioPdf(datos, filtro, "mototaxis");
+    expect(otroCanvas.textos).toContain("—");
+  });
+
+  it("informa si el navegador no puede preparar el lienzo ni cargar el logo", async () => {
+    prepararCanvas();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    await expect(descargarReporteInventarioPdf(reporte(), filtro, "repuestos")).rejects.toThrow("No se pudo preparar la marca de agua");
+
+    vi.restoreAllMocks();
+    vi.stubGlobal("Image", class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) { queueMicrotask(() => this.onerror?.()); }
+    });
+    await expect(descargarReporteInventarioPdf(reporte(), filtro, "repuestos")).rejects.toThrow("No se pudo cargar el logo");
+  });
 });
 

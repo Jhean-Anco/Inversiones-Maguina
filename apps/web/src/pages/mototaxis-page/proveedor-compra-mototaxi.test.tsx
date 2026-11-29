@@ -107,4 +107,38 @@ describe("ProveedorCompraMototaxi", () => {
     await user.click(screen.getByRole("button", { name: "Cerrar diálogo" }));
     expect(screen.queryByRole("dialog", { name: "Agregar proveedor" })).toBeNull();
   });
+
+  it("muestra inicial de respaldo para un proveedor sin nombre", () => {
+    renderBuscador([{ ...proveedor, nombre: "" }], "prov-1");
+    expect(screen.getByText("P")).toBeTruthy();
+  });
+
+  it("acepta una identidad incompleta y muestra el error concreto del servicio", async () => {
+    const user = userEvent.setup();
+    const alError = vi.fn();
+    mocks.identidad.mockResolvedValueOnce({ razonSocial: null, nombres: null, apellidoPaterno: null, apellidoMaterno: null });
+    renderBuscador([], "", vi.fn(), vi.fn(), alError);
+    await user.type(screen.getByRole("searchbox", { name: "Buscar proveedor" }), "12345678");
+    await user.click(screen.getByRole("button", { name: /Registrar proveedor/ }));
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+    await waitFor(() => expect(mocks.identidad).toHaveBeenCalledOnce());
+    expect(screen.getByLabelText("Nombre comercial (opcional)")).toBeTruthy();
+    mocks.identidad.mockRejectedValueOnce(new Error("Servicio de identidad no disponible"));
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+    await waitFor(() => expect(alError).toHaveBeenCalledWith("Servicio de identidad no disponible"));
+  });
+
+  it("ignora la respuesta de identidad si se cancela el alta mientras consulta", async () => {
+    const user = userEvent.setup();
+    let resolver!: (valor: { razonSocial: string; nombres: string; apellidoPaterno: string; apellidoMaterno: string }) => void;
+    mocks.identidad.mockImplementationOnce(() => new Promise((resolve) => { resolver = resolve; }));
+    renderBuscador([]);
+    await user.type(screen.getByRole("searchbox", { name: "Buscar proveedor" }), "12345678");
+    await user.click(screen.getByRole("button", { name: /Registrar proveedor/ }));
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    resolver({ razonSocial: "Identidad", nombres: "Ana", apellidoPaterno: "Paz", apellidoMaterno: "" });
+    await waitFor(() => expect(mocks.identidad).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("dialog", { name: "Agregar proveedor" })).toBeNull();
+  });
 });

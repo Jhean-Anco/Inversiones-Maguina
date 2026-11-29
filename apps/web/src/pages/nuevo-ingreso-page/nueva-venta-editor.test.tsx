@@ -98,4 +98,20 @@ describe("NuevaVentaEditor", () => {
     expect((screen.getByRole("button", { name: "Volver al listado" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Agregar servicio" })).toBeNull();
   });
+
+  it("presenta el carrito vacío de mototaxis y resuelve nombres de líneas incompletas", () => {
+    const vacia = render(<NuevaVentaEditor {...props({ tipoVenta: "MOTOTAXIS", puedeAgregarServicio: false })} />);
+    expect(screen.getByText("Agrega la primera mototaxi")).toBeTruthy();
+    expect(screen.getByText("Busca un modelo disponible para iniciar la venta.")).toBeTruthy();
+    vacia.unmount();
+
+    const motoSinVersion: LineaCarrito = { ...mototaxi, clave: "moto-sin-version", mototaxi: { ...mototaxi.mototaxi, version: "" } };
+    const servicioSinDescripcion: LineaCarrito = { ...servicio, clave: "servicio-sin-descripcion", descripcion: "", cantidad: "inválida", precio: "inválido" };
+    const productoSinPrecioVigente: LineaCarrito = { ...producto, clave: "producto-sin-lista", listaPrecioCodigo: "", producto: { ...producto.producto, listaPrecioCodigo: "", precio: "" } };
+    render(<NuevaVentaEditor {...props({ tipoVenta: "MOTOTAXIS", puedeAgregarServicio: false, lineas: [motoSinVersion, servicioSinDescripcion, productoSinPrecioVigente] })} />);
+    expect(screen.getByRole("group", { name: "mototaxis de la venta" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "servicios de la venta" })).toBeTruthy();
+    expect(screen.getByLabelText("Cantidad de Bajaj RE")).toBeTruthy();
+    expect(screen.getByLabelText("Descripción del servicio")).toBeTruthy();
+  });
 });
