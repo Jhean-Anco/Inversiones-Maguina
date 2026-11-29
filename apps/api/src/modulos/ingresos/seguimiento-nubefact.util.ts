@@ -1,6 +1,6 @@
 /** Lógica pura del seguimiento automático de documentos pendientes en NubeFact/SUNAT (sin base de datos ni red). */
 
-export const ESPERAS_SEGUIMIENTO_SEGUNDOS = [15, 30, 60, 120, 300, 600] as const;
+const ESPERAS_SEGUIMIENTO_SEGUNDOS = [15, 30, 60, 120, 300, 600] as const;
 
 /** Segundos de espera antes del siguiente intento, dado el número de intentos ya realizados. El último valor actúa de tope. */
 export function esperaSiguienteIntentoSegundos(intentosRealizados: number, esperas: readonly number[] = ESPERAS_SEGUIMIENTO_SEGUNDOS) {

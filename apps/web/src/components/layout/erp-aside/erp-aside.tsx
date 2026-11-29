@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import { useViewportProfile } from "../../../utilidades/use-viewport-profile";
 import { Icono } from "./erp-icon";
 import type { ModuloAside, SubmoduloAside } from "./navegacion-aside";
-export { Icono } from "./erp-icon";
 export { obtenerNavegacionAside } from "./navegacion-aside";
 
 type ErpAsideProps = {

@@ -6,7 +6,7 @@ import type { RangoFechas } from "./flujo-ingresos.consultas";
 export const notaVigenteSql = sql`nota.estado IN ('EMITIDO', 'ANULACION_PENDIENTE') AND nota.datos_nubefact->'anulacion'->>'estado' IS DISTINCT FROM 'ANULADO'`;
 
 /** Importe de la nota con su signo: la de crédito resta la venta y la de débito la aumenta. */
-export const importeConSigno = sql`CASE WHEN nota.tipo_comprobante = 'NOTA_CREDITO' THEN -nota.total ELSE nota.total END`;
+const importeConSigno = sql`CASE WHEN nota.tipo_comprobante = 'NOTA_CREDITO' THEN -nota.total ELSE nota.total END`;
 
 type AjusteLinea = { fecha: string; tipo: "PRODUCTO" | "MOTOTAXI" | "SERVICIO"; detalle_id: string; nota_tipo: "NOTA_CREDITO" | "NOTA_DEBITO"; comprobante: "BOLETA" | "FACTURA"; descripcion: string; categoria: string | null; total: string; subtotal: string };
 

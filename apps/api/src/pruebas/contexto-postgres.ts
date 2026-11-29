@@ -10,7 +10,7 @@ import * as baseDatos from "@magina/database";
 type PaqueteBaseDatos = typeof baseDatos;
 
 /** Rechaza cualquier base que no sea la instancia local desechable `magina_test` con credenciales ficticias. */
-export function validarBaseDePruebas() {
+function validarBaseDePruebas() {
   assert.equal(process.env.NODE_ENV, "test", "La integración exige NODE_ENV=test.");
   const valor = process.env.DATABASE_URL;
   assert.ok(valor, "La integración exige DATABASE_URL explícita.");

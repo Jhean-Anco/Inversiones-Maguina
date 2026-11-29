@@ -6,7 +6,7 @@ import { bloquearModelos, moverSaldoModelo } from "../mototaxis/inventario-model
 type Transaccion = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Origen del movimiento de stock que devuelve a existencias lo vendido cuando se anula una venta. */
-export const ORIGEN_ANULACION_VENTA = "ANULACION_INGRESO";
+const ORIGEN_ANULACION_VENTA = "ANULACION_INGRESO";
 
 /**
  * Una venta con reclamos de garantía registrados ya entregó el equipo: no se puede anular sin resolver antes esos reclamos.
