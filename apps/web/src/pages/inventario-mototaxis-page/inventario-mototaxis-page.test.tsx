@@ -33,7 +33,7 @@ describe("inventario-mototaxis-page", () => {
     render(<MemoryRouter><InventarioMototaxisPage permisos={[]} /></MemoryRouter>);
     expect(await screen.findByText("Bajaj RE 4S")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Nuevo modelo de mototaxi" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: /Inactivos/ }));
+    await user.selectOptions(screen.getByLabelText("Filtrar por estado"), "INACTIVOS");
     expect(screen.getByText("Bajaj Cargo")).toBeTruthy();
     expect(screen.getByText("Sin precio")).toBeTruthy();
     expect(screen.queryByText("Bajaj RE 4S")).toBeNull();

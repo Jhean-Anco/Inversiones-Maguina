@@ -129,15 +129,9 @@ describe("productos page: resultados alternativos", () => {
     (mocks.modulo.catalogos as { marcas: { id: string; nombre: string }[] }).marcas = [{ id: "marca-1", nombre: "Bosch" }];
     render(<ProductosPage permisos={["INVENTARIO.EDITAR"]} />);
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar repuesto" }), { target: { value: "aceite" } });
-    await user.selectOptions(screen.getByRole("combobox", { name: "Marca" }), "marca-1");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Precio" }), "PENDIENTE");
     await user.selectOptions(screen.getByRole("combobox", { name: "Existencias" }), "SIN_STOCK");
-    await user.click(screen.getByRole("button", { name: /Stock bajo/ }));
     expect(mocks.modulo.setBusqueda).toHaveBeenLastCalledWith("aceite");
-    expect(mocks.modulo.setMarca).toHaveBeenCalledWith("marca-1");
-    expect(mocks.modulo.setPrecio).toHaveBeenCalledWith("PENDIENTE");
     expect(mocks.modulo.setExistencia).toHaveBeenCalledWith("SIN_STOCK");
-    expect(mocks.modulo.setEstado).toHaveBeenCalledWith("STOCK_BAJO");
 
     await user.click(screen.getByRole("button", { name: "Desactivar Filtro" }));
     expect(confirm).toHaveBeenCalledOnce();
@@ -161,7 +155,7 @@ describe("productos page: resultados alternativos", () => {
     expect(screen.getByText("Registra el primer repuesto del inventario.")).toBeTruthy();
     mocks.modulo.busqueda = "filtro";
     rerender(<ProductosPage permisos={[]} />);
-    expect(screen.getByText("Prueba con otra búsqueda o marca.")).toBeTruthy();
+    expect(screen.getByText("Prueba con otra búsqueda.")).toBeTruthy();
 
     mocks.modulo.productos = [{ ...item, activo: false, precioGeneral: null }];
     rerender(<ProductosPage permisos={["INVENTARIO.EDITAR"]} />);

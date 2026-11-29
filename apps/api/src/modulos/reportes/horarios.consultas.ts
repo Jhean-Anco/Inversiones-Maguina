@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@magina/database";
 import type { RangoFechas } from "./flujo-ingresos.consultas";
 
-export type CeldaHorario = { dia: number; hora: number; operaciones: number; total: string };
+type CeldaHorario = { dia: number; hora: number; operaciones: number; total: string };
 
 /**
  * Ventas vigentes (boleta, factura y nota de venta) por día de la semana (1 = lunes … 7 = domingo) y hora, en hora de Perú.

@@ -12,8 +12,7 @@ type Base<T> = {
   claseCabecera?: string; claseControlesCabecera?: string; clasePaginacion?: string;
 };
 type PropiedadesCatalogoListado<T> = Base<T> & (
-  | { variante: "tabla"; encabezadoTabla: ReactNode; renderizarFila: (registro: T) => ReactNode; claseTabla?: string; claseContenedorTabla?: string }
-  | { variante: "tarjetas"; renderizarTarjeta: (registro: T) => ReactNode; columnasTarjetas: number; claseTarjeta?: string }
+  { variante: "tabla"; encabezadoTabla: ReactNode; renderizarFila: (registro: T) => ReactNode; claseTabla?: string; claseContenedorTabla?: string }
 );
 export function CatalogoListado<T>(props: PropiedadesCatalogoListado<T>) {
   return <section className="catalog-content" aria-label={props.titulo} aria-description={props.descripcion}>
@@ -31,7 +30,7 @@ export function CatalogoListado<T>(props: PropiedadesCatalogoListado<T>) {
       claseControlesCabecera={props.claseControlesCabecera}
       clasePaginacion={props.clasePaginacion}
       paginacion={{ modo: "remota", pagina: props.pagina, tamanio: props.porPagina, total: props.totalRegistros ?? props.registros.length, totalPaginas: props.totalPaginas, desde: props.desde, hasta: props.hasta, alCambiarPagina: props.alCambiarPagina, alCambiarTamanio: props.alCambiarTamanioPagina }}
-      {...(props.variante === "tabla" ? { variante: "tabla" as const, encabezadoTabla: props.encabezadoTabla, renderizarFila: props.renderizarFila, claseTabla: props.claseTabla, claseContenedor: props.claseContenedorTabla } : { variante: "tarjetas" as const, renderizarTarjeta: props.renderizarTarjeta, columnas: props.columnasTarjetas, claseTarjeta: props.claseTarjeta })}
+      variante="tabla" encabezadoTabla={props.encabezadoTabla} renderizarFila={props.renderizarFila} claseTabla={props.claseTabla} claseContenedor={props.claseContenedorTabla}
     />
   </section>;
 }

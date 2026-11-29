@@ -5,24 +5,22 @@ import { useNavigate } from "react-router-dom";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { SelectorCuentaFinanciera } from "../../components/finanzas/selector-cuenta-financiera/selector-cuenta-financiera";
 import { servicioMototaxis } from "../../services/mototaxis.service";
-import { GarantiasMototaxis } from "./garantias-mototaxis";
 import { AjusteInventarioMototaxis } from "./ajuste-inventario-mototaxis";
 import { useDatosMototaxis, type SeccionMototaxis } from "./use-datos-mototaxis";
 import { usePagosCompraMototaxi } from "./use-pagos-compra-mototaxi";
-import { mototaxisClasses } from "./mototaxis-classes";
 import { ComprasMototaxisListado } from "./compras-mototaxis-listado";
 import { FormularioCompraMototaxis } from "./formulario-compra-mototaxis";
 import { ConfirmarAnulacion } from "../../components/ui/confirmar-anulacion";
 const fechaHoy = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Lima" });
 const soles = (n: string | number) => `S/ ${Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export function MototaxisPage({ seccion = "compras", puedeAjustarInventario = false, puedeCrearReclamo = false, esNuevaCompra = false, puedeAnularCompra = false }: { puedeAnularCompra?: boolean; seccion?: SeccionMototaxis; puedeAjustarInventario?: boolean; puedeCrearReclamo?: boolean; esNuevaCompra?: boolean }) {
+export function MototaxisPage({ seccion = "compras", puedeAjustarInventario = false, esNuevaCompra = false, puedeAnularCompra = false }: { puedeAnularCompra?: boolean; seccion?: SeccionMototaxis; puedeAjustarInventario?: boolean; esNuevaCompra?: boolean }) {
   const navegar = useNavigate();
   const [busquedaCompras, setBusquedaCompras] = useState("");
   const [exito, setExito] = useState("");
   const [guardando, setGuardando] = useState(false);
   const datos = useDatosMototaxis({ seccion, busquedaCompras });
-  const { marcas, modelos, proveedores, garantias, reclamos, compras, cargando, error, setError, manejarError, cargar, setProveedores } = datos;
+  const { marcas, modelos, proveedores, compras, cargando, error, setError, manejarError, cargar, setProveedores } = datos;
   const [compraPorAnular, setCompraPorAnular] = useState<typeof compras[number] | null>(null);
   async function anularCompra(motivo: string) {
     if (!compraPorAnular) return;
@@ -57,9 +55,6 @@ export function MototaxisPage({ seccion = "compras", puedeAjustarInventario = fa
       alCrear={() => navegar("/mototaxis/compras/nueva")} alPagar={(compra) => void abrirPago(compra)} alAnular={puedeAnularCompra ? setCompraPorAnular : undefined} />}
     {compraPorAnular && <ConfirmarAnulacion titulo={`¿Anular la compra ${compraPorAnular.codigo}?`} descripcion="Se descontarán sus unidades del inventario, quedarán sin efecto sus garantías con el proveedor y su pago dejará de contar en las cuentas. No se puede deshacer." etiquetaConfirmar="Anular compra" onCancelar={() => setCompraPorAnular(null)} onConfirmar={anularCompra} />}
     {seccion === "movimientos" && <AjusteInventarioMototaxis puedeAjustar={puedeAjustarInventario} />}
-    {seccion === "garantias" && <section className={`mototaxis-page ${mototaxisClasses.page}`}>
-      {seccion === "garantias" && <GarantiasMototaxis garantias={garantias} reclamos={reclamos} cargando={cargando} puedeCrear={puedeCrearReclamo} puedeEditar={puedeAjustarInventario} alActualizar={cargar} />}
-    </section>}
     {compraPago && (
       <Dialogo
         titulo="Cancelar saldo pendiente"

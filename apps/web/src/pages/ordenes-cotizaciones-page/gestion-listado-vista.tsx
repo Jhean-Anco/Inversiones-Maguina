@@ -1,4 +1,6 @@
+import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
+import "./cotizaciones-listado.css";
 import type { ObtenerDocumento } from "../../impresion/servicio-impresion";
 import type { Cotizacion } from "../../services/ingresos.service";
 import { CotizacionesListado } from "./cotizaciones-listado";
@@ -45,18 +47,23 @@ export function GestionListadoVista(props: Props) {
     [cotizaciones, estadoVisible, filtro],
   );
 
-  return <section className={c.page}>
+  return <section className={`${c.page} cotizaciones-page`}>
     <div className={c.toolbar}>
-      <label className={`${c.search} listado-maestro-busqueda-icono`}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
-        <input type="search" aria-label="Buscar cotizaciones" placeholder="Buscar por código o cliente" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} />
-      </label>
-      <label className={c.dateField}>Vigencia desde<input type="date" value={desde} onChange={(evento) => setDesde(evento.target.value)} /></label>
-      <label className={c.dateField}>Hasta<input type="date" aria-label="Vigencia hasta" value={hasta} onChange={(evento) => setHasta(evento.target.value)} /></label>
-      <div className={c.filters} role="group" aria-label="Filtrar por estado">
-        {filtros.map(({ valor, etiqueta }) => <button key={valor} className={c.chip} type="button" aria-pressed={filtro === valor} onClick={() => setFiltro(valor)}>
-          {etiqueta}<span className={c.chipCount}>{conteos.get(valor) ?? 0}</span>
-        </button>)}
+      <div className={c.filtrosLinea}>
+        <label className={`${c.search} ${c.buscadorLinea} listado-maestro-busqueda-icono`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+          <input type="search" aria-label="Buscar cotizaciones" placeholder="Buscar por código o cliente" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} />
+        </label>
+        <span className={c.selectWrap}>
+          <select className={c.select} aria-label="Filtrar por estado" value={filtro} onChange={(evento) => setFiltro(evento.target.value as GrupoEstadoCotizacion)}>
+            {filtros.map(({ valor, etiqueta }) => <option key={valor} value={valor}>{`${etiqueta} (${conteos.get(valor) ?? 0})`}</option>)}
+          </select>
+          <ChevronDown className={c.selectIcon} aria-hidden="true" />
+        </span>
+      </div>
+      <div className={c.fechas}>
+        <label className={c.dateField}>Vigencia desde<input type="date" value={desde} onChange={(evento) => setDesde(evento.target.value)} /></label>
+        <label className={c.dateField}>Hasta<input type="date" aria-label="Vigencia hasta" value={hasta} onChange={(evento) => setHasta(evento.target.value)} /></label>
       </div>
     </div>
     <CotizacionesListado

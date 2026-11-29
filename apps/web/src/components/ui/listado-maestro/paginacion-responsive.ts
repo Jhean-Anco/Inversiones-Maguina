@@ -1,21 +1,18 @@
-export type VarianteListado = "tabla" | "tarjetas";
 import { getViewportProfile } from "../../../utilidades/viewport";
 
-export type { ViewportProfile } from "../../../utilidades/viewport";
 
-export function tamanioListadoSegunPantalla(ancho: number, variante: VarianteListado, alto = typeof window === "undefined" ? 768 : window.innerHeight) {
+
+/**
+ * Filas por página de los listados en tabla (todos los submódulos usan tabla con scroll,
+ * también en móvil). Se elige según el perfil del dispositivo y su alto disponible.
+ */
+export function tamanioListadoSegunPantalla(ancho: number, alto = typeof window === "undefined" ? 768 : window.innerHeight) {
   const perfil = getViewportProfile(ancho, alto);
-  if (variante === "tabla") {
-    if (perfil === "laptop" || perfil === "tablet-landscape") return 10;
-    if (perfil === "tablet-portrait") return 8;
-    return perfil === "mobile-landscape" ? 6 : 4;
-  }
-  if (perfil === "laptop") return 12;
-  if (perfil === "tablet-landscape") return 10;
-  if (perfil === "tablet-portrait") return 8;
-  return perfil === "mobile-landscape" ? 6 : 4;
+  if (perfil === "mobile-portrait" || perfil === "mobile-landscape") return 8;
+  if (perfil === "tablet-portrait") return 10;
+  return alto >= 1000 ? 15 : 10;
 }
 
 export function tamanioTablaInicial() {
-  return tamanioListadoSegunPantalla(typeof window === "undefined" ? 1366 : window.innerWidth, "tabla", typeof window === "undefined" ? 768 : window.innerHeight);
+  return tamanioListadoSegunPantalla(typeof window === "undefined" ? 1366 : window.innerWidth, typeof window === "undefined" ? 768 : window.innerHeight);
 }

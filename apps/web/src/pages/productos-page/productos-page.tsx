@@ -12,6 +12,7 @@ import { servicioProductos, type HistorialProducto, type Producto, type Producto
 import { FichaRepuesto, PreciosRepuesto } from "./producto-detalle";
 import { inventarioMototaxisClasses as c } from "../inventario-mototaxis-page/inventario-mototaxis-page-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
+import "../mototaxis-page/mototaxis-listado.css";
 
 // Colores fijos de estado (iguales en todos los submódulos).
 const tonosEstado = {
@@ -71,32 +72,26 @@ export function ProductosPage({ permisos }: { permisos: readonly string[] }) {
 
   const formulario = dialogo?.tipo === "nuevo" || dialogo?.tipo === "editar";
 
-  return <section className={c.page}>
+  return <section className={`${c.page} mototaxis-listado`}>
     {puedeCrear && <RegistrarAccionPrincipal etiqueta="Nuevo repuesto" onClick={() => { modulo.setError(""); setDialogo({ tipo: "nuevo" }); }} />}
-    <div className={v.toolbar}>
-      <label className={`${v.search} listado-maestro-busqueda-icono`}>
+    <div className={v.filtrosLinea}>
+      <label className={`${v.search} ${v.buscadorLinea} listado-maestro-busqueda-icono`}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
         <input type="search" value={modulo.busqueda} onChange={(e) => modulo.setBusqueda(e.target.value)} placeholder="Buscar por nombre, código o marca" aria-label="Buscar repuesto" />
       </label>
-      <label className={v.selectField}><select aria-label="Marca" value={modulo.marca} onChange={(e) => modulo.setMarca(e.target.value)}><option value="">Todas las marcas</option>{modulo.catalogos.marcas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select><ChevronDown aria-hidden="true" /></label>
-      <label className={v.selectField}><select aria-label="Precio" value={modulo.precio} onChange={(e) => modulo.setPrecio(e.target.value)}><option value="TODOS">Cualquier precio</option><option value="VIGENTE">Con precio vigente</option><option value="PENDIENTE">Precio pendiente</option></select><ChevronDown aria-hidden="true" /></label>
-      <label className={v.selectField}><select aria-label="Existencias" value={modulo.existencia} onChange={(e) => modulo.setExistencia(e.target.value)}>
-        <option value="TODOS">Todas las existencias ({modulo.conteosStock.todos})</option><option value="CON_STOCK">Con stock ({modulo.conteosStock.conStock})</option><option value="SIN_STOCK">Sin stock ({modulo.conteosStock.sinStock})</option>
-      </select><ChevronDown aria-hidden="true" /></label>
-      <div className={v.filters} role="group" aria-label="Estado">
-        {([
-          ["ACTIVOS", "Activos", modulo.conteosEstado.activos],
-          ["INACTIVOS", "Inactivos", modulo.conteosEstado.inactivos],
-          ["STOCK_BAJO", "Stock bajo", modulo.conteosEstado.stockBajo],
-        ] as const).map(([valor, etiqueta, cantidad]) => <button key={valor} type="button" className={v.chip} aria-pressed={modulo.estado === valor} onClick={() => modulo.setEstado(valor)}>
-          {etiqueta}<span className={v.chipCount}>{cantidad}</span>
-        </button>)}
-      </div>
+      <label className={`${v.selectField} ${v.selectLinea}`}>
+        <select aria-label="Existencias" value={modulo.existencia} onChange={(e) => modulo.setExistencia(e.target.value)}>
+          <option value="TODOS">Todas ({modulo.conteosStock.todos})</option>
+          <option value="CON_STOCK">Con stock ({modulo.conteosStock.conStock})</option>
+          <option value="SIN_STOCK">Sin stock ({modulo.conteosStock.sinStock})</option>
+        </select>
+        <ChevronDown aria-hidden="true" />
+      </label>
     </div>
     <ListadoMaestro<ProductoTarjeta> variante="tabla" titulo="Repuestos"
       registros={modulo.productos} cargando={modulo.cargando} error={formulario ? undefined : modulo.error}
-      claseCabecera={v.header} centrarCeldas={false} claseTabla={v.table} claseContenedor={v.tableScroll}
-      vacio={<div className={v.empty}><strong>No hay repuestos para mostrar</strong><span>{modulo.busqueda.trim() || modulo.marca ? "Prueba con otra búsqueda o marca." : "Registra el primer repuesto del inventario."}</span></div>}
+      claseCabecera={v.header} centrarCeldas={false} claseTabla={`${v.table} mototaxis-tabla`} claseContenedor={v.tableScroll}
+      vacio={<div className={v.empty}><strong>No hay repuestos para mostrar</strong><span>{modulo.busqueda.trim() ? "Prueba con otra búsqueda." : "Registra el primer repuesto del inventario."}</span></div>}
       paginacion={{ modo: "remota", pagina: modulo.pagina, tamanio: modulo.porPagina, total: modulo.total, totalPaginas: modulo.totalPaginas,
         desde: modulo.desde, hasta: modulo.hasta, alCambiarPagina: modulo.cambiarPagina, alCambiarTamanio: modulo.cambiarPorPagina }}
       encabezadoTabla={<tr><th>Repuesto</th><th>Marca y categoría</th><th>Existencias</th><th>Precio general</th><th>Estado</th><th>Acciones</th></tr>}

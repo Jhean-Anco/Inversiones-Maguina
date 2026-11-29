@@ -378,7 +378,7 @@ describe("directorio de clientes", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 600 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
     window.dispatchEvent(new Event("resize"));
-    await waitFor(() => expect(mocks.listar).toHaveBeenLastCalledWith(1, 4, ""));
+    await waitFor(() => expect(mocks.listar).toHaveBeenLastCalledWith(1, 8, ""));
     Object.defineProperty(window, "innerWidth", { configurable: true, value: userWidth });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: userHeight });
     window.dispatchEvent(new Event("resize"));

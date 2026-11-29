@@ -1,7 +1,7 @@
 import { solicitarApi } from "./api-cliente";
 
 export type TipoCuentaFinanciera = "EFECTIVO" | "BANCO" | "BILLETERA" | "TARJETA";
-export type EstadoSaldoCuenta = "SIN_CONCILIAR" | "MONEDA_NO_COMPATIBLE" | "DIVISA_NO_COMPATIBLE" | "MOVIMIENTOS_SIN_CUENTA" | "CONCILIADO";
+type EstadoSaldoCuenta = "SIN_CONCILIAR" | "MONEDA_NO_COMPATIBLE" | "DIVISA_NO_COMPATIBLE" | "MOVIMIENTOS_SIN_CUENTA" | "CONCILIADO";
 export type CuentaFinanciera = {
   id: string; tipo: TipoCuentaFinanciera; nombre: string; entidad: string | null; titular: string | null; identificador?: string | null;
   moneda: "PEN" | "USD" | "EUR"; numeroCuenta: string | null; cci: string | null; numeroTarjeta: string | null;

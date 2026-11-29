@@ -26,8 +26,8 @@ describe("CatalogoListado", () => {
     expect(alCrear).toHaveBeenCalledOnce();
   });
 
-  it("renderiza tarjetas y valores por defecto sin controles opcionales", () => {
-    const { container } = render(<AlertasProvider><AccionPrincipalProvider><CatalogoListado {...base} registros={[]} variante="tarjetas" renderizarTarjeta={(nombre) => <article key={nombre}>{nombre}</article>} columnasTarjetas={3} /></AccionPrincipalProvider></AlertasProvider>);
+  it("renderiza valores por defecto de tabla sin controles opcionales", () => {
+    const { container } = render(<AlertasProvider><AccionPrincipalProvider><CatalogoListado {...base} registros={[]} variante="tabla" encabezadoTabla={<tr><th>Nombre</th></tr>} renderizarFila={(nombre) => <tr key={nombre}><td>{nombre}</td></tr>} /></AccionPrincipalProvider></AlertasProvider>);
     expect(screen.getByText("Sin resultados")).toBeTruthy();
     expect(screen.getByText("Ajusta la búsqueda")).toBeTruthy();
     expect(container.querySelector("section.catalog-content")?.getAttribute("aria-description")).toBe("Catálogo de repuestos");

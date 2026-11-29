@@ -12,7 +12,7 @@ export type OrigenImpresion = { ingresoId: string; notaId?: string };
 /** Obtiene el documento a imprimir (API para comprobantes; datos ya cargados para órdenes, guías, etc.). */
 export type ObtenerDocumento = () => Promise<DocumentoImprimible>;
 /** Cómo sale el ticket: impresora conectada (autorizada antes por el navegador) o diálogo del sistema. */
-export type DestinoTicket = { tipo: "sistema" } | { tipo: "bluetooth"; dispositivo: DispositivoBluetooth } | { tipo: "serial"; puerto: PuertoSerial };
+type DestinoTicket = { tipo: "sistema" } | { tipo: "bluetooth"; dispositivo: DispositivoBluetooth } | { tipo: "serial"; puerto: PuertoSerial };
 export type ImpresionPreparada = { formato: FormatoImpresion; destino: DestinoTicket | null };
 export type ResultadoImpresion = { modo: "dialogo" | "directo" | "pestana"; documento: DocumentoImprimible; errorDirecto?: unknown };
 

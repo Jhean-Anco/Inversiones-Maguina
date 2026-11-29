@@ -1,7 +1,7 @@
 import type { LineaOrden } from "./types";
 
 const redondear = (valor: number) => Math.round((valor + Number.EPSILON) * 100) / 100;
-export const TASA_IGV_ORDEN = 18;
+const TASA_IGV_ORDEN = 18;
 
 export function importesOrden(lineas: LineaOrden[]) {
   let subtotal = 0;

@@ -88,7 +88,6 @@ describe("InicioPage", () => {
     ["/mototaxis", "MototaxisPage"],
     ["/mototaxis/compras/nueva", "MototaxisPage"],
     ["/mototaxis/compras", "MototaxisPage"],
-    ["/mototaxis/garantias", "MototaxisPage"],
     ["/mototaxis/movimientos", "MototaxisPage"],
     ["/inventario/mototaxis", "InventarioMototaxisPage"],
     ["/finanzas/cuentas", "FinanzasPage"],
@@ -146,7 +145,6 @@ describe("InicioPage", () => {
 
   it.each([
     ["/finanzas/cuentas", "FinanzasPage", ["FINANZAS.LEER"]],
-    ["/mototaxis/garantias", "MototaxisPage", ["MOTOTAXIS.LEER"]],
     ["/mototaxis/compras", "MototaxisPage", ["MOTOTAXIS.LEER"]],
     ["/personas/conductores", "ConductoresPage", ["PERSONAS.LEER"]],
     ["/personas/personal", "PersonalPage", ["PERSONAS.LEER"]],

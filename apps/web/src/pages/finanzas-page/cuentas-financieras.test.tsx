@@ -23,7 +23,7 @@ describe("cuentas-financieras", () => {
     const user = userEvent.setup();
     render(<CuentasFinancieras puedeAdministrar manejarError={mocks.manejarError} />);
     expect(await screen.findByText("Caja principal")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: /Inactivas/ }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Filtrar por estado" }), "INACTIVAS");
     expect(screen.getByText("Cuenta Interbank")).toBeTruthy();
     expect(screen.getByText("No conciliado")).toBeTruthy();
     expect(screen.getByText("Registra el saldo inicial.")).toBeTruthy();
@@ -56,7 +56,7 @@ describe("cuentas-financieras", () => {
     await screen.findByText("Caja principal");
     await user.click(screen.getByRole("button", { name: "Desactivar cuenta Caja principal" }));
     expect(mocks.cambiarEstado).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: /Inactivas/ }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Filtrar por estado" }), "INACTIVAS");
     mocks.resumen.mockRejectedValueOnce(new Error("Resumen fuera de servicio"));
     await user.click(screen.getByRole("button", { name: "Activar cuenta Cuenta Interbank" }));
     await waitFor(() => expect(mocks.cambiarEstado).toHaveBeenCalledWith("bank-1", true));

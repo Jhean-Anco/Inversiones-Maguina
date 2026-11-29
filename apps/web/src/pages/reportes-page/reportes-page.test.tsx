@@ -53,9 +53,9 @@ describe("ReportesPage", () => {
     const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<ReportesPage />);
     await screen.findByText("Filtro");
-    await user.click(screen.getByRole("button", { name: /Mototaxis/ }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Inventario" }), "mototaxis");
     expect(screen.getByText("Mototaxi 200")).toBeTruthy();
-    expect(screen.getAllByText(/11,000\.00/)).toHaveLength(2);
+    expect(screen.getAllByText(/11,000\.00/)).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Descargar PDF" }));
     expect(confirmar).toHaveBeenCalled();
     expect(mocks.descargar).not.toHaveBeenCalled();
@@ -75,7 +75,7 @@ describe("ReportesPage", () => {
     } });
     render(<ReportesPage />);
     await screen.findByText("Filtro");
-    await user.click(screen.getByRole("button", { name: /Mototaxis/ }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Inventario" }), "mototaxis");
     expect(screen.getByText("Sin precio")).toBeTruthy();
     expect(screen.getByText("0 unidades")).toBeTruthy();
     await user.selectOptions(screen.getByRole("combobox", { name: "Existencias" }), "con-stock");

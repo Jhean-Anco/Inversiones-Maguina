@@ -32,7 +32,7 @@ describe("configuración de series", () => {
     expect(screen.getByText("NV01-000013")).toBeTruthy();
     expect(screen.queryByText("B001-000046")).toBeNull();
     await user.selectOptions(screen.getByRole("combobox", { name: "Tipo de documento" }), "");
-    await user.click(screen.getByRole("button", { name: /Inactivas/ }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Filtrar por estado" }), "INACTIVAS");
     expect(screen.getByText("F001")).toBeTruthy();
     expect(screen.queryByText("NV01-000013")).toBeNull();
     await user.type(screen.getByRole("searchbox", { name: "Buscar serie" }), "B001");

@@ -1,4 +1,5 @@
-﻿import { Ban, Wallet } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Ban, ChevronDown, Wallet } from "lucide-react";
 import { MenuImpresion } from "../../components/impresion/menu-impresion";
 import { RegistrarAccionPrincipal } from "../../components/ui/accion-principal/accion-principal";
 import { BotonAccion } from "../../components/ui/boton-accion";
@@ -6,6 +7,10 @@ import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maes
 import type { CompraMototaxi } from "../../services/mototaxis.service";
 import { ventasClasses as c } from "../ventas-page/ventas-classes";
 import { documentoDeCompraMototaxi } from "./documento-compra-mototaxi";
+import "./mototaxis-listado.css";
+
+type FiltroPago = "TODAS" | "PAGADAS" | "PENDIENTES" | "ANULADAS";
+const estadoDe = (compra: CompraMototaxi) => compra.estado === "ANULADA" ? "Anulada" : Number(compra.saldo) > 0 ? "Con saldo" : "Pagada";
 
 const soles = (valor: string | number) => `S/ ${Number(valor || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fecha = (valor: string) => valor.slice(0, 10).split("-").reverse().join("/");
@@ -26,23 +31,45 @@ type Props = {
 };
 
 export function ComprasMototaxisListado({ compras, cargando, busqueda, alBuscar, alCrear, alPagar, alAnular }: Props) {
-  return <section className={c.page} aria-label="Compras de mototaxis">
+  const [filtro, setFiltro] = useState<FiltroPago>("TODAS");
+  const conteos = useMemo(() => {
+    const activas = compras.filter((compra) => compra.estado !== "ANULADA");
+    const pendientes = activas.filter((compra) => Number(compra.saldo) > 0).length;
+    return { todas: activas.length, pendientes, pagadas: activas.length - pendientes, anuladas: compras.length - activas.length };
+  }, [compras]);
+  const visibles = useMemo(() => compras.filter((compra) => {
+    const estado = estadoDe(compra);
+    if (filtro === "ANULADAS") return estado === "Anulada";
+    if (filtro === "PAGADAS") return estado === "Pagada";
+    if (filtro === "PENDIENTES") return estado === "Con saldo";
+    return estado !== "Anulada";
+  }), [compras, filtro]);
+  return <section className={`${c.page} mototaxis-listado`} aria-label="Compras de mototaxis">
     <RegistrarAccionPrincipal onClick={alCrear} etiqueta="Crear compra de mototaxi" />
-    <div className={c.toolbar}>
-      <label className={`${c.search} listado-maestro-busqueda-icono`}>
+    <div className={c.filtrosLinea}>
+      <label className={`${c.search} ${c.buscadorLinea} listado-maestro-busqueda-icono`}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
         <input type="search" value={busqueda} placeholder="Buscar por código, proveedor o documento" aria-label="Buscar compras de mototaxis"
           onChange={(evento) => alBuscar(evento.target.value)} />
       </label>
+      <label className={`${c.selectField} ${c.selectLinea}`}>
+        <select aria-label="Filtrar por pago" value={filtro} onChange={(evento) => setFiltro(evento.target.value as FiltroPago)}>
+          <option value="TODAS">Todas ({conteos.todas})</option>
+          <option value="PAGADAS">Pagadas ({conteos.pagadas})</option>
+          <option value="PENDIENTES">Con saldo ({conteos.pendientes})</option>
+          <option value="ANULADAS">Anuladas ({conteos.anuladas})</option>
+        </select>
+        <ChevronDown aria-hidden="true" />
+      </label>
     </div>
     <ListadoMaestro<CompraMototaxi>
-      variante="tabla" titulo="Compras de mototaxis" registros={compras} paginacion={{ modo: "local" }} cargando={cargando}
-      claseCabecera={c.header} centrarCeldas={false} claseTabla={c.table} claseContenedor={c.tableScroll} resetKey={busqueda}
-      vacio={<div className={c.empty}><strong>No hay compras para mostrar</strong><span>{busqueda.trim() ? "Prueba con otra búsqueda." : "Registra la primera compra de mototaxis para sumar unidades al inventario."}</span></div>}
+      variante="tabla" titulo="Compras de mototaxis" registros={visibles} paginacion={{ modo: "local" }} cargando={cargando}
+      claseCabecera={c.header} centrarCeldas={false} claseTabla={`${c.table} mototaxis-tabla`} claseContenedor={c.tableScroll} resetKey={`${busqueda}|${filtro}`}
+      vacio={<div className={c.empty}><strong>No hay compras para mostrar</strong><span>{busqueda.trim() ? "Prueba con otra búsqueda." : filtro !== "TODAS" ? "Prueba con otro filtro." : "Registra la primera compra de mototaxis para sumar unidades al inventario."}</span></div>}
       encabezadoTabla={encabezado}
       renderizarFila={(compra) => {
         const saldo = Number(compra.saldo);
-        const estado: keyof typeof tonos = compra.estado === "ANULADA" ? "Anulada" : saldo > 0 ? "Con saldo" : "Pagada";
+        const estado: keyof typeof tonos = estadoDe(compra);
         const tono = tonos[estado];
         const detalleEstado = estado === "Anulada" ? compra.motivoAnulacion || "Compra anulada" : estado === "Con saldo" ? `Saldo pendiente ${soles(saldo)}` : "Pagada";
         return <tr key={compra.id}>

@@ -50,7 +50,7 @@ describe("CatalogoAdminPage", () => {
     expect(screen.getByText("Bosch")).toBeTruthy();
     expect(screen.queryByText("Yamaha")).toBeNull();
     await user.selectOptions(screen.getByLabelText("Filtrar por tipo de producto"), "TODOS");
-    await user.click(screen.getByRole("button", { name: /Inactivas/ }));
+    await user.selectOptions(screen.getByLabelText("Filtrar por estado"), "INACTIVOS");
     expect(screen.getByText("Yamaha")).toBeTruthy();
   });
 
@@ -129,7 +129,7 @@ describe("CatalogoAdminPage", () => {
     const { servicio } = prepararServicio();
     render(<CatalogoAdminPage tipo="marca" ejemplo="Ej. Honda" servicio={servicio} mensajeCarga="Error" />);
     await screen.findByText("Honda");
-    await user.click(screen.getByRole("button", { name: /Inactivas/ }));
+    await user.selectOptions(screen.getByLabelText("Filtrar por estado"), "INACTIVOS");
     await user.click(screen.getByRole("button", { name: /Activar marca Yamaha/ }));
     const confirmacion = screen.getByRole("dialog", { name: /Habilitar/ });
     await user.click(within(confirmacion).getByRole("button", { name: "Cancelar" }));

@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ErrorApi } from "../../services/api-cliente";
 import { useDatosMototaxis } from "./use-datos-mototaxis";
 
-const mocks = vi.hoisted(() => ({ navegar: vi.fn(), marcas: vi.fn(), modelos: vi.fn(), proveedores: vi.fn(), compras: vi.fn(), garantias: vi.fn(), reclamos: vi.fn() }));
+const mocks = vi.hoisted(() => ({ navegar: vi.fn(), marcas: vi.fn(), modelos: vi.fn(), proveedores: vi.fn(), compras: vi.fn() }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navegar }));
-vi.mock("../../services/mototaxis.service", () => ({ servicioMototaxis: { marcas: mocks.marcas, modelos: mocks.modelos, proveedores: mocks.proveedores, compras: mocks.compras, garantias: mocks.garantias, reclamos: mocks.reclamos } }));
+vi.mock("../../services/mototaxis.service", () => ({ servicioMototaxis: { marcas: mocks.marcas, modelos: mocks.modelos, proveedores: mocks.proveedores, compras: mocks.compras } }));
 
 describe("useDatosMototaxis", () => {
   beforeEach(() => {
@@ -14,8 +14,6 @@ describe("useDatosMototaxis", () => {
     mocks.modelos.mockResolvedValue([{ id: "modelo-1", nombre: "Cargo 200" }]);
     mocks.proveedores.mockResolvedValue([{ id: "prov-1", nombre: "Proveedor Uno" }]);
     mocks.compras.mockResolvedValue([{ id: "compra-1" }]);
-    mocks.garantias.mockResolvedValue([{ id: "garantia-1" }]);
-    mocks.reclamos.mockResolvedValue([{ id: "reclamo-1" }]);
   });
 
   it("carga en paralelo marcas, modelos, proveedores y compras de la sección compras", async () => {
@@ -26,16 +24,6 @@ describe("useDatosMototaxis", () => {
     expect(mocks.marcas).toHaveBeenCalledOnce();
     expect(mocks.modelos).toHaveBeenCalledOnce();
     expect(mocks.proveedores).toHaveBeenCalledOnce();
-    expect(mocks.garantias).not.toHaveBeenCalled();
-  });
-
-  it("carga garantías y reclamos al entrar a la sección garantías", async () => {
-    const { result } = renderHook(() => useDatosMototaxis({ seccion: "garantias", busquedaCompras: "" }));
-    await waitFor(() => expect(result.current.cargando).toBe(false));
-    expect(result.current).toMatchObject({ garantias: [{ id: "garantia-1" }], reclamos: [{ id: "reclamo-1" }] });
-    expect(mocks.garantias).toHaveBeenCalledOnce();
-    expect(mocks.reclamos).toHaveBeenCalledOnce();
-    expect(mocks.compras).not.toHaveBeenCalled();
   });
 
   it("aplica la búsqueda actualizada tras el debounce y limpia errores al recargar", async () => {
@@ -59,6 +47,5 @@ describe("useDatosMototaxis", () => {
     rerender({ seccion: "movimientos", busquedaCompras: "" });
     await waitFor(() => expect(result.current.cargando).toBe(false));
     expect(mocks.compras).toHaveBeenCalledTimes(requests);
-    expect(mocks.garantias).not.toHaveBeenCalled();
   });
 });

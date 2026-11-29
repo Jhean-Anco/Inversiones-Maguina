@@ -9,7 +9,7 @@ import { ComprasPage } from "./compras-page";
 
 const mocks = vi.hoisted(() => {
   const modulo = {
-    entradas: [] as never[], cargando: false, busqueda: "", setBusqueda: vi.fn(), cambiarPagina: vi.fn(),
+    entradas: [] as never[], cargando: false, busqueda: "", filtroPago: "TODAS", setFiltroPago: vi.fn(), conteosPago: { todas: 0, pagadas: 0, pendientes: 0 }, setBusqueda: vi.fn(), cambiarPagina: vi.fn(),
     pagina: 1, porPagina: 10, total: 0, totalPaginas: 1, desde: 0, hasta: 0,
     cambiarPorPagina: vi.fn(), error: "", setError: vi.fn(), abrirNuevo: vi.fn(), abrirEdicion: vi.fn(), cerrarModal: vi.fn(),
     anularCompra: vi.fn(),

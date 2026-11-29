@@ -14,7 +14,7 @@ import { dialogosModeloClasses as d } from "../inventario-mototaxis-page/dialogo
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
 import { BotonEditarConfirmacion } from "../../components/ui/confirmar-edicion";
 import { DialogoCatalogo } from "../../components/inventario/dialogo-catalogo";
-import { tamanioListadoSegunPantalla } from "../../components/ui/listado-maestro/paginacion-responsive";
+import { tamanioTablaInicial } from "../../components/ui/listado-maestro/paginacion-responsive";
 import { ErrorApi } from "../../services/api-cliente";
 import { servicioConductores, type Conductor, type DatosConductor } from "../../services/conductores.service";
 
@@ -25,7 +25,7 @@ export function ConductoresPage({ puedeCrear = false, puedeEditar = false }: { p
   const navegar = useNavigate();
   const [conductores, setConductores] = useState<Conductor[]>([]);
   const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(() => tamanioListadoSegunPantalla(window.innerWidth, "tabla"));
+  const [porPagina, setPorPagina] = useState(tamanioTablaInicial);
   const [total, setTotal] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
   const [busqueda, setBusqueda] = useState("");

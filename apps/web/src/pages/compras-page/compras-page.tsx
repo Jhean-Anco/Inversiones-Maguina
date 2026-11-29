@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RegistrarAccionPrincipal } from "../../components/ui/accion-principal/accion-principal";
 import { ConfirmarAnulacion } from "../../components/ui/confirmar-anulacion";
@@ -9,6 +10,8 @@ import { servicioEntradasStock, type EntradaStock } from "../../services/inventa
 import { ventasClasses as c } from "../ventas-page/ventas-classes";
 import { FilaCompra } from "./fila-compra";
 import { FormularioCompraRepuestos } from "./formulario-compra-repuestos";
+import type { FiltroEstadoPagoEntrada } from "../../services/inventario/entradas-stock.service";
+import "./compras-listado.css";
 
 const encabezado = <tr><th>Fecha</th><th>Compra</th><th>Proveedor</th><th>Repuestos</th><th>Total</th><th>Estado</th><th>Acciones</th></tr>;
 
@@ -42,14 +45,24 @@ export function ComprasPage({ esNuevaCompra = false, puedeEditar = false, puedeA
   if (editando) return <FormularioCompraRepuestos key={editando.id} modulo={modulo} compraEditada={editando} alCerrar={() => { modulo.cerrarModal(); setEditando(null); }} />;
 
   return (
-    <section className={c.page}>
+    <section className={`${c.page} compras-page`}>
       <RegistrarAccionPrincipal etiqueta="Crear compra de repuestos" onClick={() => navegar("/egresos/compras/nueva")} />
       {modulo.error && !modulo.cargando && <NotificacionFlotante mensaje={modulo.error} onCerrar={() => modulo.setError("")} />}
-      <div className={c.toolbar}>
-        <label className={`${c.search} listado-maestro-busqueda-icono`}>
+      <div className={c.filtrosLinea}>
+        <label className={`${c.search} ${c.buscadorLinea} listado-maestro-busqueda-icono`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
           <input type="search" value={modulo.busqueda} placeholder="Buscar por código, proveedor o documento" aria-label="Buscar compras"
             onChange={(evento) => { modulo.setBusqueda(evento.target.value); modulo.cambiarPagina(1); }} />
+        </label>
+        <label className={`${c.selectField} ${c.selectLinea}`}>
+          <select aria-label="Filtrar por pago" value={modulo.filtroPago}
+            onChange={(evento) => { modulo.setFiltroPago(evento.target.value as FiltroEstadoPagoEntrada); modulo.cambiarPagina(1); }}>
+            <option value="TODAS">Todas ({modulo.conteosPago.todas})</option>
+            <option value="PAGADAS">Pagadas ({modulo.conteosPago.pagadas})</option>
+            <option value="PENDIENTES">Con saldo ({modulo.conteosPago.pendientes})</option>
+            <option value="ANULADAS">Anuladas</option>
+          </select>
+          <ChevronDown aria-hidden="true" />
         </label>
       </div>
       <ListadoMaestro<EntradaStock>
@@ -59,7 +72,7 @@ export function ComprasPage({ esNuevaCompra = false, puedeEditar = false, puedeA
         cargando={modulo.cargando}
         claseCabecera={c.header}
         centrarCeldas={false}
-        claseTabla={c.table}
+        claseTabla={`${c.table} compras-tabla`}
         claseContenedor={c.tableScroll}
         paginacion={{
           modo: "remota", pagina: modulo.pagina, tamanio: modulo.porPagina, total: modulo.total, totalPaginas: modulo.totalPaginas,

@@ -15,10 +15,10 @@ describe("GestionListadoVista", () => {
   it("filtra por grupo, actualiza búsqueda y vigencias y refleja conteos vacíos", () => {
     const props = crearProps();
     render(<AlertasProvider><GestionListadoVista {...props} /></AlertasProvider>);
-    expect(screen.getByRole("button", { name: /Abiertas/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: /Cerradas/ }).getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: /Cerradas/ }));
-    expect(screen.getByRole("button", { name: /Cerradas/ }).getAttribute("aria-pressed")).toBe("true");
+    const selectEstado = screen.getByRole("combobox", { name: "Filtrar por estado" }) as HTMLSelectElement;
+    expect(selectEstado.value).toBe("ABIERTA");
+    fireEvent.change(selectEstado, { target: { value: "CERRADA" } });
+    expect(selectEstado.value).toBe("CERRADA");
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar cotizaciones" }), { target: { value: "COT-1" } });
     expect(props.setBusqueda).toHaveBeenCalledWith("COT-1");
     fireEvent.change(screen.getByLabelText("Vigencia desde"), { target: { value: "2026-01-01" } });

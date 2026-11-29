@@ -1,7 +1,7 @@
 import { solicitarApi, solicitarApiCacheada } from "./api-cliente";
 import { servicioIdentidad } from "./identidad.service";
 
-export type TramoPrecio = { listaCodigo: string; listaNombre: string; precio: string; cantidadMinima: string };
+type TramoPrecio = { listaCodigo: string; listaNombre: string; precio: string; cantidadMinima: string };
 export type ProductoParaIngreso = {
   productoId: string; codigo: string; nombre: string; marca: string; afectoIgv: boolean; afectacionIgv: "GRAVADO" | "EXONERADO" | "INAFECTO"; presentacionId: string;
   presentacion: string; unidadCodigo: string; unidad: string; factorAUnidadBase: string; precio: string; stockBase: string;
@@ -17,14 +17,14 @@ export type DatosNuevoIngreso = {
   medioPago: string; condicionPago?: "CONTADO" | "CREDITO"; importePagoInicial?: string; fechaVencimientoPago?: string; cuotasPago?: { cuota: number; fechaDePago: string; importe: string }[]; observacion?: string; detalles: LineaIngreso[];
 };
 export type IngresoCreado = { id: string; codigo: string; tipoComprobante?: "BOLETA" | "FACTURA" | "NOTA_VENTA"; condicionPago?: "CONTADO" | "CREDITO"; medioPago?: string; importePagoInicial?: string; total: string; igv: string; subtotal: string; estado: string; archivos?: { guardados: { id: string; tipo: string; ruta: string }[]; errores: { tipo: string; mensaje: string }[] }; nubefact?: { estado: "EMITIDO" | "PENDIENTE" | "ERROR"; serie: string; numero: number; codigo: string; enlace?: string; enlacePdf?: string; archivos?: { guardados: { id: string; tipo: string; ruta: string }[]; errores: { tipo: string; mensaje: string }[] }; mensaje?: string } | null };
-export type VentaMototaxiDetalle = { id: string; ingresoId: string; modeloId: string | null; descripcion: string; cantidad: string; garantiaAplicada: { id: string; iniciaEn: string; terminaEn: string; mesesVigencia: number; cantidad: number; alcance: string; exclusiones: string | null } | null };
+type VentaMototaxiDetalle = { id: string; ingresoId: string; modeloId: string | null; descripcion: string; cantidad: string; garantiaModeloActiva?: boolean; garantiaAplicada: { id: string; iniciaEn: string; terminaEn: string; mesesVigencia: number; cantidad: number; alcance: string; exclusiones: string | null } | null };
 export type VentaListado = { id: string; codigoVenta: string; codigoComprobante: string; fecha: string; tipoComprobante: "BOLETA" | "FACTURA" | "NOTA_VENTA"; clienteNombre: string | null; clienteNumeroDocumento: string | null; medioPago: string; condicionPago: "CONTADO" | "CREDITO"; subtotal?: string; igv?: string; tasaIgv?: string; total: string; saldoPendiente?: string; estado: string; estadoProveedor: string; estadoAnulacion: string | null; motivoAnulacion: string | null; detalleProveedor: string | null; enlacePdf: string | null; enlaceXml: string | null; enlaceCdr: string | null; lineasImpresion?: Array<{ descripcion: string; cantidad: string; precioUnitario: string; total: string }>; mototaxis?: VentaMototaxiDetalle[] };
 export type NotaRelacionada = { id: string; tipoComprobante: "NOTA_CREDITO" | "NOTA_DEBITO"; codigoComprobante: string; codigoMotivo: number; motivo: string; fecha: string; total: string; estado: string; estadoAnulacion: string | null; motivoAnulacion: string | null; enlacePdf: string | null; enlaceXml: string | null; enlaceCdr: string | null };
 export type ResultadoAnulacion = { estado: "ANULADO" | "ANULACION_PENDIENTE" | "RECHAZADO"; motivo?: string; detalle?: string | null; ticket?: string | null; mensaje?: string };
-export type LineaFuenteNota = { id: string; tipo: "PRODUCTO" | "SERVICIO" | "MOTOTAXI"; codigo: string | null; descripcion: string; cantidad: string; unidad: string | null; precioUnitario: string; subtotal: string; igv: string; total: string; afectacionIgv: "GRAVADO" | "EXONERADO" | "INAFECTO"; creditoAplicado: string; saldoParaCredito: string };
+type LineaFuenteNota = { id: string; tipo: "PRODUCTO" | "SERVICIO" | "MOTOTAXI"; codigo: string | null; descripcion: string; cantidad: string; unidad: string | null; precioUnitario: string; subtotal: string; igv: string; total: string; afectacionIgv: "GRAVADO" | "EXONERADO" | "INAFECTO"; creditoAplicado: string; saldoParaCredito: string };
 export type FuenteNota = { id: string; codigo: string; tipoComprobante: "BOLETA" | "FACTURA"; fecha: string; clienteNombre: string | null; clienteNumeroDocumento: string | null; total: string; moneda: "PEN"; lineas: LineaFuenteNota[] };
 export type EstadoFiltroVenta = "TODAS" | "EMITIDAS" | "PENDIENTES" | "RECHAZADAS" | "ANULADAS";
-export type ConteosVentas = { todas: number; emitidas: number; pendientes: number; rechazadas: number; anuladas: number; conSaldo?: number };
+type ConteosVentas = { todas: number; emitidas: number; pendientes: number; rechazadas: number; anuladas: number; conSaldo?: number };
 export type PaginaVentas = { items: VentaListado[]; pagina: number; porPagina: number; total: number; totalPaginas: number; conteos?: ConteosVentas };
 export type EstadoNubefact = { regimenTributario: "NRUS" | "RER" | "RMT" | "GENERAL"; credencialesConfiguradas: boolean; seriesConfiguradas: boolean; emisionHabilitada: boolean; serieFacturaConfigurada: boolean; emisionFacturaHabilitada: boolean };
 export type GuiaRemision = { id: string; tipo: "REMITENTE" | "TRANSPORTISTA"; fecha: string; codigo: string; ingresoId?: string | null; clienteNombre?: string | null; comprobanteOrigen?: { codigo: string; tipo: string } | null; estado: string; detalle: string | null; enlacePdf: string | null; enlaceXml: string | null; enlaceCdr: string | null };
@@ -39,7 +39,7 @@ export type DatosPagoIngreso = { idempotencyKey: string; fechaPago: string; impo
 export type MedioPagoDisponible = { codigo: "EFECTIVO" | "TARJETA" | "TRANSFERENCIA" | "BILLETERA_DIGITAL"; nombre: string };
 export type PagoIngreso = { id: string; fechaPago: string; importeAplicado: string; medioPago: string; cuentaFinancieraId?: string | null; cuentaFinancieraNombre?: string | null; observacion?: string | null };
 export type TrazabilidadPagosIngreso = { items: PagoIngreso[]; importeAplicadoTotal: string; saldoPendiente: string };
-export type IdentificadorCliente = { tipoDocumento: "01" | "04" | "06" | "07"; numeroDocumento: string };
+type IdentificadorCliente = { tipoDocumento: "01" | "04" | "06" | "07"; numeroDocumento: string };
 export type ClienteRegistrado = { id: string; tipoPersona: "NATURAL" | "JURIDICA"; tipoDocumento: "01" | "04" | "06" | "07"; numeroDocumento: string; documentos?: IdentificadorCliente[]; nombres: string | null; apellidoPaterno: string | null; apellidoMaterno: string | null; fechaNacimiento: string | null; razonSocial: string | null; nombreComercial: string | null; contactoNombre: string | null; correo: string | null; telefono: string | null; direccion: string | null; direccionEntrega: string | null; observacion: string | null };
 export type PaginaClientes = { items: ClienteRegistrado[]; pagina: number; porPagina: number; total: number; totalPaginas: number };
 export type DatosClienteNuevo = { tipoPersona?: "NATURAL" | "JURIDICA"; tipoDocumento: "DNI" | "RUC" | "CE" | "PASAPORTE"; numeroDocumento: string; nombres?: string; apellidoPaterno?: string; apellidoMaterno?: string; fechaNacimiento?: string; razonSocial?: string; nombreComercial?: string; contactoNombre?: string; correo?: string; telefono?: string; direccion?: string; direccionEntrega?: string; observacion?: string };
@@ -49,7 +49,7 @@ export type LineaNotaVentaEditable = { id: string; tipo: "PRODUCTO" | "SERVICIO"
 export type NotaVentaEditable = { id: string; codigo: string; fecha: string; clienteId: string | null; clienteNombre: string | null; clienteNumeroDocumento: string | null; medioPago: string; observacion: string | null; total: string; importePagado: string; versionDocumento: string; editable: boolean; motivoNoEditable: string | null; detalles: LineaNotaVentaEditable[] };
 export type DatosEdicionNotaVenta = { versionDocumento: string; fecha: string; clienteId?: string; medioPago: string; observacion: string | null; confirmarDevolucionExceso?: boolean; detalles: { id?: string; tipo: LineaNotaVentaEditable["tipo"]; presentacionId?: string; mototaxiModeloId?: string; descripcion?: string; cantidad: string; precioUnitario: string; descuento: string; afectacionIgv: LineaNotaVentaEditable["afectacionIgv"] }[] };
 export type ResultadoEdicionNotaVenta = { sinCambios: boolean; cambios: string[]; nota: NotaVentaEditable };
-export type { IdentidadConsultada } from "./identidad.service";
+
 
 export const servicioIngresos = {
   listarGuias(pagina = 1, porPagina = 10, grupo: GrupoGuiasRemision = "TODAS", busqueda = "") {

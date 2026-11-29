@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ErrorApi } from "../../services/api-cliente";
-import { servicioMototaxis, type CompraMototaxi, type GarantiaMototaxi, type MarcaMototaxi, type ModeloMototaxi, type ProveedorMototaxi, type ReclamoGarantia } from "../../services/mototaxis.service";
+import { servicioMototaxis, type CompraMototaxi, type MarcaMototaxi, type ModeloMototaxi, type ProveedorMototaxi } from "../../services/mototaxis.service";
 
-export type SeccionMototaxis = "compras" | "garantias" | "movimientos";
+export type SeccionMototaxis = "compras" | "movimientos";
 
 export function useDatosMototaxis({ seccion, busquedaCompras }: { seccion: SeccionMototaxis; busquedaCompras: string }) {
   const navegar = useNavigate();
   const [marcas, setMarcas] = useState<MarcaMototaxi[]>([]);
   const [modelos, setModelos] = useState<ModeloMototaxi[]>([]);
   const [proveedores, setProveedores] = useState<ProveedorMototaxi[]>([]);
-  const [garantias, setGarantias] = useState<GarantiaMototaxi[]>([]);
-  const [reclamos, setReclamos] = useState<ReclamoGarantia[]>([]);
   const [compras, setCompras] = useState<CompraMototaxi[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -33,9 +31,6 @@ export function useDatosMototaxis({ seccion, busquedaCompras }: { seccion: Secci
           servicioMototaxis.marcas(), servicioMototaxis.modelos(), servicioMototaxis.proveedores(), servicioMototaxis.compras(busquedaCompras),
         ]);
         setMarcas(marcasActuales); setModelos(modelosActuales); setProveedores(proveedoresActuales); setCompras(comprasActuales);
-      } else if (seccion === "garantias") {
-        const [garantiasActuales, reclamosActuales] = await Promise.all([servicioMototaxis.garantias(), servicioMototaxis.reclamos()]);
-        setGarantias(garantiasActuales); setReclamos(reclamosActuales);
       }
     } catch (problema) {
       manejarError(problema);
@@ -51,7 +46,7 @@ export function useDatosMototaxis({ seccion, busquedaCompras }: { seccion: Secci
 
   return {
     marcas, modelos, proveedores,
-    garantias, reclamos, compras, cargando, error, setError, manejarError, cargar,
-    setMarcas, setModelos, setProveedores, setGarantias, setReclamos, setCompras,
+    compras, cargando, error, setError, manejarError, cargar,
+    setMarcas, setModelos, setProveedores, setCompras,
   };
 }

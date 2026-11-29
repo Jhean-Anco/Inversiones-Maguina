@@ -16,6 +16,7 @@ import { NotaAjusteFormulario } from "./nota-ajuste-formulario";
 import { DialogoInicioNota } from "./dialogo-inicio-nota";
 import { DialogoAnulacion } from "./dialogo-anulacion";
 import { ventasClasses } from "./ventas-classes";
+import "./ventas-listado.css";
 import { AplicarGarantiaVentaDialog } from "./aplicar-garantia-venta-dialog";
 import { EditorNotaVenta } from "./editor-nota-venta";
 import { useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
@@ -246,12 +247,12 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
   if (notaPorEditar && puedeCrear) return <EditorNotaVenta ingresoId={notaPorEditar.id} codigo={notaPorEditar.codigoComprobante} esMototaxi={esMoto} onCerrar={() => setNotaPorEditar(null)}
     onGuardada={(mensaje) => { setNotaPorEditar(null); setMensajeEdicion(mensaje); setRevisionGarantias((n) => n + 1); }} />;
 
-  return <section className={ventasClasses.page}>
+  return <section className={`${ventasClasses.page} ventas-page`}>
     {puedeCrear && <RegistrarAccionPrincipal etiqueta={esMoto ? "Crear venta de mototaxi" : "Crear venta de repuestos"} onClick={() => navegar(esMoto ? "/ingresos/nuevo/mototaxis" : "/ingresos/nuevo/repuestos")} />}
     {mensajeReintento && <NotificacionFlotante tipo={mensajeReintento.toLocaleLowerCase("es-PE").includes("pendiente") ? "advertencia" : "exito"} mensaje={mensajeReintento} onCerrar={() => setMensajeReintento("")} />}
-    <div className={ventasClasses.toolbar}>
-      <label className={`${ventasClasses.search} listado-maestro-busqueda-icono`}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg><input type="search" value={busqueda} placeholder="Buscar por código, cliente o artículo" aria-label="Buscar ventas" onChange={(evento) => { setPagina(1); setBusqueda(evento.target.value); }} /></label>
-      <label className={ventasClasses.selectField}><select aria-label="Tipo de documento" value={tipoDocumento} onChange={(evento) => { setPagina(1); setTipoDocumento(evento.target.value); }}><option value="">Todos los documentos</option><option value="BOLETA">Boleta</option><option value="FACTURA">Factura</option><option value="NOTA_VENTA">Nota de venta</option></select><ChevronDown aria-hidden="true" /></label>
+    <div className={ventasClasses.filtrosLinea}>
+      <label className={`${ventasClasses.search} ${ventasClasses.buscadorLinea} listado-maestro-busqueda-icono`}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg><input type="search" value={busqueda} placeholder="Buscar por código, cliente o artículo" aria-label="Buscar ventas" onChange={(evento) => { setPagina(1); setBusqueda(evento.target.value); }} /></label>
+      <label className={`${ventasClasses.selectField} ${ventasClasses.selectLinea}`}><select aria-label="Tipo de documento" value={tipoDocumento} onChange={(evento) => { setPagina(1); setTipoDocumento(evento.target.value); }}><option value="">Todos los documentos</option><option value="BOLETA">Boleta</option><option value="FACTURA">Factura</option><option value="NOTA_VENTA">Nota de venta</option></select><ChevronDown aria-hidden="true" /></label>
     </div>
     <ListadoMaestro
       variante="tabla"
@@ -265,7 +266,7 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
       paginacion={{ modo: "remota", pagina, tamanio: porPagina, total, totalPaginas, desde: total ? (pagina - 1) * porPagina + 1 : 0, hasta: Math.min(pagina * porPagina, total), alCambiarPagina: setPagina, alCambiarTamanio: (tamanio) => { setPorPagina(tamanio); setPagina(1); } }}
       encabezadoTabla={encabezadoVentas}
       renderizarFila={(venta) => <VentaRow key={venta.id} venta={venta} onEditarNota={puedeCrear ? setNotaPorEditar : undefined} puedeEmitirNotas={puedeEmitirNotas} puedeAnular={puedeAnular} onConsultarEstado={abrirEstadoComprobante} onEmitirNota={(venta, tipo) => setNotaPorIniciar({ venta, tipo })} onAnular={abrirAnulacion} onAplicarGarantia={esMoto && puedeAplicarGarantia ? setVentaParaGarantia : undefined} />}
-      claseTabla={ventasClasses.table}
+      claseTabla={`${ventasClasses.table} ventas-tabla`}
       claseContenedor={ventasClasses.tableScroll}
     />
     <p className="sr-only" role="status">{pendientes > 0 ? `${pendientes} ${pendientes === 1 ? "documento pendiente" : "documentos pendientes"} de confirmación de SUNAT. El listado se actualiza automáticamente.` : ""}</p>

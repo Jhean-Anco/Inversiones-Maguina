@@ -3,7 +3,6 @@ import { tamanioListadoSegunPantalla } from "./paginacion-responsive";
 import { CabeceraListado } from "./cabecera-listado";
 import { EstadoGlobal } from "../estado-global/estado-global";
 import { NotificacionFlotante } from "../notificacion-flotante/notificacion-flotante";
-import { ListaTarjetas } from "./lista-tarjetas";
 import { PaginacionListado } from "./paginacion-listado";
 import { TablaListado } from "./tabla-listado";
 
@@ -22,11 +21,7 @@ type Tabla<T> = Comun<T> & {
   variante: "tabla"; encabezadoTabla: ReactNode; renderizarFila: (registro: T) => ReactNode;
   claseTabla?: string; claseContenedor?: string; centrarCeldas?: boolean;
 };
-type Tarjetas<T> = Comun<T> & {
-  variante: "tarjetas"; renderizarTarjeta: (registro: T) => ReactNode; columnas: number;
-  claseTarjeta?: string;
-};
-type Props<T> = Tabla<T> | Tarjetas<T>;
+type Props<T> = Tabla<T>;
 
 const clasesRaiz = "mx-0 flex h-full min-h-0 min-w-0 w-full max-w-none flex-[1_1_auto] flex-col overflow-hidden box-border rounded-2xl border border-[var(--erp-border,#dce5ed)] bg-[var(--erp-surface,#fff)] text-[var(--erp-ink,#172033)] shadow-[var(--erp-shadow-card,0_8px_24px_#15344f0a)]";
 const clasesContenido = "flex min-h-0 min-w-0 w-full flex-[1_1_auto] max-h-none flex-col overflow-hidden p-0";
@@ -34,7 +29,7 @@ const clasesContenido = "flex min-h-0 min-w-0 w-full flex-[1_1_auto] max-h-none 
 export function ListadoMaestro<T>(props: Props<T>) {
   const [paginaLocal, setPaginaLocal] = useState(1);
   const [viewport, setViewport] = useState(() => ({ ancho: typeof window === "undefined" ? 1366 : window.innerWidth, alto: typeof window === "undefined" ? 768 : window.innerHeight }));
-  const tamanioAdaptativo = tamanioListadoSegunPantalla(viewport.ancho, props.variante, viewport.alto);
+  const tamanioAdaptativo = tamanioListadoSegunPantalla(viewport.ancho, viewport.alto);
   const [tamanioLocal, setTamanioLocal] = useState(tamanioAdaptativo);
 
   useEffect(() => {
@@ -71,9 +66,9 @@ export function ListadoMaestro<T>(props: Props<T>) {
     <NotificacionFlotante mensaje={props.error} />
     <CabeceraListado contenido={props.contenidoCabecera} controles={props.controlesCabecera} claseCabecera={props.claseCabecera} claseControles={props.claseControlesCabecera} />
     <div className={`listado-maestro-contenido ${clasesContenido}`} aria-live="polite">
-      {props.cargando ? <EstadoGlobal tipo="cargando" /> : total === 0 ? <EstadoGlobal tipo="vacio">{props.error ? "No se pudieron cargar los datos." : props.vacio}</EstadoGlobal> : props.variante === "tabla" ? (
+      {props.cargando ? <EstadoGlobal tipo="cargando" /> : total === 0 ? <EstadoGlobal tipo="vacio">{props.error ? "No se pudieron cargar los datos." : props.vacio}</EstadoGlobal> : (
         <TablaListado encabezado={props.encabezadoTabla} filas={visibles.map(props.renderizarFila)} claseTabla={props.claseTabla} claseContenedor={props.claseContenedor} centrarCeldas={props.centrarCeldas} />
-      ) : <ListaTarjetas tarjetas={visibles.map(props.renderizarTarjeta)} columnas={props.columnas} claseTarjeta={props.claseTarjeta} />}
+      )}
     </div>
     <PaginacionListado pagina={pagina} totalPaginas={totalPaginas} alCambiar={cambiarPagina} total={total} desde={desde} hasta={hasta} cargando={props.cargando} clase={props.clasePaginacion} />
   </section>;

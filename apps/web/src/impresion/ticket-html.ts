@@ -5,7 +5,7 @@ import type { DocumentoImprimible } from "./tipos";
 
 /** Ancho del rollo y área realmente imprimible (los cabezales no imprimen el borde del papel). */
 export const ANCHO_TICKET_MM = 80;
-export const AREA_IMPRIMIBLE_MM = 72;
+const AREA_IMPRIMIBLE_MM = 72;
 
 /** Rótulo de la contraparte: los comprobantes electrónicos usan "Adquiriente", como NubeFact. */
 export const rotuloCliente = (d: DocumentoImprimible) => (d.etiquetaCliente ?? (d.electronico ? "Adquiriente" : "Cliente")).toUpperCase();
@@ -45,7 +45,7 @@ function itemsHtml(d: DocumentoImprimible) {
 }
 
 /** Cuerpo del documento (sin estilos), reutilizado por ticket y A4 propio. */
-export function cuerpoComprobanteHtml(d: DocumentoImprimible, logo: LogoTicket | null = null) {
+function cuerpoComprobanteHtml(d: DocumentoImprimible, logo: LogoTicket | null = null) {
   const em = d.emisor;
   const cabecera = em
     ? `${logo ? `<img class="logo" src="${logo.dataUrl}" width="${logo.ancho / 2}" alt="">` : ""}<h1>${e(em.nombreComercial || em.razonSocial)}</h1>${em.nombreComercial ? `<p>${e(em.razonSocial)}</p>` : ""}<p>RUC ${e(em.ruc)}</p><p>${e(em.direccion)}</p>${em.telefono ? `<p>Tel. ${e(em.telefono)}</p>` : ""}${em.correo ? `<p>${e(em.correo)}</p>` : ""}`

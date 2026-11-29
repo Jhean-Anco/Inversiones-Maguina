@@ -111,6 +111,53 @@
   min-width: 0;
 }
 
+/* Móvil vertical: las órdenes se mantienen como tabla (una fila por orden) con scroll horizontal,
+   anulando la vista en tarjetas genérica de tabla-listado.css. */
+:where(html[data-responsive-profile="mobile-portrait"]) .ordenes-page .listado-maestro-tabla-scroll {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+:where(html[data-responsive-profile="mobile-portrait"]) .ordenes-page .listado-maestro-tabla.ordenes-table {
+  display: table !important;
+  width: max-content !important;
+  min-width: 920px !important;
+}
+:where(html[data-responsive-profile="mobile-portrait"]) .ordenes-page .listado-maestro-tabla.ordenes-table thead {
+  position: static !important;
+  display: table-header-group !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+}
+:where(html[data-responsive-profile="mobile-portrait"]) .ordenes-page .listado-maestro-tabla.ordenes-table tbody {
+  display: table-row-group !important;
+  padding: 0 !important;
+}
+:where(html[data-responsive-profile="mobile-portrait"]) .ordenes-page .listado-maestro-tabla.ordenes-table tbody tr {
+  display: table-row !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+:where(html[data-responsive-profile="mobile-portrait"]) .ordenes-page .listado-maestro-tabla.ordenes-table tbody tr > td {
+  display: table-cell !important;
+  padding: 10px 12px !important;
+  border-top: 1px solid #edf1f5 !important;
+  overflow-wrap: normal;
+  text-align: center !important;
+  vertical-align: middle;
+}
+:where(html[data-responsive-profile="mobile-portrait"]) .ordenes-page .listado-maestro-tabla.ordenes-table tbody tr > td::before {
+  content: none !important;
+}
+:where(html[data-responsive-profile="mobile-portrait"]) .ordenes-page .listado-maestro-tabla.ordenes-table tbody tr > td[data-label="Acciones"] {
+  display: table-cell !important;
+}
+
 /* Evita que el detalle estire una zona vao?a ouando ya hay oontenido; el pie sigue al ?ltimo oampo y sus botones. */
 
 /* En pantallas amplias, el oatálogo y la orden permaneoen en paneles paralelos. */

@@ -5,7 +5,7 @@ import { MototaxisPage } from "./mototaxis-page";
 
 const mocks = vi.hoisted(() => ({
   navegar: vi.fn(), anularCompra: vi.fn(),
-  datos: { marcas: [], modelos: [], proveedores: [], garantias: [], reclamos: [], compras: [], cargando: false, error: "", setError: vi.fn(), manejarError: vi.fn(), cargar: vi.fn(), setProveedores: vi.fn() },
+  datos: { marcas: [], modelos: [], proveedores: [], compras: [], cargando: false, error: "", setError: vi.fn(), manejarError: vi.fn(), cargar: vi.fn(), setProveedores: vi.fn() },
   pago: null as null | { id: string; codigo: string; saldo: string }, setCompraPago: vi.fn(), abrirPago: vi.fn(), guardarPago: vi.fn(), setFormPago: vi.fn(),
 }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navegar }));
@@ -17,7 +17,6 @@ vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", () =>
 vi.mock("../../components/finanzas/selector-cuenta-financiera/selector-cuenta-financiera", () => ({ SelectorCuentaFinanciera: ({ onChange }: { onChange?: (id: string, medio: string) => void }) => <button onClick={() => onChange?.("cuenta-2", "YAPE")}>Cuenta seleccionada</button> }));
 vi.mock("./compras-mototaxis-listado", () => ({ ComprasMototaxisListado: ({ compras, alCrear, alPagar, alAnular }: { compras: Array<{ id: string; codigo: string; saldo: string }>; alCrear: () => void; alPagar: (compra: never) => void; alAnular?: (compra: never) => void }) => <section><h1>Compras de mototaxis</h1><button onClick={alCrear}>Crear compra</button>{compras.map((compra) => <article key={compra.id}>{compra.codigo}<button onClick={() => alPagar(compra as never)}>Pagar {compra.codigo}</button>{alAnular && <button onClick={() => alAnular(compra as never)}>Anular {compra.codigo}</button>}</article>)}</section> }));
 vi.mock("./formulario-compra-mototaxis", () => ({ FormularioCompraMototaxis: ({ alAgregarProveedor, alCambiarCatalogo, alCerrar }: { alAgregarProveedor: (proveedor: never) => void; alCambiarCatalogo: () => void; alCerrar: () => void }) => <section><h1>Nueva compra moto</h1><button onClick={() => alAgregarProveedor({ id: "prov-2", nombre: "Nuevo" } as never)}>Agregar proveedor</button><button onClick={alCambiarCatalogo}>Actualizar catálogo</button><button onClick={alCerrar}>Cerrar compra</button></section> }));
-vi.mock("./garantias-mototaxis", () => ({ GarantiasMototaxis: ({ garantias, reclamos, puedeCrear }: { garantias: unknown[]; reclamos: unknown[]; puedeCrear: boolean }) => <p>Garantías {garantias.length} reclamos {reclamos.length} crear {String(puedeCrear)}</p> }));
 vi.mock("./ajuste-inventario-mototaxis", () => ({ AjusteInventarioMototaxis: ({ puedeAjustar }: { puedeAjustar: boolean }) => <p>Ajustes {String(puedeAjustar)}</p> }));
 vi.mock("../../components/ui/confirmar-anulacion", () => ({ ConfirmarAnulacion: ({ onConfirmar, onCancelar }: { onConfirmar: (motivo: string) => void; onCancelar: () => void }) => <section role="dialog" aria-label="Confirmar anulación"><button onClick={() => onConfirmar("Duplicada")}>Confirmar anulación</button><button onClick={onCancelar}>Cancelar anulación</button></section> }));
 
@@ -28,7 +27,7 @@ describe("MototaxisPage", () => {
     vi.clearAllMocks();
     mocks.navegar.mockReset();
     mocks.pago = null;
-    Object.assign(mocks.datos, { marcas: [], modelos: [], proveedores: [{ id: "prov-1" }], garantias: [{ id: "g1" }], reclamos: [{ id: "r1" }], compras: [compra], cargando: false, error: "" });
+    Object.assign(mocks.datos, { marcas: [], modelos: [], proveedores: [{ id: "prov-1" }], compras: [compra], cargando: false, error: "" });
     mocks.anularCompra.mockResolvedValue(undefined);
     mocks.datos.cargar.mockResolvedValue(undefined);
   });
@@ -61,10 +60,8 @@ describe("MototaxisPage", () => {
     expect(await screen.findByRole("status")).toBeTruthy();
   });
 
-  it("renderiza garantías y ajustes respetando las capacidades recibidas", () => {
-    const { rerender } = render(<MototaxisPage seccion="garantias" puedeCrearReclamo />);
-    expect(screen.getByText("Garantías 1 reclamos 1 crear true")).toBeTruthy();
-    rerender(<MototaxisPage seccion="movimientos" puedeAjustarInventario />);
+  it("renderiza ajustes respetando las capacidades recibidas", () => {
+    render(<MototaxisPage seccion="movimientos" puedeAjustarInventario />);
     expect(screen.getByText("Ajustes true")).toBeTruthy();
   });
 

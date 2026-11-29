@@ -26,7 +26,10 @@ describe("ComprasMototaxisListado", () => {
     expect(alCrear).toHaveBeenCalledOnce();
     expect(screen.getByText("Con saldo")).toBeTruthy();
     expect(screen.getByText("Pagada")).toBeTruthy();
+    expect(screen.queryByText("Anulada")).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por pago" }), { target: { value: "ANULADAS" } });
     expect(screen.getByText("Anulada")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por pago" }), { target: { value: "TODAS" } });
     expect(screen.getByText("Sin proveedor")).toBeTruthy();
     expect(screen.getByText("DESCONOCIDO")).toBeTruthy();
     expect(screen.getByText("Falta pagar S/ 100.00")).toBeTruthy();

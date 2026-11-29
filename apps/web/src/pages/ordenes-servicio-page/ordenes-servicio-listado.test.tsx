@@ -30,7 +30,7 @@ describe("OrdenesServicioListado", () => {
     expect(screen.getByText("OS-SIN-CORRELATIVO-A")).toBeTruthy();
     expect(screen.getByText("OS-SIN-CORRELATIVO-B")).toBeTruthy();
     expect(screen.queryByText("OS-003")).toBeNull();
-    expect(screen.getByRole("button", { name: /Abiertas/ }).textContent).toContain("5");
+    expect(screen.getByRole("option", { name: /Abiertas/ }).textContent).toContain("5");
     await user.click(screen.getByRole("button", { name: "Crear orden de servicio" }));
     expect(p.onCrear).toHaveBeenCalled();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Ana" } });
@@ -42,7 +42,7 @@ describe("OrdenesServicioListado", () => {
     const p = props({ error: "API no disponible" });
     render(<OrdenesServicioListado {...p} />);
     expect(screen.getByRole("alert").textContent).toContain("API no disponible");
-    await user.click(screen.getByRole("button", { name: /Cerradas/ }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Filtrar por estado" }), "COMPLETADA");
     expect(screen.getByText("OS-003")).toBeTruthy();
     expect(screen.queryByText("OS-001")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Emitir FACTURA" }));

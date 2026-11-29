@@ -8,7 +8,7 @@ export const notaVigenteSql = sql`nota.estado IN ('EMITIDO', 'ANULACION_PENDIENT
 /** Importe de la nota con su signo: la de crédito resta la venta y la de débito la aumenta. */
 export const importeConSigno = sql`CASE WHEN nota.tipo_comprobante = 'NOTA_CREDITO' THEN -nota.total ELSE nota.total END`;
 
-export type AjusteLinea = { fecha: string; tipo: "PRODUCTO" | "MOTOTAXI" | "SERVICIO"; detalle_id: string; nota_tipo: "NOTA_CREDITO" | "NOTA_DEBITO"; comprobante: "BOLETA" | "FACTURA"; descripcion: string; categoria: string | null; total: string; subtotal: string };
+type AjusteLinea = { fecha: string; tipo: "PRODUCTO" | "MOTOTAXI" | "SERVICIO"; detalle_id: string; nota_tipo: "NOTA_CREDITO" | "NOTA_DEBITO"; comprobante: "BOLETA" | "FACTURA"; descripcion: string; categoria: string | null; total: string; subtotal: string };
 
 /**
  * Ajustes de las notas vigentes repartidos por línea de la venta de origen, con signo y fechados según `por`:

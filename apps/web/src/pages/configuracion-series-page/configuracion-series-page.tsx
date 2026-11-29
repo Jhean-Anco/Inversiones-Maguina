@@ -5,6 +5,7 @@ import { RegistrarAccionPrincipal } from "../../components/ui/accion-principal/a
 import { BotonAccion } from "../../components/ui/boton-accion";
 import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maestro";
 import { DialogoCatalogo } from "../../components/inventario/dialogo-catalogo";
+import "../mototaxis-page/mototaxis-listado.css";
 import { solicitarApi } from "../../services/api-cliente";
 import { inventarioMototaxisClasses as c } from "../inventario-mototaxis-page/inventario-mototaxis-page-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
@@ -94,30 +95,39 @@ export function ConfiguracionSeriesPage() {
   const configurada = series.find((item) => item.tipoComprobante === tipo && item.serie === normalizada);
   const minimoCorrelativo = configurada?.ultimoNumero ?? (esFiscal(tipo) ? 0 : serieActiva?.ultimoNumero ?? 0);
 
-  return <section className={c.page}>
+  return <section className={`${c.page} mototaxis-listado`}>
     <RegistrarAccionPrincipal etiqueta="Configurar serie" onClick={() => abrirFormulario()} />
     {confirmacion && <NotificacionFlotante tipo="exito" mensaje={confirmacion} onCerrar={() => setConfirmacion("")} />}
     {error && <NotificacionFlotante tipo="error" mensaje={error} onCerrar={() => setError("")} />}
-    <div className={v.toolbar}>
-      <label className={`${v.search} listado-maestro-busqueda-icono`}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
-        <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por documento o serie" aria-label="Buscar serie" />
-      </label>
-      <label className={v.selectField}><select aria-label="Tipo de documento" value={familia} onChange={(e) => setFamilia(e.target.value as Familia)}>
-        <option value="">Todos los documentos ({series.length})</option>
-        <option value="FISCALES">Fiscales ({conteoFiscales})</option>
-        <option value="INTERNOS">Internos ({series.length - conteoFiscales})</option>
-      </select><ChevronDown aria-hidden="true" /></label>
-      <div className={v.filters} role="group" aria-label="Estado">
-        {(["ACTIVAS", "INACTIVAS"] as const).map((estado) => <button key={estado} type="button" className={v.chip} aria-pressed={filtroEstado === estado} onClick={() => setFiltroEstado(estado)}>
-          {estado === "ACTIVAS" ? "Activas" : "Inactivas"}<span className={v.chipCount}>{conteo[estado]}</span>
-        </button>)}
+    <div className="flex w-full min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
+      <div className={`${v.filtrosLinea} lg:flex-1`}>
+        <label className={`${v.search} ${v.buscadorLinea} listado-maestro-busqueda-icono`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+          <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por documento o serie" aria-label="Buscar serie" />
+        </label>
+        <label className={`${v.selectField} ${v.selectLinea}`}>
+          <select aria-label="Filtrar por estado" value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as Estado)}>
+            <option value="ACTIVAS">Activas ({conteo.ACTIVAS})</option>
+            <option value="INACTIVAS">Inactivas ({conteo.INACTIVAS})</option>
+          </select>
+          <ChevronDown aria-hidden="true" />
+        </label>
+      </div>
+      <div className={`${v.filtrosLinea} lg:w-auto`}>
+        <label className={`${v.selectField} !min-w-0 flex-1 lg:w-[240px] lg:flex-none`}>
+          <select aria-label="Tipo de documento" value={familia} onChange={(e) => setFamilia(e.target.value as Familia)}>
+            <option value="">Todos los documentos ({series.length})</option>
+            <option value="FISCALES">Fiscales ({conteoFiscales})</option>
+            <option value="INTERNOS">Internos ({series.length - conteoFiscales})</option>
+          </select>
+          <ChevronDown aria-hidden="true" />
+        </label>
       </div>
     </div>
     <ListadoMaestro<Serie>
       variante="tabla" titulo="Series de documentos"
       registros={visibles} cargando={cargando}
-      claseCabecera={v.header} centrarCeldas={false} claseTabla={v.table} claseContenedor={v.tableScroll}
+      claseCabecera={v.header} centrarCeldas={false} claseTabla={`${v.table} mototaxis-tabla`} claseContenedor={v.tableScroll}
       vacio={<div className={v.empty}><strong>No hay series para mostrar</strong><span>{busqueda.trim() || familia ? "Prueba con otra búsqueda o tipo de documento." : "Configura la primera serie de documentos."}</span></div>}
       paginacion={{ modo: "local" }} resetKey={`${busqueda}|${filtroEstado}|${familia}`}
       encabezadoTabla={<tr><th>Documento</th><th>Serie</th><th>Último emitido</th><th>Próximo documento</th><th>Estado</th><th>Acciones</th></tr>}

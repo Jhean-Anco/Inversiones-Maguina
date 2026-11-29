@@ -1,13 +1,14 @@
 import { NotificacionFlotante } from "../../ui/notificacion-flotante/notificacion-flotante";
 import { useMemo, useState, type FormEvent } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Pencil, Power } from "lucide-react";
+import "./catalogo-admin-listado.css";
 import { cn } from "../../../lib/utils";
 import { catalogAdminClasses as ui } from "./catalogo-admin-classes";
 import { useCatalogo } from "../../../hooks/use-catalogo";
 import { Dialogo } from "../../ui/dialogo/dialogo";
 import { RegistrarAccionPrincipal } from "../../ui/accion-principal/accion-principal";
 import { ListadoMaestro } from "../../ui/listado-maestro/listado-maestro";
-import { AccionIcono } from "../../ui/accion-icono";
+import { BotonAccion } from "../../ui/boton-accion";
 import { Etiqueta } from "../../ui/etiqueta";
 import type { RegistroCatalogo, ServicioCatalogo, UsoMarca } from "../../../services/inventario/catalogos.service";
 
@@ -100,16 +101,19 @@ export function CatalogoAdminPage<T extends RegistroCatalogo>({ tipo, ejemplo, s
     {error && !modalAbierto && <NotificacionFlotante mensaje={error} />}
     <RegistrarAccionPrincipal etiqueta={`Crear ${singular}`} onClick={abrirNuevo} />
     <div className={ui.toolbar}>
-      <label className={cn(ui.search, "listado-maestro-busqueda-icono")}>
-        <Icono nombre="buscar" />
-        <input type="search" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder={`Buscar ${singular}`} aria-label={`Buscar ${pluralMinuscula}`} />
-      </label>
-      <div className={ui.filters} role="group" aria-label="Filtrar por estado">
-        {filtrosEstado.map(({ valor, etiqueta }) => <button key={valor} className={ui.chip} type="button" aria-pressed={filtroEstado === valor} onClick={() => setFiltroEstado(valor)}>
-          {etiqueta}<span className={ui.chipCount}>{conteos[valor]}</span>
-        </button>)}
+      <div className={ui.filtrosLinea}>
+        <label className={cn(ui.search, ui.buscadorLinea, "listado-maestro-busqueda-icono")}>
+          <Icono nombre="buscar" />
+          <input type="search" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder={`Buscar ${singular}`} aria-label={`Buscar ${pluralMinuscula}`} />
+        </label>
+        <label className={ui.selectLinea}>
+          <select value={filtroEstado} aria-label="Filtrar por estado" onChange={(evento) => setFiltroEstado(evento.target.value as FiltroEstado)}>
+            {filtrosEstado.map(({ valor, etiqueta }) => <option key={valor} value={valor}>{etiqueta} ({conteos[valor]})</option>)}
+          </select>
+          <ChevronDown aria-hidden="true" />
+        </label>
       </div>
-      {esMarca && <label className={ui.selectField}>
+      {esMarca && <label className={cn(ui.selectField, ui.selectLineaCompleta)}>
         <select value={filtroTipo} aria-label="Filtrar por tipo de producto" onChange={(evento) => setFiltroTipo(evento.target.value as FiltroTipoMarca)}>
           <option value="TODOS">Todos los tipos</option><option value="REPUESTOS">Repuestos</option><option value="MOTOTAXIS">Mototaxis</option>
         </select>
@@ -128,9 +132,9 @@ export function CatalogoAdminPage<T extends RegistroCatalogo>({ tipo, ejemplo, s
       claseControlesCabecera={ui.controls}
       paginacion={{ modo: "local" }}
       resetKey={`${busqueda}|${filtroEstado}|${filtroTipo}|${versionListado}`}
-      claseTabla={ui.table}
+      claseTabla={cn(ui.table, "catalogo-tabla")}
       claseContenedor={ui.tableScroll}
-      centrarCeldas={false}
+      centrarCeldas
       encabezadoTabla={<tr><th>Nombre</th>{esMarca && <th>Se usa en</th>}<th>Estado</th><th>Acciones</th></tr>}
       renderizarFila={(registro) => <tr key={registro.id}>
         <td><strong className={ui.name} title={registro.nombre}>{registro.nombre}</strong></td>
@@ -140,8 +144,8 @@ export function CatalogoAdminPage<T extends RegistroCatalogo>({ tipo, ejemplo, s
         </div></td>}
         <td><span className={cn(ui.status, registro.activo ? ui.statusActive : ui.statusInactive)}><i className={cn("h-[7px] w-[7px] rounded-full", registro.activo ? ui.dotActive : ui.dotInactive)} aria-hidden="true" />{registro.activo ? "Activa" : "Inactiva"}</span></td>
         <td className="whitespace-nowrap"><div className={ui.rowActions}>
-          <AccionIcono accion="editar" etiqueta={`Editar ${singular} ${registro.nombre}`} onClick={() => abrirEdicion(registro)} />
-          <AccionIcono accion={registro.activo ? "desactivar" : "activar"} etiqueta={`${registro.activo ? "Desactivar" : "Activar"} ${singular} ${registro.nombre}`} onClick={() => setConfirmacionEstado(registro)} />
+          <BotonAccion etiqueta={`Editar ${singular} ${registro.nombre}`} tono="informativa" icono={<Pencil aria-hidden="true" />} onClick={() => abrirEdicion(registro)} />
+          <BotonAccion etiqueta={`${registro.activo ? "Desactivar" : "Activar"} ${singular} ${registro.nombre}`} tono={registro.activo ? "peligro" : "positiva"} icono={<Power aria-hidden="true" />} onClick={() => setConfirmacionEstado(registro)} />
         </div></td>
       </tr>}
     />

@@ -1,8 +1,9 @@
 import { RegistrarAccionPrincipal } from "../../components/ui/accion-principal/accion-principal";
 import { inventarioMototaxisClasses as c } from "./inventario-mototaxis-page-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
+import "../mototaxis-page/mototaxis-listado.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { BadgeDollarSign, ChevronDown, Eye, Pencil, ShieldCheck } from "lucide-react";
 import { BotonAccion } from "../../components/ui/boton-accion";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
@@ -80,26 +81,34 @@ export function InventarioMototaxisPage({ permisos }: { permisos: string[] }) {
   const delaMarca = modelos.filter((modelo) => !marcaFiltro || modelo.marcaId === marcaFiltro);
   const conteo = { ACTIVOS: delaMarca.filter((modelo) => modelo.activo).length, INACTIVOS: delaMarca.filter((modelo) => !modelo.activo).length };
   const modelosVisibles = delaMarca.filter((modelo) => (filtroEstado === "ACTIVOS" ? modelo.activo : !modelo.activo));
-  return <section className={c.page}>
+  return <section className={`${c.page} mototaxis-listado`}>
     {puedeCrear && <RegistrarAccionPrincipal onClick={abrirNuevo} etiqueta="Nuevo modelo de mototaxi" />}
     {exito && <NotificacionFlotante tipo="exito" mensaje={exito} onCerrar={() => setExito("")} />}
-    <div className={v.toolbar}>
-      <label className={`${v.search} listado-maestro-busqueda-icono`}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
-        <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por nombre, marca o código" aria-label="Buscar modelo" />
-      </label>
-      <label className={v.selectField}><select aria-label="Marca" value={marcaFiltro} onChange={(e) => setMarcaFiltro(e.target.value)}><option value="">Todas las marcas</option>{marcas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select><ChevronDown aria-hidden="true" /></label>
-      <div className={v.filters} role="group" aria-label="Estado">
-        {(["ACTIVOS", "INACTIVOS"] as const).map((estado) => <button key={estado} type="button" className={v.chip} aria-pressed={filtroEstado === estado} onClick={() => setFiltroEstado(estado)}>
-          {estado === "ACTIVOS" ? "Activos" : "Inactivos"}<span className={v.chipCount}>{conteo[estado]}</span>
-        </button>)}
+    <div className="flex w-full min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
+      <div className={`${v.filtrosLinea} lg:flex-1`}>
+        <label className={`${v.search} ${v.buscadorLinea} listado-maestro-busqueda-icono`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+          <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por nombre, marca o código" aria-label="Buscar modelo" />
+        </label>
+        <label className={`${v.selectField} ${v.selectLinea}`}>
+          <select aria-label="Filtrar por estado" value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as "ACTIVOS" | "INACTIVOS")}>
+            <option value="ACTIVOS">Activos ({conteo.ACTIVOS})</option>
+            <option value="INACTIVOS">Inactivos ({conteo.INACTIVOS})</option>
+          </select>
+          <ChevronDown aria-hidden="true" />
+        </label>
       </div>
-      <Link className={`${v.chip} no-underline`} to="/mototaxis/garantias"><ShieldCheck className="size-4" aria-hidden="true" />Garantías</Link>
+      <div className={`${v.filtrosLinea} lg:w-auto`}>
+        <label className={`${v.selectField} !min-w-0 flex-1 lg:w-[220px] lg:flex-none`}>
+          <select aria-label="Marca" value={marcaFiltro} onChange={(e) => setMarcaFiltro(e.target.value)}><option value="">Todas las marcas</option>{marcas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select>
+          <ChevronDown aria-hidden="true" />
+        </label>
+      </div>
     </div>
     <ListadoMaestro<ModeloMototaxi>
       variante="tabla" titulo="Modelos de mototaxi"
       registros={modelosVisibles} cargando={cargando} error={!modal ? error : undefined}
-      claseCabecera={v.header} centrarCeldas={false} claseTabla={v.table} claseContenedor={v.tableScroll}
+      claseCabecera={v.header} centrarCeldas={false} claseTabla={`${v.table} mototaxis-tabla`} claseContenedor={v.tableScroll}
       vacio={<div className={v.empty}><strong>No hay modelos para mostrar</strong><span>{busqueda.trim() || marcaFiltro ? "Prueba con otra búsqueda o marca." : "Registra el primer modelo de mototaxi del catálogo."}</span></div>}
       paginacion={{ modo: "local" }} resetKey={`${busqueda}|${filtroEstado}|${marcaFiltro}`}
       encabezadoTabla={<tr><th>Modelo</th><th>Categoría</th><th>Existencias</th><th>Precio general</th><th>Estado</th><th>Acciones</th></tr>}

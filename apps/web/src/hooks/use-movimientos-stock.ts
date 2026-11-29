@@ -136,4 +136,3 @@ export function useMovimientosStock() {
 }
 
 export type ModuloMovimientosStock = ReturnType<typeof useMovimientosStock>;
-export type { MovimientoStock };
