@@ -37,7 +37,7 @@ export function VentaRow({ venta, puedeEmitirNotas, puedeAnular, onConsultarEsta
   const puedeEmitirNota = puedeEmitirNotas && venta.estado === "EMITIDO" && venta.tipoComprobante !== "NOTA_VENTA";
   const puedeAnularVenta = puedeAnular && venta.tipoComprobante !== "NOTA_VENTA" && (venta.estado === "ANULACION_PENDIENTE" || (venta.estado === "EMITIDO" && venta.estadoProveedor === "ACEPTADO_SUNAT"));
   // Solo se imprimen comprobantes válidos: notas de venta y electrónicos ya enviados (no rechazados ni con error).
-  const puedeImprimir = venta.tipoComprobante === "NOTA_VENTA" || (venta.estado !== "ERROR_NUBEFACT" && estadoFiscal !== "Rechazado" && Boolean(venta.enlacePdf || venta.estadoProveedor === "ACEPTADO_SUNAT"));
+  const puedeImprimir = venta.tipoComprobante === "NOTA_VENTA" || (venta.estado !== "ERROR_NUBEFACT" && estadoFiscal !== "Rechazado" && !["RECHAZADO_SUNAT", "ERROR_SUNAT", "ERROR_NUBEFACT", "ERROR_EMISION"].includes(venta.estadoProveedor));
 
   return (
     <tr>

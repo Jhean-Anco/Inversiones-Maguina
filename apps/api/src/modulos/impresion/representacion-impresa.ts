@@ -81,6 +81,16 @@ export function respuestaVigente(datosNubefact: unknown): Registro {
   return Object.keys(consultada).length ? { ...objeto(datos.respuesta), ...consultada } : objeto(datos.respuesta);
 }
 
+/**
+ * PDF oficial de NubeFact: `enlace_del_pdf` o, si falta, `enlace` + ".pdf" (mismo documento).
+ * Revisa las respuestas en orden (p. ej. consulta y luego emisión original) para no perder el enlace.
+ */
+export function enlacePdfNubefact(...respuestas: unknown[]): string | null {
+  for (const r of respuestas.map(objeto)) if (typeof r.enlace_del_pdf === "string" && r.enlace_del_pdf.trim()) return r.enlace_del_pdf.trim();
+  for (const r of respuestas.map(objeto)) if (typeof r.enlace === "string" && /^https?:\/\//.test(r.enlace.trim())) return `${r.enlace.trim().replace(/\/$/, "")}.pdf`;
+  return null;
+}
+
 export function enlaceArchivado(datosNubefact: unknown, tipo: string): string | null {
   const guardados = objeto(objeto(datosNubefact).archivos).guardados;
   const archivo = Array.isArray(guardados) ? guardados.map(objeto).find((item) => item.tipo === tipo && typeof item.ruta === "string") : undefined;

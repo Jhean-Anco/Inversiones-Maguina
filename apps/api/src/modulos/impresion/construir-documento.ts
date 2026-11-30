@@ -1,5 +1,5 @@
 import {
-  cadenaQrSunat, type DocumentoImprimible, type EmisorImpresion, enlaceArchivado, etiquetaDocumentoCliente, etiquetaMedioPago,
+  cadenaQrSunat, type DocumentoImprimible, enlacePdfNubefact, type EmisorImpresion, enlaceArchivado, etiquetaDocumentoCliente, etiquetaMedioPago,
   fechaIso, importe, type LineaImprimible, leyendaRepresentacion, montoEnLetras, respuestaVigente, type TipoImprimible, TITULOS,
 } from "./representacion-impresa";
 
@@ -98,7 +98,7 @@ export function documentoDesdeTrama(entrada: EntradaElectronico): DocumentoImpri
     hash,
     cadenaQr,
     leyenda: leyendaRepresentacion(entrada.tipo, entrada.emisor),
-    enlacePdf: enlaceArchivado(datos, "PDF") ?? texto(respuesta.enlace_del_pdf),
+    enlacePdf: enlaceArchivado(datos, "PDF") ?? enlacePdfNubefact(respuesta, datos.respuesta),
     advertencias,
   };
 }

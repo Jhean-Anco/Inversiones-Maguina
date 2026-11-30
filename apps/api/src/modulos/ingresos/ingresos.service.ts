@@ -13,6 +13,7 @@ import { analizarEstadoComprobante, validarElegibilidadReintento } from "./compr
 import { ServicioAlmacenamiento } from "../almacenamiento/almacenamiento.service";
 import { conPresupuesto, enviarANubefact, solicitudConsultaComprobante } from "./nubefact-cliente";
 import { consultarEmisionInmediata, emisionPendienteDeConfirmacion } from "./consulta-inmediata";
+import { enlacePdfNubefact } from "../impresion/representacion-impresa";
 
 type AfectacionIgv = "GRAVADO" | "EXONERADO" | "INAFECTO";
 type EstadoFiltroVentas = "TODAS" | "EMITIDAS" | "PENDIENTES" | "RECHAZADAS" | "ANULADAS";
@@ -933,7 +934,7 @@ export class ServicioIngresos {
         estado: estadoAnulacion === "PENDIENTE" ? "ANULACION_PENDIENTE" : estadoAnulacion === "ANULADO" ? "ANULADO" : fila.estado, estadoAnulacion, motivoAnulacion: typeof anulacion?.motivo === "string" ? anulacion.motivo : null,
         estadoProveedor: estadoAnulacion === "ANULADO" ? "ANULADO" : estadoAnulacion === "PENDIENTE" ? "ANULACION_PENDIENTE" : estadoAnulacion === "RECHAZADO" ? "BAJA_RECHAZADA" : estadoDocumento.estadoProveedor,
         detalleProveedor: estadoAnulacion ? (typeof anulacion?.detalle === "string" ? anulacion.detalle : estadoAnulacion === "PENDIENTE" ? "La comunicacion fue enviada y SUNAT aun no confirma el resultado." : null) : estadoDocumento.detalleProveedor,
-        enlacePdf: enlaceArchivoLocal(datos, "PDF") ?? enlaceArchivoLocal(datos, "HTML") ?? (typeof respuesta.enlace_del_pdf === "string" ? respuesta.enlace_del_pdf : null),
+        enlacePdf: enlaceArchivoLocal(datos, "PDF") ?? enlaceArchivoLocal(datos, "HTML") ?? enlacePdfNubefact(respuesta, respuestaConsulta, respuestaOriginal),
         enlaceXml: enlaceArchivoLocal(datos, "XML") ?? (typeof respuesta.enlace_del_xml === "string" ? respuesta.enlace_del_xml : null),
         enlaceCdr: enlaceArchivoLocal(datos, "CDR") ?? (typeof respuesta.enlace_del_cdr === "string" ? respuesta.enlace_del_cdr : null),
       };
@@ -987,7 +988,7 @@ export class ServicioIngresos {
         estado: anulacion?.estado === "PENDIENTE" ? "ANULACION_PENDIENTE" : anulacion?.estado === "ANULADO" ? "ANULADO" : fila.estado,
         estadoAnulacion: typeof anulacion?.estado === "string" ? anulacion.estado : null,
         motivoAnulacion: typeof anulacion?.motivo === "string" ? anulacion.motivo : null,
-        enlacePdf: enlaceArchivoLocal(datos, "PDF") ?? (typeof respuesta.enlace_del_pdf === "string" ? respuesta.enlace_del_pdf : null),
+        enlacePdf: enlaceArchivoLocal(datos, "PDF") ?? enlacePdfNubefact((datos.consultaComprobante as Record<string, unknown> | undefined)?.respuesta, respuesta),
         enlaceXml: enlaceArchivoLocal(datos, "XML") ?? (typeof respuesta.enlace_del_xml === "string" ? respuesta.enlace_del_xml : null),
         enlaceCdr: enlaceArchivoLocal(datos, "CDR") ?? (typeof respuesta.enlace_del_cdr === "string" ? respuesta.enlace_del_cdr : null) };
     });
