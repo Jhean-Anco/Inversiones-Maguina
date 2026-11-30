@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, comprobantesRelacionados, comprobantesRelacionadosDetalle, ingresos, ingresosPagos } from "@magina/database";
 import { analizarEstadoComprobante } from "./comprobante-emision.util";
 import { enviarANubefact, solicitudConsultaComprobante } from "./nubefact-cliente";
+import { aplicarDevolucionStock } from "./devolucion-stock";
 import { bajaPendiente, CODIGO_MOTIVO_NOTA_LIBERADA, constaQueNoSeEmitio, notaSinResultado } from "./saldos-venta";
 
 const redondear = (valor: number) => Math.round((valor + Number.EPSILON) * 100) / 100;
@@ -48,8 +49,12 @@ export async function resolverNotasSinResultado(ventaId: string) {
     const aceptada = respuesta.ok && cuerpo.aceptada_por_sunat === true;
     const noEmitida = analizarEstadoComprobante(nota.estado, {}, cuerpo).estadoProveedor === "RECHAZADO_SUNAT" || constaQueNoSeEmitio.test(JSON.stringify(cuerpo));
     if (!aceptada && !noEmitida) throw new ConflictException(`La nota ${codigo} sigue pendiente en SUNAT o NubeFact no confirma su resultado. ${consultar}`);
-    await db.update(comprobantesRelacionados).set({ estado: aceptada ? "EMITIDO" : "ERROR_NUBEFACT", datosNubefact: aceptada ? { ...datos, respuesta: cuerpo } : datos })
-      .where(eq(comprobantesRelacionados.id, nota.id));
+    await db.transaction(async (tx) => {
+      await tx.update(comprobantesRelacionados).set({ estado: aceptada ? "EMITIDO" : "ERROR_NUBEFACT", datosNubefact: aceptada ? { ...datos, respuesta: cuerpo } : datos })
+        .where(eq(comprobantesRelacionados.id, nota.id));
+      // SUNAT sí aceptó la nota: si era por devolución, lo devuelto entra al stock.
+      if (aceptada) await aplicarDevolucionStock(tx, nota.id, nota.usuarioId);
+    });
     if (aceptada) throw new ConflictException(`La nota ${codigo} sí fue aceptada por SUNAT y ya quedó registrada. Actualiza el listado de notas.`);
   }
 }
@@ -64,7 +69,7 @@ export async function resolverNotasSinResultado(ventaId: string) {
 export async function registrarNotaAjuste(nota: {
   id: string; ventaId: string; tipo: "NOTA_CREDITO" | "NOTA_DEBITO"; codigoMotivo: number; motivo: string; fecha: string; serie: string; numero: number;
   subtotal: number; igv: number; total: number; cuentaFinancieraId: string | null; datosNubefact: Record<string, unknown>; usuarioId: string;
-  detalles: { ingresoDetalleId: string; cantidad: string }[];
+  detalles: { ingresoDetalleId: string; cantidad: string; cantidadDevuelta?: string | null }[];
 }) {
   try {
     return await db.transaction(async (tx) => {
@@ -91,7 +96,7 @@ export async function registrarNotaAjuste(nota: {
       await tx.insert(comprobantesRelacionados).values({ id: nota.id, ingresoOrigenId: nota.ventaId, tipoComprobante: nota.tipo, codigoMotivo: nota.codigoMotivo, motivo: nota.motivo,
         fecha: nota.fecha, serie: nota.serie, numero: nota.numero, subtotal: nota.subtotal.toFixed(2), igv: nota.igv.toFixed(2), total: nota.total.toFixed(2),
         importeReembolsado: reembolso === null ? null : reembolso.toFixed(2), cuentaFinancieraId: nota.cuentaFinancieraId, estado: "NUBEFACT_PENDIENTE", datosNubefact: nota.datosNubefact, usuarioId: nota.usuarioId });
-      await tx.insert(comprobantesRelacionadosDetalle).values(nota.detalles.map((detalle) => ({ comprobanteRelacionadoId: nota.id, ingresoDetalleId: detalle.ingresoDetalleId, cantidad: detalle.cantidad })));
+      await tx.insert(comprobantesRelacionadosDetalle).values(nota.detalles.map((detalle) => ({ comprobanteRelacionadoId: nota.id, ingresoDetalleId: detalle.ingresoDetalleId, cantidad: detalle.cantidad, cantidadDevuelta: detalle.cantidadDevuelta ?? null })));
       return reembolso;
     });
   } catch (error) {

@@ -1,6 +1,9 @@
+import { BotonAgregarServicio } from "../../components/servicios/use-selector-servicio";
+import type { ServicioElegido } from "../../services/inventario/servicios-catalogo.service";
 import { Plus, Search, X } from "lucide-react";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import type { ProductoParaIngreso } from "../../services/ingresos.service";
+import { textoStockPresentacion } from "../../domain/ingresos/stock-presentacion";
 import type { LineaOrden } from "./types";
 import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO, type CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
 
@@ -14,7 +17,7 @@ type OrdenServicioDetalleProps = {
   formatearSoles: (monto: number) => string;
   onBusqueda: (valor: string) => void;
   onAgregarReciente: (item: CatalogoReciente) => void;
-  onAgregarServicio: () => void;
+  onAgregarServicio: (datos?: ServicioElegido) => void;
   onAgregarProducto: (producto: ProductoParaIngreso) => void;
   onActualizarLinea: (indice: number, cambios: Partial<LineaOrden>) => void;
   onQuitarLinea: (indice: number) => void;
@@ -105,7 +108,7 @@ export function OrdenServicioDetalle({
           <h3 id="os-titulo-detalle">Detalle de la orden</h3>
           <span className="os-contador">{lineas.length} {lineas.length === 1 ? "línea" : "líneas"}</span>
         </div>
-        <button className="os-boton-servicio" type="button" onClick={onAgregarServicio}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Agregar servicio</button>
+        <BotonAgregarServicio className="os-boton-servicio" alAgregar={onAgregarServicio}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Agregar servicio</BotonAgregarServicio>
       </div>
       {error && <NotificacionFlotante mensaje={error} />}
 
@@ -122,7 +125,7 @@ export function OrdenServicioDetalle({
                 <button className="os-resultado" key={producto.presentacionId} type="button" onClick={() => onAgregarProducto(producto)}>
                   <span className="os-resultado-datos">
                     <strong>{producto.nombre}</strong>
-                    <small>{producto.codigo} · {producto.presentacion} · Stock {Number(producto.stockBase).toLocaleString("es-PE")}</small>
+                    <small>{producto.codigo} · {producto.presentacion} · Stock {textoStockPresentacion(producto)}</small>
                   </span>
                   <strong className="os-resultado-precio">{formatearSoles(Number(producto.precio))}</strong>
                 </button>

@@ -7,11 +7,12 @@ import { servicioMovimientosStock, type PaginaMovimientosStock, type ProductoPar
 
 const navegar = vi.fn();
 vi.mock("react-router-dom", () => ({ useNavigate: () => navegar }));
-vi.mock("../services/inventario/movimientos-stock.service", () => ({ servicioMovimientosStock: { listar: vi.fn(), buscarProductos: vi.fn(), crearAjuste: vi.fn() } }));
+vi.mock("../services/inventario/movimientos-stock.service", () => ({ servicioMovimientosStock: { listar: vi.fn(), buscarProductos: vi.fn(), crearAjuste: vi.fn(), crearAjustesLote: vi.fn() } }));
 const s = vi.mocked(servicioMovimientosStock);
 
 const pagina = (cambios: Partial<PaginaMovimientosStock> = {}): PaginaMovimientosStock => ({ items: [], total: 30, pagina: 1, porPagina: 10, totalPaginas: 3, ...cambios });
 const producto: ProductoParaAjuste = { id: "p1", codigo: "R-1", nombre: "Filtro", marca: "Bosch", unidadCodigo: "NIU", unidad: "unidades", cantidadActual: "10" };
+const otro: ProductoParaAjuste = { ...producto, id: "p2", codigo: "R-2", nombre: "Bujía", cantidadActual: "5" };
 const evento = () => ({ preventDefault: vi.fn() }) as unknown as FormEvent<HTMLFormElement>;
 
 async function montar() {
@@ -81,7 +82,7 @@ describe("useMovimientosStock", () => {
     const { result } = await montar();
     s.buscarProductos.mockResolvedValueOnce([producto]).mockResolvedValueOnce([]).mockRejectedValueOnce("x");
     await act(() => result.current.elegirProductoReciente({ id: "p1", nombre: "Filtro", codigo: "R-1" }));
-    expect(result.current.productoElegido).toEqual(producto);
+    expect(result.current.lineas).toEqual([expect.objectContaining({ id: "p1", actual: 10, saldoReferencia: "10", tipo: "INGRESO", cantidad: "" })]);
     expect(result.current.productosRecientes[0]).toMatchObject({ id: "p1", detalle: "Bosch" });
     await act(() => result.current.elegirProductoReciente({ id: "p1", nombre: "Filtro", codigo: "R-1" }));
     expect(result.current.error).toBe("El producto ya no está disponible en el inventario.");
@@ -89,19 +90,14 @@ describe("useMovimientosStock", () => {
     expect(result.current.error).toBe("No se pudo volver a cargar el producto.");
   });
 
-  it("proyecta el saldo según el tipo de ajuste", async () => {
+  it("agrega varios productos sin repetirlos, los edita y los quita", async () => {
     const { result } = await montar();
-    act(() => result.current.elegirProducto(producto));
-    expect(result.current.cantidadProyectada).toBe(10);
-    act(() => { result.current.setCantidad("4"); });
-    expect(result.current.cantidadProyectada).toBe(4);
-    act(() => result.current.setSentido("INGRESO"));
-    expect(result.current.cantidadProyectada).toBe(14);
-    act(() => result.current.setSentido("RETIRO"));
-    expect(result.current.cantidadProyectada).toBe(6);
-    act(() => result.current.limpiarProducto());
-    expect(result.current.productoElegido).toBeNull();
-    expect(result.current.cantidadProyectada).toBe(0);
+    act(() => { result.current.elegirProducto(producto); result.current.elegirProducto(otro); result.current.elegirProducto(producto); });
+    expect(result.current.lineas.map((linea) => linea.id)).toEqual(["p1", "p2"]);
+    act(() => result.current.cambiarLinea("p2", { tipo: "RETIRO", cantidad: "1" }));
+    expect(result.current.lineas[1]).toMatchObject({ tipo: "RETIRO", cantidad: "1" });
+    act(() => result.current.quitarLinea("p1"));
+    expect(result.current.lineas.map((linea) => linea.id)).toEqual(["p2"]);
   });
 
   it("valida el ajuste antes de enviarlo", async () => {
@@ -109,52 +105,60 @@ describe("useMovimientosStock", () => {
     act(() => result.current.abrirNuevo());
     expect(result.current.modalAbierto).toBe(true);
     await act(() => result.current.guardar(evento()));
-    expect(result.current.error).toBe("Busca y selecciona el producto que vas a ajustar.");
+    expect(result.current.error).toBe("Agrega al menos un producto al ajuste.");
     act(() => result.current.elegirProducto(producto));
     await act(() => result.current.guardar(evento()));
-    expect(result.current.error).toBe("Ingresa el total contado con hasta 3 decimales.");
-    act(() => { result.current.setSentido("INGRESO"); result.current.setCantidad("0"); });
+    expect(result.current.error).toContain("ingresa una cantidad con hasta 3 decimales");
+    act(() => result.current.cambiarLinea("p1", { cantidad: "0" }));
     await act(() => result.current.guardar(evento()));
-    expect(result.current.error).toBe("Ingresa una cantidad mayor que cero con hasta 3 decimales.");
-    act(() => result.current.setCantidad("1.2345"));
+    expect(result.current.error).toContain("debe ser mayor que cero");
+    act(() => result.current.cambiarLinea("p1", { cantidad: "1.2345" }));
     await act(() => result.current.guardar(evento()));
-    expect(result.current.error).toBe("Ingresa una cantidad mayor que cero con hasta 3 decimales.");
-    act(() => { result.current.setSentido("RETIRO"); result.current.setCantidad("11"); });
+    expect(result.current.error).toContain("hasta 3 decimales");
+    act(() => result.current.cambiarLinea("p1", { tipo: "RETIRO", cantidad: "11" }));
     await act(() => result.current.guardar(evento()));
-    expect(result.current.error).toBe("La cantidad supera el stock disponible.");
-    expect(s.crearAjuste).not.toHaveBeenCalled();
+    expect(result.current.error).toContain("no se puede disminuir más stock del disponible");
+    expect(s.crearAjustesLote).not.toHaveBeenCalled();
   });
 
-  it("registra un conteo y recarga la primera página", async () => {
-    s.crearAjuste.mockResolvedValue({ id: "a1", saldoFinal: "1234.5" });
+  it("registra varios productos en un solo lote y recarga la primera página", async () => {
+    s.crearAjustesLote.mockResolvedValue({ ajustes: [{ id: "a1", productoId: "p1", saldoFinal: "0" }, { id: "a2", productoId: "p2", saldoFinal: "7" }] });
     const { result } = await montar();
-    act(() => { result.current.abrirNuevo(); result.current.elegirProducto(producto); });
-    act(() => { result.current.setCantidad(" 0 "); result.current.setMotivo("MERMA"); result.current.setObservacion("  rota "); });
+    act(() => { result.current.abrirNuevo(); result.current.elegirProducto(producto); result.current.elegirProducto(otro); });
+    act(() => {
+      result.current.cambiarLinea("p1", { tipo: "CONTEO", cantidad: " 0 " });
+      result.current.cambiarLinea("p2", { tipo: "INGRESO", cantidad: "2" });
+      result.current.setMotivo("MERMA"); result.current.setObservacion("  rota ");
+    });
     await act(() => result.current.guardar(evento()));
-    expect(s.crearAjuste).toHaveBeenCalledWith({ productoId: "p1", saldoEsperado: "10", cantidadContada: "0", motivo: "MERMA", observacion: "rota" });
-    expect(result.current.mensaje).toBe("Ajuste registrado. Saldo final: 1,234.5 unidades.");
+    expect(s.crearAjustesLote).toHaveBeenCalledWith({ lineas: [
+      { productoId: "p1", saldoEsperado: "10", cantidadContada: "0" },
+      { productoId: "p2", saldoEsperado: "5", sentido: "INGRESO", cantidad: "2" },
+    ], motivo: "MERMA", observacion: "rota" });
+    expect(result.current.mensaje).toBe("Ajuste registrado para 2 repuestos.");
     expect(result.current.modalAbierto).toBe(false);
     expect(s.listar).toHaveBeenCalledTimes(2);
   });
 
   it("registra un ingreso desde otra página volviendo a la primera", async () => {
-    s.crearAjuste.mockResolvedValue({ id: "a1", saldoFinal: "12" });
+    s.crearAjustesLote.mockResolvedValue({ ajustes: [{ id: "a1", productoId: "p1", saldoFinal: "1234.5" }] });
     const { result } = await montar();
     act(() => result.current.cambiarPagina(2));
     await waitFor(() => expect(s.listar).toHaveBeenLastCalledWith(2, 10, "", "AJUSTE"));
     act(() => result.current.elegirProducto(producto));
-    act(() => { result.current.setSentido("INGRESO"); result.current.setCantidad("2"); });
+    act(() => result.current.cambiarLinea("p1", { cantidad: "2" }));
     await act(() => result.current.guardar(evento()));
-    expect(s.crearAjuste).toHaveBeenCalledWith(expect.objectContaining({ sentido: "INGRESO", cantidad: "2" }));
+    expect(s.crearAjustesLote).toHaveBeenCalledWith(expect.objectContaining({ lineas: [expect.objectContaining({ sentido: "INGRESO", cantidad: "2" })] }));
+    expect(result.current.mensaje).toBe("Ajuste registrado. Saldo final: 1,234.5 unidades.");
     expect(result.current.pagina).toBe(1);
   });
 
   it("informa si el ajuste falla y no cierra mientras guarda", async () => {
     let rechazar!: (e: unknown) => void;
-    s.crearAjuste.mockReturnValueOnce(new Promise((_r, rej) => { rechazar = rej; }));
+    s.crearAjustesLote.mockReturnValueOnce(new Promise((_r, rej) => { rechazar = rej; }));
     const { result } = await montar();
     act(() => { result.current.abrirNuevo(); result.current.elegirProducto(producto); });
-    act(() => result.current.setCantidad("3"));
+    act(() => result.current.cambiarLinea("p1", { cantidad: "3" }));
     let guardado!: Promise<void>;
     act(() => { guardado = result.current.guardar(evento()); });
     act(() => result.current.cerrarModal());

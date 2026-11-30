@@ -1,3 +1,4 @@
+import type { ServicioElegido } from "../../services/inventario/servicios-catalogo.service";
 import type { DatosEdicionNotaVenta, LineaNotaVentaEditable, MototaxiParaIngreso, NotaVentaEditable, ProductoParaIngreso } from "../../services/ingresos.service";
 import { importeLinea } from "./importes-venta";
 
@@ -34,8 +35,8 @@ export function lineaDesdeMototaxi(clave: string, mototaxi: MototaxiParaIngreso)
     cantidad: "1", precio: precioVisible(mototaxi.precioVenta ?? "0"), descuento: "0.00", afectacionIgv: "GRAVADO", bloqueo: null };
 }
 
-export function lineaDeServicio(clave: string): LineaEdicion {
-  return { clave, tipo: "SERVICIO", descripcion: "", detalle: null, cantidad: "1", precio: "0.00", descuento: "0.00", afectacionIgv: "GRAVADO", bloqueo: null };
+export function lineaDeServicio(clave: string, datos?: ServicioElegido): LineaEdicion {
+  return { clave, tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", detalle: null, cantidad: "1", precio: datos?.precio ?? "0.00", descuento: "0.00", afectacionIgv: datos?.afectacionIgv ?? "GRAVADO", bloqueo: null };
 }
 
 export const importeLineaEdicion = (linea: LineaEdicion) => importeLinea(Number(linea.cantidad) || 0, Number(linea.precio) || 0, Number(linea.descuento) || 0);

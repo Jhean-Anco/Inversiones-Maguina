@@ -228,9 +228,10 @@ export class ServicioProductos {
     if (typeof valor !== "object" || valor === null || Array.isArray(valor)) throw new BadRequestException("Ingresa un precio válido.");
     const datos = valor as RegistroPrecio;
     const precioId = precioIdEntrada ? uuid(precioIdEntrada, "El precio") : null;
-    const correccion = precioId ? decimal(datos.precioAnterior, "El precio anterior", 0.01, 2) : null;
-    const precio = decimal(datos.precio, "El precio", 0.10, 2);
-    if (Number(precio) >= 10_000_000_000 || Math.round(Number(precio) * 100) % 10 !== 0) throw new BadRequestException("Ingresa un precio válido en múltiplos de S/ 0.10.");
+    // Sin precio mínimo ni múltiplos de S/ 0.10: hasta 4 decimales para unidades pequeñas (p. ej., S/ 0.0350 por ml).
+    const correccion = precioId ? decimal(datos.precioAnterior, "El precio anterior", 0.0001, 4) : null;
+    const precio = decimal(datos.precio, "El precio", 0.0001, 4);
+    if (Number(precio) >= 10_000_000_000) throw new BadRequestException("El precio supera el máximo permitido.");
     const vigenteDesde = this.fechaOpcional(datos.vigenteDesde);
     const vigenteHasta = this.fechaOpcional(datos.vigenteHasta);
 

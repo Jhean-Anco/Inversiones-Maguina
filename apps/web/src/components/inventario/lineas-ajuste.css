@@ -1,0 +1,75 @@
+/* Lista de productos de un ajuste de inventario (repuestos y mototaxis). */
+.ajuste-lineas {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ajuste-linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 120px 80px 36px;
+  align-items: end;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #dbe3e9;
+  border-radius: 10px;
+  background: #fbfcfd;
+}
+.ajuste-linea-producto {
+  display: grid;
+  gap: 2px;
+  align-self: center;
+  min-width: 0;
+}
+.ajuste-linea-producto strong {
+  color: #142b42;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ajuste-linea-producto small,
+.ajuste-linea-final span {
+  color: #6d8093;
+  font-size: 12px;
+}
+.ajuste-linea-campo {
+  margin: 0;
+  font-size: 12px;
+}
+.ajuste-linea-final {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+.ajuste-linea-final strong {
+  color: #142b42;
+  font-size: 16px;
+}
+.ajuste-linea .ajuste-alza { color: #1b5e40; }
+.ajuste-linea .ajuste-baja { color: #a44b48; }
+.ajuste-linea-quitar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #efcfcd;
+  border-radius: 8px;
+  background: #fff4f3;
+  color: #9b2c2c;
+  cursor: pointer;
+}
+.ajuste-linea-quitar:disabled { opacity: 0.5; cursor: not-allowed; }
+.ajuste-lineas-vacio {
+  margin: 12px 0 0;
+  color: #6d8093;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .ajuste-linea {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .ajuste-linea-producto { grid-column: 1 / -2; }
+  .ajuste-linea-quitar { grid-column: -2 / -1; grid-row: 1; justify-self: end; }
+  .ajuste-linea-final { grid-column: 3; }
+}

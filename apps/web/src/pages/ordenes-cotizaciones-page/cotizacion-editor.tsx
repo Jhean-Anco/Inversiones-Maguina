@@ -1,3 +1,5 @@
+import { BotonAgregarServicio } from "../../components/servicios/use-selector-servicio";
+import type { ServicioElegido } from "../../services/inventario/servicios-catalogo.service";
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import { ArrowLeft, ArrowRight, CalendarClock, MessageSquareText, Plus, Printer, Search, Send, UserPlus, X } from "lucide-react";
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
@@ -49,7 +51,7 @@ type CotizacionEditorProps = {
   vigenteHasta: string;
   onVigenteHastaChange: (fecha: string) => void;
   lineas: LineaCotizacion[];
-  onAgregarServicio: () => void;
+  onAgregarServicio: (datos?: ServicioElegido) => void;
   onActualizarLinea: (indice: number, cambios: Partial<LineaCotizacion>) => void;
   onEliminarLinea: (indice: number) => void;
   observacion: string;
@@ -169,7 +171,7 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
                 <h3 id="cotizacion-titulo-detalle">Detalle de la cotización</h3>
                 <span className="os-contador">{lineas.length} {lineas.length === 1 ? "línea" : "líneas"}</span>
               </div>
-              <button className="os-boton-servicio" type="button" onClick={onAgregarServicio}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Agregar servicio</button>
+              <BotonAgregarServicio className="os-boton-servicio" alAgregar={onAgregarServicio}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Agregar servicio</BotonAgregarServicio>
             </div>
             <div className="os-buscador">
               <label className="os-buscador-campo">

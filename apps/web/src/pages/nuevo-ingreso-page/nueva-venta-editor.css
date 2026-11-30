@@ -226,3 +226,55 @@
 .venta-cobro-ayuda.es-error {
   color: #b42335;
 }
+
+/* Condición de pago y cronograma de cuotas (venta al crédito). */
+.venta-condicion-pago {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #dbe3e9;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+.venta-condicion-pago button {
+  height: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #3d566e;
+  font-weight: 600;
+  cursor: pointer;
+}
+.venta-condicion-pago button.es-activo {
+  background: #fff;
+  color: #0b2545;
+  box-shadow: 0 1px 3px rgb(11 37 69 / 12%);
+}
+.venta-credito-cuotas {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.venta-credito-cuotas li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 120px;
+  align-items: center;
+  gap: 6px;
+  color: #3d566e;
+  font-size: 12px;
+  font-weight: 600;
+}
+.venta-credito-cuotas input[type="date"] {
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid #c5d1db;
+  border-radius: 8px;
+}
+.venta-credito-cuotas .os-monto,
+.venta-credito-cuotas .os-monto input {
+  height: 36px;
+}

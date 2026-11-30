@@ -1,0 +1,1 @@
+ALTER TABLE "precios_productos" ALTER COLUMN "precio" SET DATA TYPE numeric(16, 4);

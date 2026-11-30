@@ -65,6 +65,13 @@ describe("ProductoFormulario", () => {
     await user.type(screen.getByLabelText("Nombre de la categoría"), "Frenos");
     await user.click(screen.getByRole("button", { name: "Guardar categoría" }));
     expect(p.alCrearCategoria).toHaveBeenCalledWith("Frenos");
+
+    const marca = screen.getByLabelText(/^Marca/) as HTMLSelectElement;
+    const categoria = screen.getByLabelText(/Categor/) as HTMLSelectElement;
+    expect(marca.value).toBe("marca-2");
+    expect(within(marca).getByRole("option", { name: "Bosch" })).toBeTruthy();
+    expect(categoria.value).toBe("cat-2");
+    expect(within(categoria).getByRole("option", { name: "Frenos" })).toBeTruthy();
   });
 
   it("edita datos y stock mÃƒÆ’Ã‚Â­nimo, y delega la cancelaciÃƒÆ’Ã‚Â³n del formulario", async () => {

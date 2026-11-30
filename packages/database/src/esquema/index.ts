@@ -215,6 +215,23 @@ export const categoriasProductos = pgTable("categorias_productos", {
   actualizadoEn: fechaActualizacion(),
 }, (tabla) => [uniqueIndex("categorias_productos_nombre_lower_unico").on(sql`lower(${tabla.nombre})`)]);
 
+/** Catálogo de servicios (mano de obra): nombre y precio sugerido para ventas, cotizaciones y órdenes. */
+export const serviciosCatalogo = pgTable("servicios_catalogo", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  codigo: varchar("codigo", { length: 20 }).notNull().unique(),
+  nombre: varchar("nombre", { length: 240 }).notNull(),
+  descripcion: varchar("descripcion", { length: 500 }),
+  precio: numeric("precio", { precision: 14, scale: 2 }).notNull(),
+  afectacionIgv: varchar("afectacion_igv", { length: 12 }).notNull().default("GRAVADO"),
+  activo: boolean("activo").notNull().default(true),
+  creadoEn: fechaCreacion(),
+  actualizadoEn: fechaActualizacion(),
+}, (tabla) => [
+  uniqueIndex("servicios_catalogo_nombre_lower_unico").on(sql`lower(${tabla.nombre})`),
+  check("servicios_catalogo_precio_ck", sql`${tabla.precio} >= 0`),
+  check("servicios_catalogo_afectacion_ck", sql`${tabla.afectacionIgv} IN ('GRAVADO', 'EXONERADO', 'INAFECTO')`),
+]);
+
 export const marcasProductos = pgTable("marcas_productos", {
   id: uuid("id").defaultRandom().primaryKey(),
   nombre: varchar("nombre", { length: 100 }).notNull(),
@@ -602,7 +619,7 @@ export const preciosProductos = pgTable("precios_productos", {
   productoId: uuid("producto_id").notNull().references(() => productos.id, { onDelete: "cascade" }),
   presentacionId: uuid("presentacion_id").notNull().references(() => productosPresentaciones.id, { onDelete: "cascade" }),
   tipoListaPrecioId: uuid("tipo_lista_precio_id").notNull().references(() => tiposListasPrecio.id, { onDelete: "restrict" }),
-  precio: numeric("precio", { precision: 12, scale: 2 }).notNull(),
+  precio: numeric("precio", { precision: 16, scale: 4 }).notNull(),
   cantidadMinima: numeric("cantidad_minima", { precision: 14, scale: 3 }).notNull().default("1"),
   vigenteDesde: timestamp("vigente_desde", { withTimezone: true, precision: 3 }),
   vigenteHasta: timestamp("vigente_hasta", { withTimezone: true, precision: 3 }),
@@ -827,7 +844,7 @@ export const saldosStock = pgTable("saldos_stock", {
   productoId: uuid("producto_id").primaryKey().references(() => productos.id, { onDelete: "restrict" }),
   cantidad: numeric("cantidad", { precision: 18, scale: 6 }).notNull().default("0"),
   actualizadoEn: fechaActualizacion(),
-}, (tabla) => [check("saldos_stock_cantidad_no_negativa_ck", sql`${tabla.cantidad} >= 0`)]);
+}, (tabla) => [check("saldos_stock_cantidad_no_negativa_ck", sql`${tabla.cantidad} > -1000000000000`)]);
 
 export const movimientosStock = pgTable("movimientos_stock", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -1092,8 +1109,11 @@ export const comprobantesRelacionadosDetalle = pgTable("comprobantes_relacionado
   comprobanteRelacionadoId: uuid("comprobante_relacionado_id").notNull().references(() => comprobantesRelacionados.id, { onDelete: "restrict" }),
   ingresoDetalleId: uuid("ingreso_detalle_id").notNull().references(() => ingresosDetalle.id, { onDelete: "restrict" }),
   cantidad: numeric("cantidad", { precision: 14, scale: 3 }).notNull(),
+  /** Solo en notas de crédito por devolución (motivo 07): cantidad devuelta en la presentación de la línea vendida; regresa al stock. */
+  cantidadDevuelta: numeric("cantidad_devuelta", { precision: 14, scale: 3 }),
   creadoEn: fechaCreacion(),
 }, (tabla) => [
+  check("comprobantes_relacionados_detalle_devuelta_ck", sql`${tabla.cantidadDevuelta} IS NULL OR ${tabla.cantidadDevuelta} > 0`),
   uniqueIndex("comprobantes_relacionados_detalle_unico").on(tabla.comprobanteRelacionadoId, tabla.ingresoDetalleId),
   index("comprobantes_relacionados_detalle_origen_idx").on(tabla.ingresoDetalleId),
   check("comprobantes_relacionados_detalle_cantidad_ck", sql`${tabla.cantidad} > 0`),

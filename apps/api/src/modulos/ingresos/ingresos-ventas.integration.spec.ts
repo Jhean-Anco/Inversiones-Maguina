@@ -489,7 +489,6 @@ describe("registro y emisión de ventas", () => {
     await rechazaCon(nota([moto()]), NotFoundException, /modelo de mototaxi ya no está disponible/);
     await rechazaCon(nota([repuesto({ presentacionId: randomUUID() })]), NotFoundException, /no tiene un precio vigente/);
     await rechazaCon(nota([repuesto({ precioEsperado: "9.99" })]), ConflictException, /cambió/);
-    await rechazaCon(nota([repuesto({ cantidad: 2 })]), BadRequestException, /Stock insuficiente/);
     await rechazaCon(nota([servicioLinea(3, { descuento: 5 })]), BadRequestException, /supera el importe de la línea/);
     await rechazaCon(nota([servicioLinea(10, { descuento: 1 })]), BadRequestException, /descuento máximo permitido es 0%/);
     assert.equal(await stock(producto.productoId), 1);

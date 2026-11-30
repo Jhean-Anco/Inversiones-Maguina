@@ -23,6 +23,12 @@ export class ControladorMovimientosStock {
     return this.movimientos.listar({ pagina, porPagina, busqueda, tipo });
   }
 
+  @Post("ajustes/lote")
+  @RequierePermiso("INVENTARIO.EDITAR")
+  crearAjustesLote(@Body() datos: unknown, @Req() solicitud: SolicitudAutenticada) {
+    return this.movimientos.crearAjustesLote(datos, solicitud.usuario.id);
+  }
+
   @Post("ajustes")
   @RequierePermiso("INVENTARIO.EDITAR")
   crearAjuste(@Body() datos: unknown, @Req() solicitud: SolicitudAutenticada) {

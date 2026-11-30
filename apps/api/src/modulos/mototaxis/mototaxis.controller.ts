@@ -37,6 +37,7 @@ export class ControladorMototaxis {
   @Get("unidades") @RequierePermiso("MOTOTAXIS.LEER") listarUnidades(@Query("busqueda") busqueda?: string, @Query("estado") estado?: string, @Query("pagina") pagina?: string, @Query("porPagina") porPagina?: string) { return this.mototaxis.listarUnidades({ busqueda, estado, pagina, porPagina }); }
   @Get("ajustes-inventario") @RequierePermiso("MOTOTAXIS.LEER") listarAjustesInventario() { return this.mototaxis.listarAjustesInventario(); }
   @Get("ajustes-inventario/:modeloId/reconteo") @RequierePermiso("MOTOTAXIS.LEER") obtenerReconteoModelo(@Param("modeloId") modeloId: string) { return this.mototaxis.obtenerReconteoModelo(modeloId); }
+  @Post("ajustes-inventario/lote") @RequierePermiso("MOTOTAXIS.EDITAR") crearAjustesInventarioLote(@Body() datos: unknown, @Req() solicitud: SolicitudAutenticada) { return this.mototaxis.crearAjustesInventarioLote(datos, solicitud.usuario.id); }
   @Post("ajustes-inventario") @RequierePermiso("MOTOTAXIS.EDITAR") crearAjusteInventario(@Body() datos: unknown, @Req() solicitud: SolicitudAutenticada) { return this.mototaxis.crearAjusteInventario(datos, solicitud.usuario.id); }
   @Post("compras") @RequierePermiso("MOTOTAXIS.CREAR") crearCompra(@Body() datos: unknown, @Req() solicitud: SolicitudAutenticada) { return this.mototaxis.crearCompra(datos, solicitud.usuario.id); }
   @Get("unidades/:id/movimientos") @RequierePermiso("MOTOTAXIS.LEER") listarMovimientos(@Param("id") id: string) { return this.mototaxis.listarMovimientos(id); }

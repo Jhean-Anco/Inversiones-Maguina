@@ -57,11 +57,23 @@ describe("crear venta: validaciones previas a la base de datos", () => {
     await rechazaCon(servicio.crear({ ...base(), idempotencyKey: "no-es-uuid" }, usuarioId), BadRequestException, /formato válido/);
     await rechazaCon(servicio.crear({ ...base(), medioPago: "CHEQUE" }, usuarioId), BadRequestException, /Selecciona un medio de pago/);
     await rechazaCon(servicio.crear({ ...base(), medioPago: 1 }, usuarioId), BadRequestException, /Selecciona un medio de pago/);
-    await rechazaCon(servicio.crear({ ...base(), condicionPago: "CREDITO" }, usuarioId), BadRequestException, /se pagan al contado/);
+    await rechazaCon(servicio.crear({ ...base(), condicionPago: "CUOTAS" }, usuarioId), BadRequestException, /condición de pago válida/);
+    await rechazaCon(servicio.crear({ ...base(), condicionPago: "CREDITO" }, usuarioId), BadRequestException, /solo se emite con boleta o factura/);
     await rechazaCon(servicio.crear({ ...base(), importePagoInicial: "abc" }, usuarioId), BadRequestException, /El pago inicial debe tener/);
-    await rechazaCon(servicio.crear({ ...base(), importePagoInicial: 5 }, usuarioId), BadRequestException, /pagarse completa al contado/);
-    await rechazaCon(servicio.crear({ ...base(), fechaVencimientoPago: hoyPeru() }, usuarioId), BadRequestException, /pagarse completa al contado/);
-    await rechazaCon(servicio.crear({ ...base(), cuotasPago: [{ cuota: 1 }] }, usuarioId), BadRequestException, /pagarse completa al contado/);
+    await rechazaCon(servicio.crear({ ...base(), importePagoInicial: 5 }, usuarioId), BadRequestException, /contado no lleva pago inicial/);
+    await rechazaCon(servicio.crear({ ...base(), fechaVencimientoPago: hoyPeru() }, usuarioId), BadRequestException, /contado no lleva pago inicial/);
+    await rechazaCon(servicio.crear({ ...base(), cuotasPago: [{ cuota: 1 }] }, usuarioId), BadRequestException, /contado no lleva pago inicial/);
+  });
+
+  test("valida las cuotas de una venta al crédito", async () => {
+    const credito = (cuotasPago: unknown) => servicio.crear({ ...base(), tipoComprobante: "BOLETA", condicionPago: "CREDITO", cuotasPago }, usuarioId);
+    const cuota = (dias: number, importe = "10.00") => ({ fechaDePago: hoyPeru(dias), importe });
+    await rechazaCon(credito(undefined), BadRequestException, /entre 1 y 12 cuotas/);
+    await rechazaCon(credito([]), BadRequestException, /entre 1 y 12 cuotas/);
+    await rechazaCon(credito(Array.from({ length: 13 }, (_, i) => cuota(30 * (i + 1)))), BadRequestException, /entre 1 y 12 cuotas/);
+    await rechazaCon(credito([cuota(0)]), BadRequestException, /vencer después de la fecha de emisión/);
+    await rechazaCon(credito([cuota(60), cuota(30)]), BadRequestException, /orden creciente/);
+    await rechazaCon(credito([cuota(30, "0")]), BadRequestException, /importe de la cuota 1/);
   });
 
   test("exige entre 1 y 100 líneas", async () => {
@@ -85,7 +97,10 @@ describe("órdenes de servicio y cotizaciones: validaciones de entrada", () => {
   test("rechaza cuerpos inválidos y clientes con formato incorrecto", async () => {
     await rechazaCon(servicio.crearOrdenServicio(null, usuarioId), BadRequestException, /Completa los datos de la orden/);
     await rechazaCon(servicio.crearOrdenServicio([], usuarioId), BadRequestException, /Completa los datos de la orden/);
-    await rechazaCon(servicio.crearOrdenServicio({ clienteId: "x" }, usuarioId), BadRequestException, /Selecciona un cliente para la orden/);
+    await rechazaCon(servicio.crearOrdenServicio({ clienteId: "x" }, usuarioId), BadRequestException, /cliente seleccionado no es válido/);
+    // Sin cliente la orden sigue validándose: el cliente es opcional.
+    await rechazaCon(servicio.crearOrdenServicio({ clienteId: null }, usuarioId), BadRequestException, /placa/);
+    await rechazaCon(servicio.crearOrdenServicio({}, usuarioId), BadRequestException, /placa/);
     await rechazaCon(servicio.actualizarOrdenServicio(randomUUID(), "x", usuarioId), BadRequestException, /actualización no son válidos/);
     await rechazaCon(servicio.emitirOrdenServicio(randomUUID(), null, usuarioId), BadRequestException, /Elige el comprobante/);
     await rechazaCon(servicio.crearCotizacion(undefined, usuarioId), BadRequestException, /Completa la cotización/);

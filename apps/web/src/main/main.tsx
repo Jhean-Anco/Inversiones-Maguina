@@ -49,6 +49,7 @@ function App() {
             <Route path="/ingresos/ordenes-servicio" element={<InicioPage />} />
             <Route path="/ingresos/cotizaciones" element={<InicioPage />} />
             <Route path="/ingresos/ventas/repuestos" element={<InicioPage />} />
+            <Route path="/ingresos/cuotas-por-cobrar" element={<InicioPage />} />
             <Route path="/ingresos/ventas/mototaxis" element={<InicioPage />} />
             <Route path="/reportes/inventario" element={<InicioPage />} />
             <Route path="/reportes/ingresos" element={<InicioPage />} />
@@ -58,6 +59,7 @@ function App() {
             <Route path="/personas/personal" element={<InicioPage />} />
             <Route path="/inventario/categorias" element={<InicioPage />} />
             <Route path="/inventario/marcas" element={<InicioPage />} />
+            <Route path="/inventario/servicios" element={<InicioPage />} />
             <Route path="/inventario/productos" element={<InicioPage />} />
             <Route path="/inventario/precios" element={<Navigate to="/inventario/productos" replace />} />
             <Route path="/inventario/mototaxis" element={<InicioPage />} />

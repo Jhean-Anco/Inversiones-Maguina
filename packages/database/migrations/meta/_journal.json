@@ -1408,6 +1408,34 @@
       "when": 1795763533782,
       "tag": "0200_compra_mototaxi_sin_tipo_otro",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1796056184414,
+      "tag": "0201_precio_productos_cuatro_decimales",
+      "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1796056376164,
+      "tag": "0202_catalogo_servicios",
+      "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1796056689113,
+      "tag": "0203_nota_credito_devolucion",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1796058484244,
+      "tag": "0204_saldo_stock_permite_negativo",
+      "breakpoints": true
     }
   ]
 }

@@ -222,7 +222,7 @@ describe("productos", () => {
     const pendiente = await productos.listar({ ...base, precio: "PENDIENTE" });
     assert.deepEqual([pendiente.total, pendiente.conteosEstado.stockBajo, pendiente.conteosStock.conStock], [2, 1, 2]);
     await productos.configurarPrecio(bajo.productoId, { presentacionId: bajo.presentacionId, tipoListaPrecioId: listaGeneralId, precio: 5 }, usuarioId);
-    assert.equal((await productos.listar({ ...base, precio: "VIGENTE" })).items[0].precioGeneral, "5.00");
+    assert.equal((await productos.listar({ ...base, precio: "VIGENTE" })).items[0].precioGeneral, "5.0000");
     await assert.rejects(productos.listar({ marca: "x" }), BadRequestException);
     const alertas = await productos.alertasStockBajo({ porPagina: "1" });
     assert.equal(alertas.porPagina, 1);
@@ -240,7 +240,7 @@ describe("productos", () => {
     const { productoId, presentacionId } = await contexto.crearProducto({ categoriaId, marcaId });
     const base = { presentacionId, tipoListaPrecioId: listaGeneralId, precio: "10.00" };
     for (const [id, entrada, patron, precioId] of [
-      ["x", base, /producto no es válido/, undefined], [productoId, null, /precio válido/, undefined], [productoId, { ...base, precio: "10.05" }, /múltiplos/, undefined],
+      ["x", base, /producto no es válido/, undefined], [productoId, null, /precio válido/, undefined], [productoId, { ...base, precio: "10.00005" }, /precio no es válido/, undefined], [productoId, { ...base, precio: "0" }, /precio no es válido/, undefined],
       [productoId, { ...base, vigenteDesde: "x" }, /fecha de vigencia/, undefined], [productoId, { ...base, vigenteDesde: "2026-02-30" }, /no es válida/, undefined],
       [productoId, { ...base, presentacionId: randomUUID() }, /presentación habilitada/, undefined], [productoId, { ...base, tipoListaPrecioId: randomUUID() }, /lista de precios activa/, undefined],
       [productoId, { ...base, cantidadMinima: 100_000_000_000 }, /cantidad mínima/, undefined], [productoId, { ...base, vigenteDesde: "2020-01-01" }, /vigencia futura/, undefined],
@@ -254,7 +254,7 @@ describe("productos", () => {
     const programado = await productos.configurarPrecio(productoId, { ...base, precio: 12, vigenteDesde: futuro }, usuarioId);
     await assert.rejects(productos.configurarPrecio(productoId, { ...base, precio: 11, vigenteDesde: futuro }, usuarioId), ConflictException);
     const corregido = await productos.configurarPrecio(productoId, { precio: "12.50", precioAnterior: 12 }, usuarioId, programado.id);
-    assert.deepEqual([corregido.id, corregido.precio], [programado.id, "12.50"]);
+    assert.deepEqual([corregido.id, corregido.precio], [programado.id, "12.5000"]);
     await assert.rejects(productos.configurarPrecio(productoId, { precio: 9, precioAnterior: 1 }, usuarioId, actual.id), ConflictException);
     const reemplazo = await productos.configurarPrecio(productoId, { precio: 9, precioAnterior: 10 }, usuarioId, actual.id);
     assert.notEqual(reemplazo.id, actual.id);

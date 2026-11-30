@@ -11,10 +11,12 @@ import { ControladorEntradasStock } from "./entradas-stock.controller";
 import { ServicioEntradasStock } from "./entradas-stock.service";
 import { ControladorMovimientosStock } from "./movimientos-stock.controller";
 import { ServicioMovimientosStock } from "./movimientos-stock.service";
+import { ControladorServiciosCatalogo } from "./servicios-catalogo.controller";
+import { ServicioServiciosCatalogo } from "./servicios-catalogo.service";
 
 @Module({
   imports: [ModuloAutenticacion],
-  controllers: [ControladorCategorias, ControladorMarcas, ControladorProductos, ControladorEntradasStock, ControladorMovimientosStock],
-  providers: [ServicioCategorias, ServicioMarcas, ServicioProductos, ServicioEntradasStock, ServicioMovimientosStock, GuardiaSesion],
+  controllers: [ControladorCategorias, ControladorMarcas, ControladorProductos, ControladorEntradasStock, ControladorMovimientosStock, ControladorServiciosCatalogo],
+  providers: [ServicioCategorias, ServicioMarcas, ServicioProductos, ServicioEntradasStock, ServicioMovimientosStock, ServicioServiciosCatalogo, GuardiaSesion],
 })
 export class ModuloInventario {}

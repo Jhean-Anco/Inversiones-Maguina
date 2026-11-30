@@ -47,6 +47,38 @@
 .nota-ajuste-editor .os-lineas.es-credito .os-linea {
   grid-template-columns: minmax(0, 1fr) 84px 112px 112px 112px 132px;
 }
+.nota-ajuste-editor .os-lineas.es-devolucion .os-lineas-cabecera,
+.nota-ajuste-editor .os-lineas.es-devolucion .os-linea {
+  grid-template-columns: minmax(0, 1fr) 84px 112px 112px 112px 112px 132px;
+}
+/* Selector del tipo de nota de crédito: descuento (solo importe) o devolución (importe y stock). */
+.nota-ajuste-motivo {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.nota-ajuste-motivo legend {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #52697d;
+}
+.nota-ajuste-motivo label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nota-ajuste-motivo small {
+  flex-basis: 100%;
+  padding-left: 22px;
+  font-weight: 400;
+  color: #6d8093;
+}
 .nota-ajuste-editor .os-lineas-cabecera span:not(:first-child) {
   text-align: right;
 }
@@ -125,7 +157,8 @@
 
 @media (max-width: 820px) {
   .nota-ajuste-editor .os-linea,
-  .nota-ajuste-editor .os-lineas.es-credito .os-linea {
+  .nota-ajuste-editor .os-lineas.es-credito .os-linea,
+  .nota-ajuste-editor .os-lineas.es-devolucion .os-linea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .nota-ajuste-celda,

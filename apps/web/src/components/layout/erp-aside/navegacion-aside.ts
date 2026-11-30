@@ -36,6 +36,7 @@ export const elementosAside: ModuloAside[] = [
       { nombre: "Cotizaciones", ruta: "/ingresos/cotizaciones", permiso: "INGRESOS.LEER" },
       { nombre: "Venta de repuestos", ruta: "/ingresos/ventas/repuestos", rutasRelacionadas: [{ ruta: "/ingresos/nuevo/repuestos", permiso: "INGRESOS.CREAR" }], permiso: "INGRESOS.LEER" },
       { nombre: "Venta de mototaxis", ruta: "/ingresos/ventas/mototaxis", rutasRelacionadas: [{ ruta: "/ingresos/nuevo/mototaxis", permiso: "INGRESOS.CREAR" }], permiso: "INGRESOS.LEER" },
+      { nombre: "Cuotas por cobrar", ruta: "/ingresos/cuotas-por-cobrar", permiso: "INGRESOS.LEER" },
       { nombre: "Guías de remisión", ruta: "/ingresos/guias", permiso: "INGRESOS.LEER" },
     ],
   },
@@ -53,6 +54,7 @@ export const elementosAside: ModuloAside[] = [
     hijos: [
       { nombre: "Categorías", ruta: "/inventario/categorias", permiso: "INVENTARIO.LEER" },
       { nombre: "Marcas", ruta: "/inventario/marcas", permiso: "INVENTARIO.LEER" },
+      { nombre: "Servicios", ruta: "/inventario/servicios", permiso: "INVENTARIO.LEER" },
     ],
   },
   {

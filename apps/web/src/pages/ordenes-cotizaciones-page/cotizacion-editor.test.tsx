@@ -6,6 +6,7 @@ import type { ClienteRegistrado, ProductoParaIngreso } from "../../services/ingr
 import type { CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
 import { AlertasProvider } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { CotizacionEditor } from "./cotizacion-editor";
+vi.mock("../../components/servicios/use-selector-servicio", () => ({ BotonAgregarServicio: ({ className, alAgregar, children }: { className: string; alAgregar: () => void; children: React.ReactNode }) => <button type="button" className={className} onClick={() => alAgregar()}>{children}</button> }));
 
 vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", async (importOriginal) => ({
   ...await importOriginal<typeof import("../../components/ui/notificacion-flotante/notificacion-flotante")>(),

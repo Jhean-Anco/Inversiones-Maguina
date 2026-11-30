@@ -50,6 +50,24 @@ test("permite migración SQL aditiva", () => {
   assert.deepEqual(findings, []);
 });
 
+test("permite ampliar la precision decimal preservando el rango existente", () => {
+  const path = "packages/database/migrations/0201_precio_productos_cuatro_decimales.sql";
+  const findings = inspectMigrationChanges(
+    [{ status: "A", path }],
+    new Map([[path, ['ALTER TABLE "precios_productos" ALTER COLUMN "precio" SET DATA TYPE numeric(16, 4);']]]),
+  );
+  assert.deepEqual(findings, []);
+});
+
+test("bloquea cambios de precision decimal fuera de la ampliacion revisada", () => {
+  const path = "packages/database/migrations/0201_precio_productos_cuatro_decimales.sql";
+  const findings = inspectMigrationChanges(
+    [{ status: "A", path }],
+    new Map([[path, ['ALTER TABLE "precios_productos" ALTER COLUMN "precio" SET DATA TYPE numeric(12, 4);']]]),
+  );
+  assert.match(findings.join("\\n"), /0201_precio_productos/);
+});
+
 test("permite reemplazar una restriccion con DROP CONSTRAINT IF EXISTS", () => {
   const path = "packages/database/migrations/0190_reemplazo_restriccion.sql";
   const findings = inspectMigrationChanges(

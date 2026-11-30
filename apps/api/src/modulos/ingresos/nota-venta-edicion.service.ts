@@ -250,9 +250,10 @@ export class ServicioNotaVentaEdicion {
 
   private async moverStockProducto(tx: Transaccion, productoId: string, delta: number, nombre: string) {
     if (delta > 0) {
-      const [saldo] = await tx.update(saldosStock).set({ cantidad: sql`${saldosStock.cantidad} - ${delta.toFixed(6)}`, actualizadoEn: new Date() })
-        .where(and(eq(saldosStock.productoId, productoId), gte(saldosStock.cantidad, delta.toFixed(6)))).returning({ cantidad: saldosStock.cantidad });
-      if (!saldo) throw new ConflictException(`Stock insuficiente para ${nombre}: la edición necesita ${delta.toFixed(3)} unidades más de las que ya se descontaron. No se cambió nada.`);
+      // Igual que en la venta, la edición puede dejar el saldo negativo si no hay existencias.
+      await tx.insert(saldosStock).values({ productoId, cantidad: "0" }).onConflictDoNothing();
+      await tx.update(saldosStock).set({ cantidad: sql`${saldosStock.cantidad} - ${delta.toFixed(6)}`, actualizadoEn: new Date() })
+        .where(eq(saldosStock.productoId, productoId));
       return;
     }
     const [devuelto] = await tx.update(saldosStock).set({ cantidad: sql`${saldosStock.cantidad} + ${(-delta).toFixed(6)}`, actualizadoEn: new Date() })

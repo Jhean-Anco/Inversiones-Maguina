@@ -599,6 +599,42 @@ export class ServicioMototaxis {
     });
   }
 
+  /** Reconteo/ajuste de varios modelos en una sola transacción: si una línea falla, no se aplica ninguna. */
+  async crearAjustesInventarioLote(valor: unknown, usuarioId: string) {
+    if (!valor || typeof valor !== "object" || Array.isArray(valor)) throw new BadRequestException("Los datos del ajuste no son válidos.");
+    const d = valor as Record<string, unknown>;
+    if (!Array.isArray(d.lineas) || d.lineas.length < 1 || d.lineas.length > 100) throw new BadRequestException("Agrega entre 1 y 100 modelos al ajuste.");
+    const lineas = d.lineas.map((linea, indice) => {
+      const l = (linea && typeof linea === "object" && !Array.isArray(linea) ? linea : {}) as Record<string, unknown>;
+      if (!uuidValido(l.modeloId)) throw new BadRequestException(`Línea ${indice + 1}: selecciona un modelo de mototaxi válido.`);
+      const cantidadContada = l.cantidadContada;
+      if (typeof cantidadContada !== "number" || !Number.isInteger(cantidadContada) || cantidadContada < 0 || cantidadContada > 2_147_483_647) throw new BadRequestException(`Línea ${indice + 1}: el saldo final debe ser un entero igual o mayor que cero.`);
+      if (l.cantidadSistema !== undefined && (typeof l.cantidadSistema !== "number" || !Number.isInteger(l.cantidadSistema))) throw new BadRequestException(`Línea ${indice + 1}: el saldo de referencia no es válido.`);
+      return { modeloId: l.modeloId as string, cantidadContada, cantidadSistema: l.cantidadSistema as number | undefined };
+    });
+    if (new Set(lineas.map((linea) => linea.modeloId)).size !== lineas.length) throw new BadRequestException("Un modelo no puede repetirse en el mismo ajuste.");
+    const motivo = texto(d.motivo, "El motivo del ajuste", 120, true)!;
+    if (motivo.length < 2) throw new BadRequestException("El motivo debe tener al menos dos caracteres.");
+    const observacion = texto(d.observacion, "La observación", 2000);
+    const fecha = fechaActualPeru().replaceAll("-", "");
+    return db.transaction(async (tx) => {
+      const bloqueados = await bloquearModelos(tx, lineas.map((linea) => linea.modeloId));
+      const resultados = [];
+      for (const [indice, linea] of lineas.entries()) {
+        const modelo = bloqueados.find((actual) => actual.id === linea.modeloId);
+        if (!modelo) throw new NotFoundException(`Línea ${indice + 1}: no se encontró el modelo de mototaxi.`);
+        if (linea.cantidadSistema !== undefined && linea.cantidadSistema !== modelo.saldo) throw new ConflictException(`Línea ${indice + 1}: el saldo del modelo cambió. Vuelve a elegirlo y revisa el ajuste.`);
+        const codigo = `AI-${fecha}-${randomUUID().slice(0, 8).toUpperCase()}`;
+        const [ajuste] = await tx.insert(ajustesInventarioMototaxis).values({
+          codigo, modeloId: linea.modeloId, cantidadSistema: modelo.saldo, cantidadContada: linea.cantidadContada, motivo, observacion, usuarioId,
+        }).returning();
+        await moverSaldoModelo(tx, { modeloId: linea.modeloId, tipo: "AJUSTE", origenId: ajuste.id, diferencia: linea.cantidadContada - modelo.saldo, usuarioId });
+        resultados.push({ id: ajuste.id, codigo, modeloId: linea.modeloId, cantidadSistema: modelo.saldo, cantidadContada: linea.cantidadContada });
+      }
+      return { ajustes: resultados };
+    });
+  }
+
   async listarAjustesInventario() {
     return db.select({
       id: ajustesInventarioMototaxis.id, codigo: ajustesInventarioMototaxis.codigo, modeloId: ajustesInventarioMototaxis.modeloId,

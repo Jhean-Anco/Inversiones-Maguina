@@ -77,13 +77,13 @@ export function ProductoFormulario({ catalogos, producto, error, alCerrar, alGua
         </Campo>
         <div className="grid min-w-0 content-start gap-1.5">
           <Campo id="producto-categoria" etiqueta="Categoría" requerido tipo="select">
-            {(p) => <select {...p} value={formulario.categoriaId} onChange={(event) => formulario.setCategoriaId(event.target.value)} required><option value="">Selecciona categoría</option>{catalogos.categorias.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}</select>}
+            {(p) => <select {...p} value={formulario.categoriaId} onChange={(event) => formulario.setCategoriaId(event.target.value)} required><option value="">Selecciona categoría</option>{formulario.categorias.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}</select>}
           </Campo>
           <button className={enlace} type="button" onClick={() => { formulario.setErrorLocal(""); formulario.setCategoriaModalAbierto(true); }}>+ Agregar categoría</button>
         </div>
         <div className="grid min-w-0 content-start gap-1.5">
           <Campo id="producto-marca" etiqueta="Marca" requerido tipo="select">
-            {(p) => <select {...p} value={formulario.marcaId} onChange={(event) => formulario.setMarcaId(event.target.value)} required><option value="">Selecciona marca</option>{catalogos.marcas.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}</select>}
+            {(p) => <select {...p} value={formulario.marcaId} onChange={(event) => formulario.setMarcaId(event.target.value)} required><option value="">Selecciona marca</option>{formulario.marcas.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}</select>}
           </Campo>
           <button className={enlace} type="button" onClick={() => { formulario.setErrorLocal(""); formulario.setMarcaModalAbierto(true); }}>+ Agregar marca</button>
         </div>

@@ -579,6 +579,42 @@ describe("notas de crédito y débito: dinero, saldo y reportes", () => {
     assert.deepEqual([await caja(cuenta), await stock(v.producto.productoId)], [0, 10]);
   });
 
+  test("la nota de crédito por devolución regresa la cantidad al stock y su baja la retira", async () => {
+    const cuenta = await crearCuenta("EFECTIVO");
+    const v = await vender({ cuenta });
+    await cobrar(v.id, 40, cuenta);
+    const devolver = (cantidadDevuelta: string, monto: string) => {
+      simularNubefact(() => aceptada());
+      return servicio.emitirNota(v.id, { tipo: "NOTA_CREDITO", motivo: "DEVOLUCION", cuentaFinancieraId: cuenta, medioPago: "EFECTIVO", lineas: [{ detalleId: v.detalle, monto, cantidadDevuelta }] }, usuarioId);
+    };
+    await rechazaCon(devolver("5", "10.00"), BadRequestException, /Solo puedes devolver hasta 4/);
+    await rechazaCon(servicio.emitirNota(v.id, { tipo: "NOTA_CREDITO", motivo: "DEVOLUCION", cuentaFinancieraId: cuenta, medioPago: "EFECTIVO", lineas: [{ detalleId: v.detalle, monto: "10.00" }] }, usuarioId), BadRequestException, /cantidad devuelta/);
+    assert.equal(await stock(v.producto.productoId), 6);
+
+    const nota = await devolver("1.5", "15.00");
+    assert.equal(await stock(v.producto.productoId), 7.5);
+    const [fila] = await db.select().from(esquema.comprobantesRelacionados).where(eq(esquema.comprobantesRelacionados.id, nota.id));
+    assert.deepEqual([fila.codigoMotivo, fila.motivo], [7, "Devolución por ítem"]);
+    const fuente = await servicio.obtenerFuenteNota(v.id);
+    assert.equal(fuente.lineas[0].cantidadDevuelta, "1.500");
+
+    // Si lo devuelto ya salió del stock, la baja se rechaza antes de comunicarla a SUNAT.
+    await db.update(esquema.saldosStock).set({ cantidad: "1" }).where(eq(esquema.saldosStock.productoId, v.producto.productoId));
+    await rechazaCon(servicio.anularNota(v.id, nota.id, confirmar, usuarioId), ConflictException, /ya se vendió o se ajustó/);
+    await db.update(esquema.saldosStock).set({ cantidad: "7.5" }).where(eq(esquema.saldosStock.productoId, v.producto.productoId));
+
+    baja();
+    await servicio.anularNota(v.id, nota.id, confirmar, usuarioId);
+    assert.equal(await stock(v.producto.productoId), 6);
+    assert.deepEqual(await movimientos(v.producto.productoId), ["ENTRADA:NOTA_CREDITO:1.5", "SALIDA:INGRESO:4", "SALIDA:NOTA_CREDITO_BAJA:1.5"]);
+
+    await devolver("1", "10.00");
+    assert.equal(await stock(v.producto.productoId), 7);
+    // Con una nota vigente la venta no se anula: así lo devuelto nunca regresa dos veces.
+    await rechazaCon(servicio.anularIngreso(v.id, confirmar, usuarioId), BadRequestException, /baja de las notas/);
+    assert.equal(await stock(v.producto.productoId), 7);
+  });
+
   test("reintento de notas fallidas: rechazo definitivo se reemite; sin respuesta primero se consulta", async () => {
     const cuenta = await crearCuenta("EFECTIVO");
     const v = await vender({ cuenta });

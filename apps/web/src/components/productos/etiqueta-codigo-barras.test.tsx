@@ -36,18 +36,27 @@ describe("EtiquetaCodigoBarras", () => {
     vi.useFakeTimers();
     render(<EtiquetaCodigoBarras producto={producto("1234567890128")} alCerrar={vi.fn()} />);
     const imprimir = vi.fn();
+    const anexarOriginal = document.body.append.bind(document.body);
+    const anexar = vi.spyOn(document.body, "append").mockImplementation((...nodos) => {
+      anexarOriginal(...nodos);
+      const ventanaNueva = (nodos[0] as HTMLIFrameElement).contentWindow;
+      if (ventanaNueva) {
+        Object.defineProperty(ventanaNueva, "focus", { configurable: true, value: vi.fn() });
+        Object.defineProperty(ventanaNueva, "print", { configurable: true, value: imprimir });
+      }
+    });
     fireEvent.click(screen.getByRole("button", { name: "Imprimir etiqueta" }));
+    anexar.mockRestore();
     const iframe = document.querySelector<HTMLIFrameElement>('iframe[title="Vista de impresión de etiqueta"]');
     expect(iframe).not.toBeNull();
     const ventana = iframe?.contentWindow;
     expect(ventana).not.toBeNull();
-    Object.defineProperty(ventana, "focus", { configurable: true, value: vi.fn() });
-    Object.defineProperty(ventana, "print", { configurable: true, value: imprimir });
-    act(() => { vi.advanceTimersByTime(150); });
+    act(() => { vi.advanceTimersByTime(1000); });
     expect(imprimir).toHaveBeenCalledOnce();
     expect(iframe?.contentDocument?.body.innerHTML).toContain("barcode-print-label");
     expect(iframe?.contentDocument?.head.innerHTML).toContain("40mm 20mm");
     fireEvent(ventana as Window, new Event("afterprint"));
+    act(() => { vi.advanceTimersByTime(0); });
     expect(document.querySelector('iframe[title="Vista de impresión de etiqueta"]')).toBeNull();
   });
 });

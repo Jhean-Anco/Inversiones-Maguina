@@ -1,0 +1,2 @@
+ALTER TABLE "comprobantes_relacionados_detalle" ADD COLUMN "cantidad_devuelta" numeric(14, 3);--> statement-breakpoint
+ALTER TABLE "comprobantes_relacionados_detalle" ADD CONSTRAINT "comprobantes_relacionados_detalle_devuelta_ck" CHECK ("comprobantes_relacionados_detalle"."cantidad_devuelta" IS NULL OR "comprobantes_relacionados_detalle"."cantidad_devuelta" > 0);

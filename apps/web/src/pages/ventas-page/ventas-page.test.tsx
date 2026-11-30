@@ -195,7 +195,7 @@ describe("historial de ventas", () => {
     await user.click(within(formulario).getByRole("button", { name: "Elegir cuenta" }));
     await user.click(within(formulario).getByRole("button", { name: "Agregar observación" }));
     await user.click(within(formulario).getByRole("button", { name: "Emitir nota" }));
-    await waitFor(() => expect(mocks.emitirNota).toHaveBeenCalledWith("ingreso-1", { tipo: "NOTA_CREDITO", lineas: [{ detalleId: "detalle-1", monto: "25" }], cuentaFinancieraId: "cuenta-1", medioPago: "EFECTIVO", observacion: "Ajuste de prueba" }));
+    await waitFor(() => expect(mocks.emitirNota).toHaveBeenCalledWith("ingreso-1", { tipo: "NOTA_CREDITO", motivo: "DESCUENTO", lineas: [{ detalleId: "detalle-1", monto: "25" }], cuentaFinancieraId: "cuenta-1", medioPago: "EFECTIVO", observacion: "Ajuste de prueba" }));
     expect(await within(formulario).findByText("NC01-000001")).toBeTruthy();
     await waitFor(() => expect(mocks.fuenteNota).toHaveBeenCalledTimes(2));
   });

@@ -26,6 +26,7 @@ import { obtenerVistaNuevoIngreso } from "./obtener-vista-nuevo-ingreso";
 import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { SelectorClienteVenta } from "./selector-cliente-venta";
 import { CobroVenta, importesCobro, parteCobroVacia, validarCobro, type ParteCobro } from "./cobro-venta";
+import { CreditoVenta, validarCredito } from "./credito-venta";
 import { fechaHoyPeru, soles } from "./nuevo-ingreso-formatters";
 
 export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { tipoVenta?: TipoVenta; permisos?: string[] }) {
@@ -100,6 +101,8 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
     venta.setFecha(fechaNueva);
     venta.actualizarCampoNubefact("fecha_de_emision", fechaNueva);
     venta.setMedioPago("EFECTIVO");
+    venta.setCondicionPago("CONTADO");
+    venta.setImportePagoInicial("");
     setPartesCobro([parteCobroVacia()]);
     setErrorCobro("");
     venta.setTipoComprobante("BOLETA");
@@ -125,6 +128,7 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
   function cambiarTipoComprobante(tipo: "BOLETA" | "FACTURA" | "NOTA_VENTA") {
     setIntentoIdentificacionComprobante(false);
     venta.setTipoComprobante(tipo);
+    if (tipo === "NOTA_VENTA") venta.setCondicionPago("CONTADO");
     if (tipo === "FACTURA") {
       formularioCliente.setTipoDocumentoBusqueda("06");
       if (String(venta.camposNubefact.cliente_tipo_de_documento ?? "") !== "6") venta.quitarCliente();
@@ -142,8 +146,23 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
 
   /** El cobro se arma en el formulario salvo cuando viene de una orden de servicio (su saldo lo liquida la API). */
   const cobroEnFormulario = !transferenciaOS && !esNotaVenta;
+  /** Al crédito solo se cobra en el formulario la inicial; las cuotas se registran luego en cobranza. */
+  const esCredito = cobroEnFormulario && venta.condicionPago === "CREDITO";
+  const importeCobroInmediato = esCredito ? Number(venta.importePagoInicial) || 0 : venta.totales.total;
+  const cobroInmediato = cobroEnFormulario && (!esCredito || importeCobroInmediato > 0);
+  function cambiarCondicionPago(condicion: "CONTADO" | "CREDITO") {
+    venta.setCondicionPago(condicion);
+    venta.reiniciarIdempotencia();
+    if (condicion === "CREDITO") { venta.setImportePagoInicial(""); venta.repartirCuotasCredito(1, venta.totales.total); }
+  }
+  // Si cambian los productos o la fecha, el cronograma se vuelve a repartir para que siga cuadrando.
+  useEffect(() => {
+    if (esCredito && !venta.exito) venta.repartirCuotasCredito(venta.cuotasNubefact.length || 1, Math.max(0, venta.totales.total - importeCobroInmediato));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [venta.totales.total, venta.fecha]);
   async function registrarCobro(ingresoId: string, fecha: string) {
-    const importes = importesCobro(partesCobro, venta.totales.total);
+    if (!cobroInmediato) return;
+    const importes = importesCobro(partesCobro, importeCobroInmediato);
     try {
       await servicioIngresos.registrarCobroDividido(ingresoId, { idempotencyKey: crypto.randomUUID(), fechaPago: fecha, partes: partesCobro.map((parte, indice) => ({
         medioPago: parte.medioPago, cuentaFinancieraId: parte.cuentaId, importeAplicado: importes[indice].toFixed(2),
@@ -165,7 +184,8 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
     if (errorMediosPago || mediosPagoDisponibles.length === 0) { venta.setError(errorMediosPago || "No hay cuentas activas en soles. Configura una caja o cuenta en Tesorería para registrar la venta."); return; }
     if (venta.tipoComprobante === "NOTA_VENTA" && !venta.clienteSeleccionado) { venta.setError("Selecciona al cliente que recibe los artículos para registrar la nota de venta."); return; }
     if (identificacionComprobantePendiente) { setIntentoIdentificacionComprobante(true); return; }
-    const problemaCobro = cobroEnFormulario ? validarCobro(partesCobro, venta.totales.total) : "";
+    const problemaCobro = (esCredito ? validarCredito(venta.totales.total, importeCobroInmediato, venta.cuotasNubefact, venta.fecha, Boolean(venta.clienteSeleccionado)) : "")
+      || (cobroInmediato ? validarCobro(partesCobro, importeCobroInmediato) : "");
     if (problemaCobro) { venta.setError(problemaCobro); return; }
     setIntentoIdentificacionComprobante(false);
     venta.setError("");
@@ -239,7 +259,13 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
       resumen={<>
         {transferenciaOS && <div className="venta-saldo-os"><strong>Saldo a pagar {soles(saldoOrdenServicio)}</strong><small>Adelanto: {soles(Number(transferenciaOS.adelanto || 0))} · {Number(transferenciaOS.adelanto || 0) > 0 ? medioAdelantoOrden : "Sin adelanto"}</small></div>}
         {!venta.exito && (transferenciaOS ? <SelectorCuentaFinanciera value={cuentaSaldoOS} medioActual={medioSaldoOS} etiqueta="Cuenta para completar el pago" onChange={(id, medio) => { setCuentaSaldoOS(id); setMedioSaldoOS(medio); venta.setMedioPago(medio); }} required={saldoOrdenServicio > 0} />
-          : cobroEnFormulario ? <CobroVenta partes={partesCobro} total={venta.totales.total} onChange={(partes) => { setPartesCobro(partes); const principal = partes.find((parte) => parte.medioPago); if (principal) venta.setMedioPago(principal.medioPago); }} /> : null)}
+          : cobroEnFormulario ? <>
+            <div className="venta-condicion-pago" role="radiogroup" aria-label="Condición de pago">
+              {(["CONTADO", "CREDITO"] as const).map((condicion) => <button key={condicion} type="button" role="radio" aria-checked={venta.condicionPago === condicion} className={venta.condicionPago === condicion ? "es-activo" : undefined} onClick={() => cambiarCondicionPago(condicion)}>{condicion === "CONTADO" ? "Contado" : "Crédito"}</button>)}
+            </div>
+            {esCredito && <CreditoVenta total={venta.totales.total} fechaEmision={venta.fecha} inicial={venta.importePagoInicial} cuotas={venta.cuotasNubefact} onInicial={venta.setImportePagoInicial} onRepartir={venta.repartirCuotasCredito} onCuota={venta.actualizarCuotaCredito} />}
+            {cobroInmediato && <CobroVenta titulo={esCredito ? "Cobro de la inicial" : "Cobro"} partes={partesCobro} total={importeCobroInmediato} onChange={(partes) => { setPartesCobro(partes); const principal = partes.find((parte) => parte.medioPago); if (principal) venta.setMedioPago(principal.medioPago); }} />}
+          </> : null)}
         {ventaRegistrada}
       </>}
     />

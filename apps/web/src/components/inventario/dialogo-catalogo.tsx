@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Dialogo } from "../ui/dialogo/dialogo";
 
-const formatoSoles = new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", minimumFractionDigits: 2 });
+const formatoSoles = new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const formatoFecha = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" });
 
 export const monedaInventario = (valor: string | number | null | undefined) =>

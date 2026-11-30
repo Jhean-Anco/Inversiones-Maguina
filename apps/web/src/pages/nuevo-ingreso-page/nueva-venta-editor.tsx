@@ -1,3 +1,4 @@
+import { BotonAgregarServicio } from "../../components/servicios/use-selector-servicio";
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "./nueva-venta-editor.css";
 import { useState, type MouseEvent, type ReactNode } from "react";
@@ -95,7 +96,7 @@ export function NuevaVentaEditor({ venta, tipoVenta, etiquetaNumero, numero, fec
                 <h3 id="venta-titulo-detalle">Detalle de la venta</h3>
                 <span className="os-contador">{lineas.length} {lineas.length === 1 ? "línea" : "líneas"}</span>
               </div>
-              {puedeAgregarServicio && <button className="os-boton-servicio" type="button" onClick={venta.agregarServicio}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Agregar servicio</button>}
+              {puedeAgregarServicio && <BotonAgregarServicio className="os-boton-servicio" alAgregar={venta.agregarServicio}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Agregar servicio</BotonAgregarServicio>}
             </div>
 
             {catalogo}
