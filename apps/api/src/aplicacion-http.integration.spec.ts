@@ -277,7 +277,7 @@ describe("rutas protegidas con un usuario administrador", () => {
     assert.equal((await get(`/inventario/productos/precios?marca=${marca.json().id}`)).json().total, 1);
     assert.deepEqual((await get(`/inventario/productos/${id}/costos-compra`)).json(), { ultima: null, promedioPonderado: null });
     assert.deepEqual((await get(`/inventario/productos/${id}/historial`)).json(), { movimientos: [], compra: null, venta: null });
-    assert.equal((await get(`/inventario/productos/${id}`)).json().nombre, "Repuesto HTTP editado");
+    assert.equal((await get(`/inventario/productos/${id}`)).json().nombre, "REPUESTO HTTP EDITADO");
     assert.deepEqual((await enviar("PATCH", `/inventario/productos/${id}/estado`, { activo: false })).json(), { id, activo: false });
     assert.equal((await get(`/inventario/productos/${idAleatorio()}`)).statusCode, 404);
   });
