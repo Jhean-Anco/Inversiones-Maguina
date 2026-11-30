@@ -13,6 +13,8 @@ import { ModuloImpresion } from "./modulos/impresion/impresion.module";
 import { ServiceUnavailableException } from "@nestjs/common";
 import { sql } from "drizzle-orm";
 import { db } from "@magina/database";
+import { APP_INTERCEPTOR } from "@nestjs/core";
+import { InterceptorMayusculas } from "./utilidades/mayusculas";
 
 @Controller("health")
 class ControladorSalud {
@@ -40,5 +42,6 @@ class ControladorSalud {
 @Module({
   imports: [ModuloAutenticacion, ModuloPersonas, ModuloAlmacenamiento, ModuloInventario, ModuloIngresos, ModuloReportes, ModuloEgresos, ModuloMototaxis, ModuloFinanzas, ModuloEmpresa, ModuloImpresion],
   controllers: [ControladorSalud],
+  providers: [{ provide: APP_INTERCEPTOR, useClass: InterceptorMayusculas }],
 })
 export class ModuloAplicacion {}
