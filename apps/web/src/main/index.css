@@ -236,3 +236,19 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+
+/*
+ * Regla de negocio: el texto libre del ERP se ve y se guarda en MAYÚSCULAS (el backend lo convierte al guardar).
+ * Se respetan correos, URLs, contraseñas, códigos y usuarios. Para excluir otro campo, usa la clase `texto-original`.
+ */
+input:is(:not([type]), [type="text"], [type="search"]),
+textarea {
+  text-transform: uppercase;
+}
+
+input:is([id*="correo" i], [name*="correo" i], [id*="codigo" i], [name*="codigo" i], [id*="usuario" i], [name*="usuario" i], [id*="url" i], [name*="url" i], [id*="web" i], [name*="web" i], [aria-label*="código" i], [aria-label*="correo" i]),
+.texto-original,
+input::placeholder,
+textarea::placeholder {
+  text-transform: none;
+}

@@ -252,7 +252,7 @@ describe("rutas protegidas con un usuario administrador", () => {
     const categoria = await enviar("POST", "/inventario/categorias", { nombre: `QA HTTP ${contexto.sufijo}` });
     assert.equal(categoria.statusCode, 201);
     contexto.categorias.push(categoria.json().id);
-    assert.equal((await enviar("PATCH", `/inventario/categorias/${categoria.json().id}`, { descripcion: "Editada" })).json().descripcion, "Editada");
+    assert.equal((await enviar("PATCH", `/inventario/categorias/${categoria.json().id}`, { descripcion: "Editada" })).json().descripcion, "EDITADA");
     assert.ok((await get("/inventario/categorias")).json().some((item: { id: string }) => item.id === categoria.json().id));
 
     const marca = await enviar("POST", "/inventario/marcas", { nombre: `QA HTTP ${contexto.sufijo}` });
@@ -277,7 +277,7 @@ describe("rutas protegidas con un usuario administrador", () => {
     assert.equal((await get(`/inventario/productos/precios?marca=${marca.json().id}`)).json().total, 1);
     assert.deepEqual((await get(`/inventario/productos/${id}/costos-compra`)).json(), { ultima: null, promedioPonderado: null });
     assert.deepEqual((await get(`/inventario/productos/${id}/historial`)).json(), { movimientos: [], compra: null, venta: null });
-    assert.equal((await get(`/inventario/productos/${id}`)).json().nombre, "Repuesto HTTP editado");
+    assert.equal((await get(`/inventario/productos/${id}`)).json().nombre, "REPUESTO HTTP EDITADO");
     assert.deepEqual((await enviar("PATCH", `/inventario/productos/${id}/estado`, { activo: false })).json(), { id, activo: false });
     assert.equal((await get(`/inventario/productos/${idAleatorio()}`)).statusCode, 404);
   });
@@ -305,7 +305,7 @@ describe("rutas protegidas con un usuario administrador", () => {
     const creada = await enviar("POST", "/finanzas/cuentas", { tipo: "EFECTIVO", nombre: `Caja HTTP ${contexto.sufijo}` });
     assert.equal(creada.statusCode, 201);
     const id = creada.json().id;
-    assert.equal((await enviar("PATCH", `/finanzas/cuentas/${id}`, { tipo: "EFECTIVO", nombre: "Caja HTTP editada" })).json().nombre, "Caja HTTP editada");
+    assert.equal((await enviar("PATCH", `/finanzas/cuentas/${id}`, { tipo: "EFECTIVO", nombre: "Caja HTTP editada" })).json().nombre, "CAJA HTTP EDITADA");
     assert.equal((await enviar("PATCH", `/finanzas/cuentas/${id}/estado`, { activa: false })).json().activa, false);
     assert.ok((await get("/finanzas/cuentas")).json().some((cuenta: { id: string }) => cuenta.id === id));
     assert.equal((await get("/finanzas/cuentas/opciones")).json().some((cuenta: { id: string }) => cuenta.id === id), false);
@@ -410,7 +410,7 @@ describe("rutas protegidas con un usuario administrador", () => {
 
     const recuperada = await get("/empresa");
     assert.equal(recuperada.statusCode, 200);
-    assert.equal(recuperada.json().empresa.nombreComercial, "Empresa QA");
+    assert.equal(recuperada.json().empresa.nombreComercial, "EMPRESA QA");
   });
 
   test("archivos registrados se sirven solo con permiso y con cabeceras de descarga segura", async () => {

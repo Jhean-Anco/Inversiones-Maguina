@@ -1436,6 +1436,13 @@
       "when": 1796058484244,
       "tag": "0204_saldo_stock_permite_negativo",
       "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1796071003835,
+      "tag": "0205_datos_maestros_mayusculas",
+      "breakpoints": true
     }
   ]
 }
