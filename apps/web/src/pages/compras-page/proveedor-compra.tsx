@@ -66,7 +66,7 @@ export function ProveedorCompra({ modulo }: { modulo: ReturnType<typeof useEntra
             setDatosProveedorEditables(false);
             if (!extranjero) actualizarTipoPersona(proveedorTipoDocumento, numero);
           }} />
-        <button className="os-boton-oscuro" type="button" disabled={buscandoProveedores} onClick={() => void buscarProveedor()}><Search aria-hidden="true" size={16} strokeWidth={2} />{buscandoProveedores ? "Buscando…" : "Buscar proveedor"}</button>
+        <button className="os-boton-oscuro" type="button" disabled={buscandoProveedores} onClick={() => void buscarProveedor()}><Search aria-hidden="true" size={16} strokeWidth={2} /><span className="os-boton-texto">{buscandoProveedores ? "Buscando…" : "Buscar proveedor"}</span></button>
         <button className="os-boton-icono" type="button" aria-label="Agregar proveedor" title="Agregar proveedor" disabled={buscandoProveedores || proveedoresEncontrados.length > 0} onClick={() => void abrirRegistroProveedor()}><UserPlus aria-hidden="true" size={20} strokeWidth={1.9} /></button>
       </div>
       {proveedoresEncontrados.length > 0 && <ul className="os-cliente-resultados" aria-label="Proveedores encontrados">

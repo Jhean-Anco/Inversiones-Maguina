@@ -35,7 +35,7 @@ describe("ProductoFormulario", () => {
     render(<ProductoFormulario {...p} />);
     fireEvent.change(screen.getByLabelText(/Nombre del repuesto/), { target: { value: "Pastilla de freno" } });
     fireEvent.change(screen.getByLabelText(/Categor/), { target: { value: "cat-1" } });
-    fireEvent.change(screen.getByLabelText("Marca"), { target: { value: "marca-1" } });
+    fireEvent.change(screen.getByLabelText(/^Marca/), { target: { value: "marca-1" } });
     fireEvent.click(screen.getByRole("button", { name: /Agregar c.digo de barras/ }));
     fireEvent.click(screen.getByRole("button", { name: /Generar EAN-13/ }));
     expect((screen.getByLabelText(/C.digo de barras/) as HTMLInputElement).value).toMatch(/^20\d{11}$/);
@@ -57,7 +57,7 @@ describe("ProductoFormulario", () => {
     const p = props();
     render(<ProductoFormulario {...p} />);
     await user.click(screen.getByRole("button", { name: /Agregar marca/ }));
-    await user.type(screen.getByLabelText("Nombre de la marca"), "Bosch");
+    await user.type(screen.getByLabelText(/^Nombre de la marca/), "Bosch");
     await user.click(screen.getByRole("button", { name: "Guardar marca" }));
     expect(p.alCrearMarca).toHaveBeenCalledWith("Bosch");
 
@@ -96,8 +96,8 @@ describe("ProductoFormulario", () => {
     fireEvent.change(screen.getByLabelText(/Descripción para búsqueda/), { target: { value: "  Iridium  " } });
     fireEvent.change(screen.getByLabelText(/Unidad base de inventario/), { target: { value: "BX" } });
     fireEvent.change(screen.getByLabelText(/Afectación del IGV/), { target: { value: "EXONERADO" } });
-    fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "cat-1" } });
-    fireEvent.change(screen.getByLabelText("Marca"), { target: { value: "marca-1" } });
+    fireEvent.change(screen.getByLabelText(/^Categoría/), { target: { value: "cat-1" } });
+    fireEvent.change(screen.getByLabelText(/^Marca/), { target: { value: "marca-1" } });
     await user.click(screen.getByRole("button", { name: /Agregar presentación/ }));
     await user.click(screen.getByRole("button", { name: /Agregar presentación/ }));
     fireEvent.change(screen.getAllByLabelText("Nombre de presentación")[0], { target: { value: "Paquete" } });
@@ -111,7 +111,7 @@ describe("ProductoFormulario", () => {
     const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
     screen.getAllByLabelText("Código de barras, listo para lector")[0].dispatchEvent(enter);
     expect(enter.defaultPrevented).toBe(true);
-    fireEvent.click(screen.getAllByRole("button", { name: "Leer con escáner" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Escanear" })[0]);
     fireEvent.click(screen.getAllByRole("button", { name: "Generar EAN-13" })[1]);
     expect((screen.getAllByLabelText("Código de barras, listo para lector")[1] as HTMLInputElement).value).toMatch(/^20\d{11}$/);
     fireEvent.click(screen.getAllByLabelText("Eliminar código")[1]);
@@ -135,14 +135,14 @@ describe("ProductoFormulario", () => {
     const p = props({ alCrearMarca: vi.fn().mockRejectedValueOnce(new Error("Marca duplicada")), alCrearCategoria: vi.fn().mockRejectedValueOnce("fallo") });
     render(<ProductoFormulario {...p} />);
     fireEvent.change(screen.getByLabelText(/Nombre del repuesto/), { target: { value: "Filtro" } });
-    fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "cat-1" } });
+    fireEvent.change(screen.getByLabelText(/^Categoría/), { target: { value: "cat-1" } });
     fireEvent.submit(document.getElementById("producto-form")!);
     expect(screen.getByRole("status").textContent).toContain("Selecciona o crea la marca");
     expect(p.alGuardar).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: /Agregar marca/ }));
     fireEvent.submit(document.getElementById("marca-rapida-form")!);
     expect(screen.getByRole("status").textContent).toContain("Escribe el nombre de la marca");
-    await user.type(screen.getByLabelText("Nombre de la marca"), "AC");
+    await user.type(screen.getByLabelText(/^Nombre de la marca/), "AC");
     await user.click(screen.getByRole("button", { name: "Guardar marca" }));
     expect((await screen.findByRole("status")).textContent).toContain("Marca duplicada");
     await user.click(screen.getByRole("button", { name: /Agregar categor/ }));
@@ -159,7 +159,7 @@ describe("ProductoFormulario", () => {
     render(<ProductoFormulario {...p} />);
     expect((screen.getByLabelText("Código de barras, listo para lector") as HTMLInputElement).value).toBe("123456");
     await user.click(screen.getByRole("button", { name: /Agregar marca/ }));
-    await user.type(screen.getByLabelText("Nombre de la marca"), "Bosch");
+    await user.type(screen.getByLabelText(/^Nombre de la marca/), "Bosch");
     await user.click(screen.getByRole("button", { name: "Guardar marca" }));
     expect((await screen.findByRole("status")).textContent).toContain("Marca creada con observación");
   });

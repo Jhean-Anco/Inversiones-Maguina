@@ -10,7 +10,7 @@ import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maes
 import { BotonAccion } from "../../components/ui/boton-accion";
 import { AccionesContacto, BuscadorDirectorio, Opcional, precargaBusqueda, SelectDirectorio, VacioDirectorio } from "../../components/ui/directorio/directorio";
 import { Pencil, Save } from "lucide-react";
-import { dialogosModeloClasses as d } from "../inventario-mototaxis-page/dialogos-modelo-classes";
+import { dialogosModeloClasses as d } from "../../components/catalogo/dialogos-catalogo-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
 import { BotonEditarConfirmacion } from "../../components/ui/confirmar-edicion";
 import { DialogoCatalogo } from "../../components/inventario/dialogo-catalogo";

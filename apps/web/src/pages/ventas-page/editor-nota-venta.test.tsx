@@ -26,6 +26,7 @@ const renderEditor = (esMototaxi = false, onCerrar = vi.fn(), onGuardada = vi.fn
 describe("EditorNotaVenta", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    Object.assign(window, { innerWidth: 1366, innerHeight: 768 });
     mocks.obtener.mockResolvedValue(nota);
     mocks.editar.mockResolvedValue({ nota: { codigo: nota.codigo }, sinCambios: false });
     mocks.clientes.mockResolvedValue([]);
@@ -181,5 +182,17 @@ describe("EditorNotaVenta", () => {
     expect((screen.getByLabelText("Cantidad de Filtro") as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Quitar Filtro" })).toBeNull();
     vista.unmount();
+  });
+
+  it("en celular separa datos y resumen y guarda sin imprimir", async () => {
+    Object.assign(window, { innerWidth: 390, innerHeight: 800 });
+    const onGuardada = vi.fn();
+    renderEditor(false, vi.fn(), onGuardada);
+    await screen.findByText("Datos de la nota");
+    expect(screen.queryByRole("complementary", { name: "Resumen de la nota de venta" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Continuar al resumen/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Emitir nota de venta/ }));
+    await waitFor(() => expect(mocks.editar).toHaveBeenCalled());
+    await waitFor(() => expect(onGuardada).toHaveBeenCalledWith(expect.stringContaining("Puedes imprimirla desde el listado.")));
   });
 });

@@ -1,5 +1,6 @@
 import "./orden-servicio-editor.css";
-import { ChevronDown, ClipboardList, Lock, Printer, Search, UserPlus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ClipboardList, Lock, Printer, Search, Send, UserPlus, X } from "lucide-react";
+import { useState, type MouseEvent } from "react";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import type { FormEventHandler, KeyboardEventHandler } from "react";
 import { SelectorCuentaFinanciera } from "../../components/finanzas/selector-cuenta-financiera/selector-cuenta-financiera";
@@ -77,6 +78,8 @@ type OrdenServicioEditorProps = {
     guardando: boolean;
     guardarDeshabilitado: boolean;
     etiquetaGuardar: string;
+    /** Celular y tablet: el formulario va en dos pantallas y la orden solo se emite (se imprime desde el listado). */
+    soloEmitir?: boolean;
     onCancelar: () => void;
   };
   formatearSoles: (monto: number) => string;
@@ -94,6 +97,15 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
   const adelanto = Number(pago.adelanto) || 0;
   const saldo = Math.max(0, Math.round((importes.total - adelanto) * 100) / 100);
   const consultaCliente = cliente.busqueda.trim();
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const enPasos = Boolean(pago.soloEmitir);
+  const verDatos = !enPasos || paso === 1;
+  const verResumen = !enPasos || paso === 2;
+  const cambiarPaso = (evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) => {
+    if (destino === 2 && !evento.currentTarget.form?.reportValidity()) return;
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  };
 
   return <div className="os-editor">
     {alert.message && <NotificacionFlotante mensaje={alert.message} onCerrar={alert.onClose} />}
@@ -106,8 +118,8 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
         <div className="os-numero"><span>N.° DE ORDEN</span><strong>{orden.activa?.codigo ?? orden.codigo}</strong></div>
       </div>
 
-      <div className="os-disposicion">
-        <div className="os-columna">
+      <div className={`os-disposicion${enPasos ? " es-pasos" : ""}`}>
+        {verDatos && <div className="os-columna">
           <section className="os-tarjeta" aria-labelledby="os-titulo-recepcion">
             <div className="os-tarjeta-cabecera">
               <div className="os-titulo"><span className="os-paso" aria-hidden="true">1</span><h3 id="os-titulo-recepcion">Recepción del móvil</h3></div>
@@ -143,14 +155,6 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
               </label>
             </div>
             <div className="os-cliente">
-              <div className="os-campos">
-              <label className="os-campo">Encargado de revisar el móvil
-                  <select value={recepcion.trabajadorId} onChange={(evento) => recepcion.onTrabajador(evento.target.value)} required><option value="">Selecciona personal</option>{recepcion.personal.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
-                </label>
-              </div>
-              <label className="os-campo">Comentario de cómo llega el móvil<textarea value={recepcion.condicion} maxLength={2000} rows={3} required onChange={(evento) => recepcion.onCondicion(evento.target.value)} placeholder="Describe el estado en que se recibe el móvil" /></label>
-            </div>
-            <div className="os-cliente">
               <label className="os-etiqueta" htmlFor="orden-cliente-busqueda">{edicion ? "Cliente" : "Cliente *"}</label>
               {orden.activa ? (
                 <div className="os-cliente-fijo">
@@ -171,9 +175,9 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
               ) : (
                 <div className="os-cliente-buscador">
                   <div className="os-cliente-fila">
-                    <select aria-label="Tipo de documento para buscar" value={cliente.tipoDocumento} onChange={(evento) => cliente.onTipoDocumento(evento.target.value as typeof cliente.tipoDocumento)}><option value="DNI">DNI</option><option value="RUC">RUC</option><option value="NOMBRE">Nombre</option></select>
+                    <select aria-label="Tipo de documento para buscar" value={cliente.tipoDocumento} onChange={(evento) => cliente.onTipoDocumento(evento.target.value as typeof cliente.tipoDocumento)}><option value="DNI">DNI</option><option value="RUC">RUC</option></select>
                     <input id="orden-cliente-busqueda" inputMode={cliente.tipoDocumento === "NOMBRE" ? "text" : "numeric"} maxLength={cliente.tipoDocumento === "DNI" ? 8 : cliente.tipoDocumento === "RUC" ? 11 : 120} value={cliente.busqueda} onChange={(evento) => cliente.onBusqueda(evento.target.value)} onKeyDown={cliente.onEnter} placeholder={cliente.tipoDocumento === "NOMBRE" ? "Buscar por nombre" : `Ingresa ${cliente.tipoDocumento}`} autoComplete="off" aria-label={cliente.tipoDocumento === "NOMBRE" ? "Nombre del cliente" : `Número de ${cliente.tipoDocumento}`} required />
-                    <button className="os-boton-oscuro" type="button" onClick={cliente.onBuscar} disabled={cliente.buscando}><Search aria-hidden="true" size={16} strokeWidth={2} />{cliente.buscando ? "Buscando…" : "Buscar cliente"}</button>
+                    <button className="os-boton-oscuro" type="button" onClick={cliente.onBuscar} disabled={cliente.buscando}><Search aria-hidden="true" size={16} strokeWidth={2} /><span className="os-boton-texto">{cliente.buscando ? "Buscando…" : "Buscar cliente"}</span></button>
                     <button className="os-boton-icono" type="button" aria-label="Agregar cliente" title="Agregar cliente" onClick={cliente.onAgregar}><UserPlus aria-hidden="true" size={20} strokeWidth={1.9} /></button>
                   </div>
                   {cliente.clientes.length > 0 && <ul className="os-cliente-resultados" aria-label="Resultados de clientes">
@@ -209,9 +213,14 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
             <textarea className="os-motivo" aria-label="Motivo de ingreso (opcional)" value={pago.motivo} maxLength={MAX_MOTIVO} rows={3} onChange={(evento) => pago.onMotivo(evento.target.value)} placeholder="Describe por qué ingresa el vehículo al taller" />
             <span className="os-contador-motivo">{pago.motivo.length} / {MAX_MOTIVO}</span>
           </section>
-        </div>
+          {enPasos && <div className="os-acciones os-acciones-paso">
+            <button className="os-guardar" type="button" onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+            <button className="os-cancelar" type="button" disabled={pago.guardando} onClick={pago.onCancelar}>Cancelar</button>
+          </div>}
+        </div>}
 
-        <aside className="os-resumen" aria-label="Resumen de la orden">
+        {verResumen && <aside className="os-resumen" aria-label="Resumen de la orden">
+          {enPasos && <button className="os-volver" type="button" disabled={pago.guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
           <h3>Resumen de la orden</h3>
           <dl className="os-importes" aria-label="Desglose de importes de la orden">
             <div className="es-total"><dt>Total de la orden</dt><dd>{formatearSoles(importes.total)}</dd></div>
@@ -224,10 +233,10 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
             <div className="os-saldo"><span>Saldo por cobrar</span><strong>{formatearSoles(saldo)}</strong></div>
           </div>
           <div className="os-acciones">
-            <button className="os-guardar" type="submit" disabled={pago.guardarDeshabilitado}><Printer aria-hidden="true" size={18} />{pago.etiquetaGuardar}</button>
+            <button className="os-guardar" type="submit" disabled={pago.guardarDeshabilitado}>{pago.soloEmitir ? <Send aria-hidden="true" size={18} /> : <Printer aria-hidden="true" size={18} />}{pago.etiquetaGuardar}</button>
             <button className="os-cancelar" type="button" disabled={pago.guardando} onClick={pago.onCancelar}>Cancelar</button>
           </div>
-        </aside>
+        </aside>}
       </div>
     </form>
   </div>;

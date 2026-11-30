@@ -23,6 +23,7 @@ import { CatalogoVenta } from "./catalogo-venta";
 import { useNuevoIngresoClienteForm } from "./use-nuevo-ingreso-cliente-form";
 import { useNuevoIngresoCatalogo } from "./use-nuevo-ingreso-catalogo";
 import { obtenerVistaNuevoIngreso } from "./obtener-vista-nuevo-ingreso";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { SelectorClienteVenta } from "./selector-cliente-venta";
 import { CobroVenta, importesCobro, parteCobroVacia, validarCobro, type ParteCobro } from "./cobro-venta";
 import { fechaHoyPeru, soles } from "./nuevo-ingreso-formatters";
@@ -39,7 +40,10 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
   const [partesCobro, setPartesCobro] = useState<ParteCobro[]>(() => [parteCobroVacia()]);
   const cuentaPagoId = partesCobro[0]?.cuentaId ?? "";
   const [confirmarDescarteVenta, setConfirmarDescarteVenta] = useState(false);
-  const imprimirAlEmitir = useImprimirAlEmitir(useAlertas());
+  const alertas = useAlertas();
+  const imprimirAlEmitir = useImprimirAlEmitir(alertas);
+  /** En celular y tablet no se imprime: se emite y se imprime luego desde el listado. */
+  const soloEmitir = useViewportProfile() !== "laptop";
   const [intentoIdentificacionComprobante, setIntentoIdentificacionComprobante] = useState(false);
   const [clienteEnDetalle, setClienteEnDetalle] = useState<ClienteRegistrado | null>(null);
   const [numeraciones, setNumeraciones] = useState<Awaited<ReturnType<typeof servicioIngresos.numeraciones>> | null>(null);
@@ -134,7 +138,7 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
   const nombreDocumento = esFactura ? "factura" : esNotaVenta ? "nota de venta" : "boleta";
   const etiquetaGuardar = venta.exito ? (esNotaVenta ? "Nota de venta registrada" : cpeEmitido ? "Comprobante emitido" : "Emisión no confirmada")
     : venta.guardando ? (esFactura ? "Emitiendo factura…" : esNotaVenta ? "Registrando nota de venta…" : "Emitiendo boleta…")
-    : `Imprimir ${nombreDocumento}`;
+    : `${soloEmitir ? "Emitir" : "Imprimir"} ${nombreDocumento}`;
 
   /** El cobro se arma en el formulario salvo cuando viene de una orden de servicio (su saldo lo liquida la API). */
   const cobroEnFormulario = !transferenciaOS && !esNotaVenta;
@@ -166,16 +170,19 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
     setIntentoIdentificacionComprobante(false);
     venta.setError("");
     // El navegador exige el gesto del usuario para pedir la impresora: se prepara antes de cualquier await.
-    const preparacion = imprimirAlEmitir.preparar("TICKET");
+    const preparacion = soloEmitir ? null : imprimirAlEmitir.preparar("TICKET");
     void (async () => {
-      let preparada: ImpresionPreparada;
-      try { preparada = await preparacion; }
-      catch (problema) { venta.setError(mensajeErrorImpresion(problema)); return; }
+      let preparada: ImpresionPreparada | null = null;
+      if (preparacion) {
+        try { preparada = await preparacion; }
+        catch (problema) { venta.setError(mensajeErrorImpresion(problema)); return; }
+      }
       const resultado = await venta.guardar(evento);
       if (!resultado) return;
       const emitido = resultado.tipoComprobante === "NOTA_VENTA" || resultado.nubefact?.estado === "EMITIDO";
+      if (soloEmitir && emitido) alertas.exito(`Venta ${resultado.nubefact?.codigo ?? resultado.codigo} emitida. Puedes imprimirla desde el listado.`);
       await Promise.all([
-        emitido ? imprimirAlEmitir.imprimir(documentoDeIngreso({ ingresoId: resultado.id }), preparada) : Promise.resolve(),
+        emitido && preparada ? imprimirAlEmitir.imprimir(documentoDeIngreso({ ingresoId: resultado.id }), preparada) : Promise.resolve(),
         cobroEnFormulario && resultado.tipoComprobante !== "NOTA_VENTA" && resultado.nubefact?.estado === "EMITIDO" ? registrarCobro(resultado.id, venta.fecha) : Promise.resolve(),
       ]);
     })();
@@ -227,6 +234,7 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
       guardarDeshabilitado={venta.guardando || cargandoOS || vinculandoOS || !venta.lineas.length || Boolean(venta.exito) || saldoOSSinCuenta || facturaSinConfigurar}
       tituloGuardar={facturaSinConfigurar ? "Configura la conexión de NubeFact y la serie de facturas en el servidor." : undefined}
       onSubmit={emitirEImprimir}
+      soloEmitir={soloEmitir}
       onCancelar={venta.exito ? () => navegar(tipoVenta === "MOTOTAXIS" ? "/ingresos/ventas/mototaxis" : "/ingresos/ventas/repuestos") : cancelarVenta}
       resumen={<>
         {transferenciaOS && <div className="venta-saldo-os"><strong>Saldo a pagar {soles(saldoOrdenServicio)}</strong><small>Adelanto: {soles(Number(transferenciaOS.adelanto || 0))} · {Number(transferenciaOS.adelanto || 0) > 0 ? medioAdelantoOrden : "Sin adelanto"}</small></div>}

@@ -905,6 +905,112 @@
     grid-column: 4;
   }
 }
+/* Mobile: tarjetas compactas, controles a todo el ancho y acción principal accesible */
+@media (max-width: 560px) {
+  .os-formulario { gap: 14px; }
+  .os-disposicion,
+  .os-columna { gap: 14px; }
+  .os-tarjeta,
+  .os-resumen {
+    gap: 14px;
+    padding: 14px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgb(15 42 66 / 0.05);
+  }
+  .os-resumen { min-width: 0; }
+  .os-indicadores {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .os-indicadores .os-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .os-numero { flex: none; padding: 6px 12px; align-items: flex-end; }
+  .os-numero strong { font-size: 15px; }
+  .os-titulo { gap: 10px; }
+  .os-titulo h3,
+  .os-resumen h3 { font-size: 16px; }
+  .os-paso { width: 26px; height: 26px; font-size: 12px; }
+  .os-tarjeta-cabecera.is-dividida > button { width: 100%; justify-content: center; }
+  .os-campos { gap: 12px; }
+  .os-campo > input[type="date"] { text-align: left; }
+  .os-aviso { align-items: flex-start; font-size: 12px; }
+  .os-revision { margin-top: 0; padding: 12px; gap: 10px; }
+  .os-revision-titulo { flex-wrap: wrap; font-size: 12px; }
+  .os-revision textarea { min-height: 84px; }
+
+  /* Cliente: tipo + número en una fila; buscar y agregar debajo */
+  /* Tipo · número · buscar · agregar en una sola línea; los botones solo con ícono */
+  .os-cliente-fila {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr) 46px 46px;
+    gap: 6px;
+  }
+  .os-cliente-fila select { width: 100%; padding: 0 8px; }
+  .os-cliente-fila input { width: 100%; padding: 0 10px; }
+  .os-cliente-fila .os-boton-oscuro { width: 46px; justify-content: center; padding: 0; }
+  .os-cliente-fila .os-boton-icono { width: 46px; }
+  .os-cliente-fila .os-boton-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .os-cliente-fijo { align-items: flex-start; flex-wrap: wrap; padding: 12px; }
+  .os-cliente-fijo > strong { min-width: 0; overflow-wrap: anywhere; }
+  .os-cliente-asignado { flex-basis: 100%; padding-left: 50px; }
+  .os-cliente-datos strong,
+  .os-cliente-datos span { overflow-wrap: anywhere; }
+
+  /* Detalle */
+  .os-resultados { max-height: 260px; }
+  .os-resultado { gap: 10px; padding: 10px; }
+  .os-recientes { display: none; }
+  .os-crear-repuesto { width: 100%; justify-content: center; }
+  .os-lineas-grupo { padding: 8px 12px; }
+  .os-linea { padding: 12px; gap: 8px; }
+  .os-linea-total { padding-top: 8px; border-top: 1px dashed #e3e9ef; }
+  .os-linea-total strong { font-size: 15px; }
+  .os-motivo { min-height: 84px; }
+  .os-contador-motivo { margin-top: -6px; font-size: 11px; }
+
+  /* Resumen */
+  .os-importes .es-total dd { font-size: 24px; }
+  .os-adelanto { padding: 12px; gap: 12px; }
+  .os-acciones { padding-top: 12px; border-top: 1px solid var(--os-borde); }
+}
+/* Celular y tablet: datos (1-3) y resumen en pantallas separadas */
+.os-disposicion.es-pasos .os-resumen {
+  position: static;
+  min-width: 0;
+  max-width: none;
+  flex-basis: 100%;
+}
+/* Botón principal y Cancelar en una sola línea (Cancelar a la izquierda) */
+.os-disposicion.es-pasos .os-acciones {
+  flex-direction: row-reverse;
+  align-items: stretch;
+}
+.os-disposicion.es-pasos .os-acciones .os-guardar { flex: 2 1 0; min-width: 0; }
+.os-disposicion.es-pasos .os-acciones .os-cancelar { flex: 1 1 0; min-width: 0; height: 50px; }
+.os-volver {
+  display: inline-flex;
+  width: fit-content;
+  height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--os-borde-fuerte);
+  border-radius: 10px;
+  background: #fff;
+  color: #27445f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.os-volver:hover { background: #f5f9fd; }
 @media (prefers-reduced-motion: reduce) {
   .os-editor * {
     scroll-behavior: auto;
@@ -981,7 +1087,14 @@
 }
 .os-campos:has(.os-select) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .os-campos:has(.os-select) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .os-campos:has(.os-select) { grid-template-columns: minmax(0, 1fr); } }
+/* Mobile/tablet: fechas y placa en una sola línea; el encargado debajo a todo el ancho */
+@media (max-width: 760px) {
+  .os-campos:has(.os-select) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .os-campos:has(.os-select) > .os-campo { justify-content: flex-end; font-size: 11px; line-height: 1.25; }
+  .os-campos:has(.os-select) > .os-campo:has(.os-select) { grid-column: 1 / -1; font-size: 12px; }
+  .os-campos:has(.os-select) > .os-campo > input { padding: 0 8px; font-size: 13px; }
+  .os-campos:has(.os-select) > .os-campo > input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 2px; padding: 0; }
+}
 .os-opcional { margin-left: 4px; padding: 1px 7px; border-radius: 9px; background: #eef2f6; color: #52697d; font-size: 10px; font-style: normal; font-weight: 600; }
 .os-crear-repuesto {
   display: inline-flex;

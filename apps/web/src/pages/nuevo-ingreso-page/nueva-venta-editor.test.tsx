@@ -115,3 +115,15 @@ describe("NuevaVentaEditor", () => {
     expect(screen.getByLabelText("Descripción del servicio")).toBeTruthy();
   });
 });
+
+describe("NuevaVentaEditor en celular y tablet", () => {
+  it("separa datos y resumen en dos pantallas", () => {
+    render(<NuevaVentaEditor {...props({ soloEmitir: true, etiquetaGuardar: "Emitir boleta" })} />);
+    expect(screen.queryByRole("complementary", { name: "Resumen de la venta" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Continuar al resumen/ }));
+    expect(screen.getByRole("button", { name: /Emitir boleta/ })).toBeTruthy();
+    expect(screen.queryByText("Datos de la venta")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Volver a los datos/ }));
+    expect(screen.getByText("Datos de la venta")).toBeTruthy();
+  });
+});

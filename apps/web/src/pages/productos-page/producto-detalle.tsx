@@ -5,7 +5,7 @@ import { BotonEditarConfirmacion } from "../../components/ui/confirmar-edicion";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { DialogoCatalogo, estadoPrecio, fechaInventario, monedaInventario } from "../../components/inventario/dialogo-catalogo";
 import { servicioProductos, type CatalogosProducto, type ConfiguracionPrecio, type HistorialProducto, type PrecioProducto, type Producto } from "../../services/inventario/productos.service";
-import { dialogosModeloClasses as d, tonosPill } from "../inventario-mototaxis-page/dialogos-modelo-classes";
+import { dialogosModeloClasses as d, tonosPill } from "../../components/catalogo/dialogos-catalogo-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
 
 type Identificacion = { producto: Producto; alCerrar: () => void };

@@ -1,7 +1,7 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "./nueva-venta-editor.css";
-import type { ReactNode } from "react";
-import { ChevronDown, MessageSquareText, Plus, Printer } from "lucide-react";
+import { useState, type MouseEvent, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, ChevronDown, MessageSquareText, Plus, Printer, Send } from "lucide-react";
 import { importeLinea, precioRepuestoEnLinea } from "../../domain/ingresos/importes-venta";
 import type { useNuevoIngreso } from "../../hooks/use-nuevo-ingreso";
 import type { LineaCarrito, TipoVenta } from "../../types/nuevo-ingreso";
@@ -34,6 +34,8 @@ type NuevaVentaEditorProps = {
   guardando: boolean;
   onSubmit: (evento: React.FormEvent<HTMLFormElement>) => void;
   onCancelar: () => void;
+  /** Celular y tablet: datos y resumen en dos pantallas; el botón principal solo emite (no imprime). */
+  soloEmitir?: boolean;
 };
 
 const LIMITE_OBSERVACION = 1000;
@@ -41,7 +43,7 @@ const nombresComprobante: Record<TipoComprobante, string> = { BOLETA: "Boleta de
 const gruposVenta = [["PRODUCTO", "REPUESTOS"], ["MOTOTAXI", "MOTOTAXIS"], ["SERVICIO", "SERVICIOS"]] as const;
 
 /** Formulario de nueva venta con la estructura `os-*` de Órdenes de servicio. */
-export function NuevaVentaEditor({ venta, tipoVenta, etiquetaNumero, numero, fechaMaxima, fecha, onTipoComprobanteChange, onFechaChange, selectorCliente, catalogo, puedeAgregarServicio, lineas, resumen, avisos, etiquetaGuardar, guardarDeshabilitado, tituloGuardar, guardando, onSubmit, onCancelar }: NuevaVentaEditorProps) {
+export function NuevaVentaEditor({ venta, tipoVenta, etiquetaNumero, numero, fechaMaxima, fecha, onTipoComprobanteChange, onFechaChange, selectorCliente, catalogo, puedeAgregarServicio, lineas, resumen, avisos, etiquetaGuardar, guardarDeshabilitado, tituloGuardar, guardando, onSubmit, onCancelar, soloEmitir = false }: NuevaVentaEditorProps) {
   const esMototaxis = tipoVenta === "MOTOTAXIS";
   const esFactura = venta.tipoComprobante === "FACTURA";
   const esNotaVenta = venta.tipoComprobante === "NOTA_VENTA";
@@ -49,6 +51,14 @@ export function NuevaVentaEditor({ venta, tipoVenta, etiquetaNumero, numero, fec
     .map(([tipo, titulo]) => ({ tipo, titulo, items: lineas.filter((linea) => linea.tipo === tipo) }))
     .filter((grupo) => grupo.items.length > 0);
   const tonoAbierta = tonosEstadoOrden.ABIERTA;
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const verDatos = !soloEmitir || paso === 1;
+  const verResumen = !soloEmitir || paso === 2;
+  const cambiarPaso = (evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) => {
+    if (destino === 2 && !evento.currentTarget.form?.reportValidity()) return;
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  };
 
   return <div className="os-editor venta-editor">
     {avisos}
@@ -58,8 +68,8 @@ export function NuevaVentaEditor({ venta, tipoVenta, etiquetaNumero, numero, fec
         <div className="os-numero"><span>{etiquetaNumero}</span><strong>{numero}</strong></div>
       </div>
 
-      <div className="os-disposicion">
-        <div className="os-columna">
+      <div className={`os-disposicion${soloEmitir ? " es-pasos" : ""}`}>
+        {verDatos && <div className="os-columna">
           <section className="os-tarjeta" aria-labelledby="venta-titulo-datos">
             <div className="os-tarjeta-cabecera">
               <div className="os-titulo"><span className="os-paso" aria-hidden="true">1</span><h3 id="venta-titulo-datos">Datos de la venta</h3></div>
@@ -125,19 +135,24 @@ export function NuevaVentaEditor({ venta, tipoVenta, etiquetaNumero, numero, fec
               </label>
             </div>
           </section>
-        </div>
+          {soloEmitir && <div className="os-acciones os-acciones-paso">
+            <button className="os-guardar" type="button" onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+            <button className="os-cancelar" type="button" disabled={guardando} onClick={onCancelar}>Cancelar</button>
+          </div>}
+        </div>}
 
-        <aside className="os-resumen" aria-label="Resumen de la venta">
+        {verResumen && <aside className="os-resumen" aria-label="Resumen de la venta">
+          {soloEmitir && !venta.exito && <button className="os-volver" type="button" disabled={guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
           <h3>Resumen de la venta</h3>
           <dl className="os-importes" aria-label="Total de la venta">
             <div className="es-total"><dt>Total de la venta</dt><dd>{soles(venta.exito ? Number(venta.exito.total) : venta.totales.total)}</dd></div>
           </dl>
           {resumen}
           <div className="os-acciones">
-            <button className="os-guardar" type="submit" disabled={guardarDeshabilitado} title={tituloGuardar}><Printer aria-hidden="true" size={18} />{etiquetaGuardar}</button>
+            <button className="os-guardar" type="submit" disabled={guardarDeshabilitado} title={tituloGuardar}>{soloEmitir ? <Send aria-hidden="true" size={18} /> : <Printer aria-hidden="true" size={18} />}{etiquetaGuardar}</button>
             <button className="os-cancelar" type="button" disabled={guardando} onClick={onCancelar}>{venta.exito ? "Volver al listado" : "Cancelar"}</button>
           </div>
-        </aside>
+        </aside>}
       </div>
     </form>
   </div>;

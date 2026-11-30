@@ -33,10 +33,33 @@ const renderFormulario = (alCerrar = vi.fn(), alCambiarCatalogo = vi.fn(), alAgr
 describe("FormularioCompraMototaxis", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1366 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
     vi.stubGlobal("crypto", { randomUUID: vi.fn(() => "uuid-test") });
     mocks.preparar.mockResolvedValue({ ticket: true });
     mocks.imprimir.mockResolvedValue(undefined);
     mocks.comprar.mockResolvedValue({ id: "compra-1", codigo: "CM-0001", fecha: "2026-11-27", total: "200.00", unidades: 2, importePagado: "200.00", saldoPendiente: "0.00" });
+  });
+
+  it("en celular separa datos y resumen y registra sin imprimir", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    const user = userEvent.setup();
+    renderFormulario();
+    await user.click(screen.getByRole("button", { name: "Agregar modelo" }));
+    await user.type(screen.getByPlaceholderText("Ej. F001-00001234"), "F001-77");
+    await user.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Busca y selecciona un proveedor");
+    await user.click(screen.getByRole("button", { name: "Elegir proveedor" }));
+    await user.click(screen.getByRole("button", { name: "Completar costo" }));
+    await user.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    expect(screen.queryByText("Datos de la compra")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Elegir caja" }));
+    await user.click(screen.getByRole("button", { name: "Registrar compra" }));
+    expect(await screen.findByText(/Puedes imprimirla desde el listado/)).toBeTruthy();
+    expect(mocks.comprar).toHaveBeenCalled();
+    expect(mocks.preparar).not.toHaveBeenCalled();
+    expect(mocks.imprimir).not.toHaveBeenCalled();
   });
 
   it("valida proveedor, número de documento, línea, cuenta y guarda el pedido completo", async () => {

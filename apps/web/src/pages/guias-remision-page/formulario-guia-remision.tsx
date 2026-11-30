@@ -1,12 +1,13 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "./formulario-guia-remision.css";
-import { CheckCircle2, MessageSquareText, Printer, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, MessageSquareText, Printer, Send, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { NotificacionFlotante, useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { useConfirmarCancelacionFormulario } from "../../hooks/use-confirmar-cancelacion-formulario";
 import type { ImpresionPreparada } from "../../impresion/servicio-impresion";
 import { mensajeErrorImpresion } from "../../impresion/use-impresion";
 import { useImprimirAlEmitir } from "../../impresion/use-imprimir-al-emitir";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { servicioIngresos, type DocumentoGuia, type GuiaRemision } from "../../services/ingresos.service";
 import { BienesGuia } from "./bienes-guia";
 import { SeccionGuia } from "./campos-guia";
@@ -40,6 +41,10 @@ export function FormularioGuiaRemision({ alCancelar, alEmitir }: Props) {
   const [guardando, setGuardando] = useState(false);
   const [emitida, setEmitida] = useState<GuiaRemision | null>(null);
   const [datosResumen, setDatosResumen] = useState<DatosResumenGuia>(resumenInicial);
+  // Celular y tablet: datos y resumen en dos pantallas; la guía solo se emite (se imprime desde el listado).
+  const enPasos = useViewportProfile() !== "laptop";
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const verResumen = !enPasos || paso === 2;
   const cancelar = useConfirmarCancelacionFormulario(formulario, alCancelar, "la guía de remisión");
   const cantidadBienes = Object.keys(cantidades).length;
   const puedeEmitir = Boolean(serie?.codigo && documento && cantidadBienes && !guardando && !cargandoDocumento && !cambiandoDocumento && !emitida);
@@ -73,6 +78,12 @@ export function FormularioGuiaRemision({ alCancelar, alEmitir }: Props) {
     return () => { vigente = false; };
   }, []);
 
+  function cambiarPaso(evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) {
+    if (destino === 2 && !evento.currentTarget.form?.reportValidity()) return;
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  }
+
   function cambiarCantidad(id: string, cantidad: string | null) {
     setCantidades((actuales) => {
       const siguiente = { ...actuales };
@@ -95,11 +106,12 @@ export function FormularioGuiaRemision({ alCancelar, alEmitir }: Props) {
     if (valores.tipoTransporte === "01" && !valores.transportistaId) { alertas.error("Selecciona un transportista para el traslado público."); return; }
     if (valores.tipoTransporte === "02" && !valores.conductorId) { alertas.error("Selecciona un conductor para el traslado privado."); return; }
     // El navegador exige el gesto del usuario para pedir la impresora: se prepara antes de cualquier await.
-    const preparacion = imprimirAlEmitir.preparar("TICKET");
+    // En celular y tablet no se imprime: la guía se imprime luego desde el listado.
+    const preparacion = enPasos ? Promise.resolve(null) : imprimirAlEmitir.preparar("TICKET");
     const origen = documento;
     setGuardando(true);
     void (async () => {
-      let preparada: ImpresionPreparada;
+      let preparada: ImpresionPreparada | null;
       try { preparada = await preparacion; }
       catch (problema) { alertas.error(mensajeErrorImpresion(problema)); setGuardando(false); return; }
       try {
@@ -116,7 +128,10 @@ export function FormularioGuiaRemision({ alCancelar, alEmitir }: Props) {
         };
         setEmitida(guia);
         // Es un documento electrónico: solo se imprime cuando SUNAT lo acepta.
-        if (respuesta.estado === "EMITIDO") void imprimirAlEmitir.imprimir(() => documentoDeGuia(guia), preparada);
+        if (respuesta.estado === "EMITIDO") {
+          if (preparada) void imprimirAlEmitir.imprimir(() => documentoDeGuia(guia), preparada);
+          else alertas.exito(`Guía ${respuesta.codigo} emitida. Puedes imprimirla desde el listado.`);
+        }
         alEmitir(respuesta);
       } catch (problema) {
         alertas.error(problema instanceof Error ? problema.message : "No se pudo enviar la guía a NubeFact.");
@@ -137,8 +152,8 @@ export function FormularioGuiaRemision({ alCancelar, alEmitir }: Props) {
         <div className="os-numero" aria-live="polite"><span>N.° DE GUÍA</span><strong>{numero}</strong></div>
       </div>
 
-      <div className="os-disposicion">
-          <fieldset className="os-columna guia-campos-formulario" disabled={guardando || Boolean(emitida)}>
+      <div className={`os-disposicion${enPasos ? " es-pasos" : ""}`}>
+          <fieldset className={`os-columna guia-campos-formulario${verResumen && enPasos ? " guia-oculto" : ""}`} disabled={guardando || Boolean(emitida)}>
             <ComprobanteGuia
               documento={documento}
               cambiando={cambiandoDocumento}
@@ -162,9 +177,14 @@ export function FormularioGuiaRemision({ alCancelar, alEmitir }: Props) {
                 </div>
               </SeccionGuia>
             </div> : <div className="os-vacio"><strong>Selecciona un documento de origen</strong><span>Al elegir la boleta, factura o nota de venta se cargarán el destinatario y los bienes que puedes trasladar.</span></div>}
+            {enPasos && <div className="os-acciones os-acciones-paso">
+              <button className="os-guardar" type="button" disabled={!documento || !cantidadBienes || cargandoDocumento || cambiandoDocumento} onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+              <button className="os-cancelar" type="button" onClick={cancelar.solicitarCancelacion}>Cancelar</button>
+            </div>}
           </fieldset>
 
-          <aside className="os-resumen" aria-label="Resumen de la guía">
+          {verResumen && <aside className="os-resumen" aria-label="Resumen de la guía">
+            {enPasos && !emitida && <button className="os-volver" type="button" disabled={guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
             <h3>Resumen de la guía</h3>
             <dl className="os-importes">
               <div><dt>Documento</dt><dd>{documento?.codigo ?? "Sin seleccionar"}</dd></div>
@@ -178,14 +198,14 @@ export function FormularioGuiaRemision({ alCancelar, alEmitir }: Props) {
             </dl>
             {emitida && <div className={`guia-confirmacion${aceptada ? "" : " es-pendiente"}`} role="status">
               <strong>{aceptada ? <CheckCircle2 aria-hidden="true" size={18} /> : <TriangleAlert aria-hidden="true" size={18} />}{aceptada ? `Guía ${emitida.codigo} aceptada por SUNAT` : `Guía ${emitida.codigo} enviada`}</strong>
-              <span>{aceptada ? "Se envió a la impresora." : emitida.detalle || "Falta la confirmación de SUNAT. Consúltala desde el listado para imprimirla."}</span>
-              {aceptada && <button type="button" className="os-cancelar" onClick={() => imprimir(emitida)}><Printer aria-hidden="true" size={16} />Reimprimir</button>}
+              <span>{aceptada ? (enPasos ? "Puedes imprimirla desde el listado." : "Se envió a la impresora.") : emitida.detalle || "Falta la confirmación de SUNAT. Consúltala desde el listado para imprimirla."}</span>
+              {aceptada && !enPasos && <button type="button" className="os-cancelar" onClick={() => imprimir(emitida)}><Printer aria-hidden="true" size={16} />Reimprimir</button>}
             </div>}
             <div className="os-acciones">
-              {!emitida && <button className="os-guardar" type="submit" disabled={!puedeEmitir}><Printer aria-hidden="true" size={18} />{guardando ? "Emitiendo guía…" : "Imprimir guía"}</button>}
+              {!emitida && <button className="os-guardar" type="submit" disabled={!puedeEmitir}>{enPasos ? <Send aria-hidden="true" size={18} /> : <Printer aria-hidden="true" size={18} />}{guardando ? "Emitiendo guía…" : enPasos ? "Emitir guía" : "Imprimir guía"}</button>}
               <button className="os-cancelar" type="button" disabled={guardando} onClick={emitida ? alCancelar : cancelar.solicitarCancelacion}>{emitida ? "Volver al listado" : "Cancelar"}</button>
             </div>
-          </aside>
+          </aside>}
       </div>
     </form>
     {cancelar.dialogo}

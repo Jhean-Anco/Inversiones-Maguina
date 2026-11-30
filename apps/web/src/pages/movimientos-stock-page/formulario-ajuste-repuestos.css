@@ -33,8 +33,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Celular: tipo y cantidad en una línea; el motivo debajo a todo el ancho */
 @media (max-width: 760px) {
   .ajuste-repuestos-editor .os-campos.ajuste-rep-datos {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ajuste-repuestos-editor .os-campos.ajuste-rep-datos > .os-campo:last-child {
+    grid-column: 1 / -1;
   }
 }

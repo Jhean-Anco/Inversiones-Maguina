@@ -5,7 +5,7 @@ import { BotonAccion } from "../../components/ui/boton-accion";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { BotonEditarConfirmacion } from "../../components/ui/confirmar-edicion";
 import { servicioMototaxis, type AnalisisModeloMototaxi, type ModeloMototaxi, type PrecioModeloMototaxi } from "../../services/mototaxis.service";
-import { dialogosModeloClasses as d, tonosPill } from "./dialogos-modelo-classes";
+import { dialogosModeloClasses as d, tonosPill } from "../../components/catalogo/dialogos-catalogo-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
 
 export function PreciosModelo({ modelo, historial, compras, puedeEditar, alCerrar, alGuardar }: {

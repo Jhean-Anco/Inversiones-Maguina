@@ -1,14 +1,15 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "../nuevo-ingreso-page/nueva-venta-editor.css";
 import "./formulario-compra-mototaxis.css";
-import { CheckCircle2, ChevronDown, MessageSquareText, Printer } from "lucide-react";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, MessageSquareText, Printer, Send } from "lucide-react";
+import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { useCatalogoRecientes, type CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
 import { NotificacionFlotante, useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { useConfirmarCancelacionFormulario } from "../../hooks/use-confirmar-cancelacion-formulario";
 import type { ImpresionPreparada } from "../../impresion/servicio-impresion";
 import { mensajeErrorImpresion } from "../../impresion/use-impresion";
 import { useImprimirAlEmitir } from "../../impresion/use-imprimir-al-emitir";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { servicioMototaxis, type CompraMototaxi, type MarcaMototaxi, type ModeloMototaxi, type ProveedorMototaxi } from "../../services/mototaxis.service";
 import { FormularioModeloMototaxi } from "../inventario-mototaxis-page/formulario-modelo-mototaxi";
 import { CobroVenta, importesCobro, parteCobroVacia, validarCobro, type ParteCobro } from "../nuevo-ingreso-page/cobro-venta";
@@ -65,6 +66,19 @@ export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgre
   const firma = JSON.stringify({ fecha, documentoTipo, documentoNumero, proveedorId, observacion, lineas, partes });
   const cancelar = useConfirmarCancelacionFormulario(formulario, alCerrar, "la compra de mototaxis", firma);
   const sinDocumento = documentoTipo === "SIN_DOCUMENTO";
+  // Celular y tablet: datos y resumen en dos pantallas, y la compra solo se registra (se imprime desde el listado).
+  const enPasos = useViewportProfile() !== "laptop";
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const verDatos = !enPasos || paso === 1;
+  const verResumen = !enPasos || paso === 2;
+  const cambiarPaso = (evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) => {
+    if (destino === 2) {
+      if (!evento.currentTarget.form?.reportValidity()) return;
+      if (!sinDocumento && !proveedorId) { setError("Busca y selecciona un proveedor para continuar."); return; }
+    }
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  };
   const proveedor = proveedores.find((item) => item.id === proveedorId);
   const total = lineas.reduce((suma, linea) => suma + (Number(linea.cantidad) || 0) * (Number(linea.costoUnitario) || 0), 0);
   const unidades = lineas.reduce((suma, linea) => suma + (Number(linea.cantidad) || 0), 0);
@@ -107,9 +121,10 @@ export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgre
     const importes = importesCobro(partes, total);
     const pagos = partes.map((parte, indice) => ({ cuentaFinancieraId: parte.cuentaId, medioPago: parte.medioPago, importePagado: importes[indice].toFixed(2) }));
     // El navegador exige el gesto del usuario para pedir la impresora: se prepara antes de cualquier await.
-    const preparacion = imprimirAlEmitir.preparar("TICKET");
+    // En celular y tablet no se imprime: la compra se imprime luego desde el listado.
+    const preparacion = enPasos ? null : imprimirAlEmitir.preparar("TICKET");
     void (async () => {
-      let preparada: ImpresionPreparada;
+      let preparada: ImpresionPreparada | null = null;
       try { preparada = await preparacion; }
       catch (problema) { alertas.error(mensajeErrorImpresion(problema)); return; }
       setGuardando(true);
@@ -129,7 +144,7 @@ export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgre
         };
         setRegistrada(datos);
         alCambiarCatalogo();
-        void imprimirAlEmitir.imprimir(() => documentoDeCompraMototaxi(datos.compra, datos.lineas), preparada);
+        if (preparada) void imprimirAlEmitir.imprimir(() => documentoDeCompraMototaxi(datos.compra, datos.lineas), preparada);
       } catch (problema) {
         setError(problema instanceof Error ? problema.message : "No se pudo registrar la compra.");
       } finally { setGuardando(false); }
@@ -144,8 +159,8 @@ export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgre
         <div className="os-numero" aria-live="polite"><span>N.° DE COMPRA</span><strong>{registrada?.compra.codigo ?? "Se asigna al guardar"}</strong></div>
       </div>
 
-      <div className="os-disposicion">
-        <fieldset className="os-columna compra-moto-columna" disabled={guardando || Boolean(registrada)}>
+      <div className={`os-disposicion${enPasos ? " es-pasos" : ""}`}>
+        {verDatos && <fieldset className="os-columna compra-moto-columna" disabled={guardando || Boolean(registrada)}>
           <Tarjeta paso={1} id="compra-moto-titulo-datos" titulo="Datos de la compra">
             <div className="os-campos compra-moto-datos">
               <label className="os-campo">Tipo de documento *
@@ -186,9 +201,14 @@ export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgre
               </label>
             </div>
           </Tarjeta>
-        </fieldset>
+          {enPasos && <div className="os-acciones os-acciones-paso">
+            <button className="os-guardar" type="button" disabled={!lineas.length} onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+            <button className="os-cancelar" type="button" onClick={cancelar.solicitarCancelacion}>Cancelar</button>
+          </div>}
+        </fieldset>}
 
-        <aside className="os-resumen" aria-label="Resumen de la compra">
+        {verResumen && <aside className="os-resumen" aria-label="Resumen de la compra">
+          {enPasos && !registrada && <button className="os-volver" type="button" disabled={guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
           <h3>Resumen de la compra</h3>
           <dl className="os-importes">
             <div><dt>Documento</dt><dd>{documentos[documentoTipo as keyof typeof documentos]}{documentoNumero && !sinDocumento ? ` ${documentoNumero}` : ""}</dd></div>
@@ -199,14 +219,14 @@ export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgre
           {!registrada && total > 0 && <CobroVenta titulo="Pago" partes={partes} total={total} onChange={setPartes} />}
           {registrada && <div className="compra-moto-confirmacion" role="status">
             <strong><CheckCircle2 aria-hidden="true" size={18} />Compra {registrada.compra.codigo} registrada</strong>
-            <span>Se agregaron {registrada.compra.unidades} {registrada.compra.unidades === 1 ? "unidad" : "unidades"} al inventario y se envió a la impresora.</span>
-            <button type="button" className="os-cancelar" onClick={() => imprimir(registrada)}><Printer aria-hidden="true" size={16} />Reimprimir</button>
+            <span>Se agregaron {registrada.compra.unidades} {registrada.compra.unidades === 1 ? "unidad" : "unidades"} al inventario{enPasos ? ". Puedes imprimirla desde el listado." : " y se envió a la impresora."}</span>
+            {!enPasos && <button type="button" className="os-cancelar" onClick={() => imprimir(registrada)}><Printer aria-hidden="true" size={16} />Reimprimir</button>}
           </div>}
           <div className="os-acciones">
-            {!registrada && <button className="os-guardar" type="submit" disabled={guardando || !lineas.length}><Printer aria-hidden="true" size={18} />{guardando ? "Registrando compra…" : "Imprimir compra"}</button>}
+            {!registrada && <button className="os-guardar" type="submit" disabled={guardando || !lineas.length}>{enPasos ? <Send aria-hidden="true" size={18} /> : <Printer aria-hidden="true" size={18} />}{guardando ? "Registrando compra…" : enPasos ? "Registrar compra" : "Imprimir compra"}</button>}
             <button className="os-cancelar" type="button" disabled={guardando} onClick={registrada ? alCerrar : cancelar.solicitarCancelacion}>{registrada ? "Volver al listado" : "Cancelar"}</button>
           </div>
-        </aside>
+        </aside>}
       </div>
     </form>
     {cancelar.dialogo}

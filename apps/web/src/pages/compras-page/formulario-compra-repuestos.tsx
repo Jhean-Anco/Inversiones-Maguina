@@ -1,8 +1,8 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "../nuevo-ingreso-page/nueva-venta-editor.css";
 import "./formulario-compra-repuestos.css";
-import { CheckCircle2, ChevronDown, MessageSquareText, Printer } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, MessageSquareText, Printer, Send } from "lucide-react";
+import { useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { documentoDeCompra } from "../../components/inventario/entrada-stock-detalle/documento-compra";
 import { useAltaRapidaRepuesto } from "../../components/productos/use-alta-rapida-repuesto";
 import { NotificacionFlotante, useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
@@ -11,6 +11,7 @@ import type { useEntradasStock } from "../../hooks/use-entradas-stock";
 import type { ImpresionPreparada } from "../../impresion/servicio-impresion";
 import { mensajeErrorImpresion } from "../../impresion/use-impresion";
 import { useImprimirAlEmitir } from "../../impresion/use-imprimir-al-emitir";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { servicioEntradasStock, type EntradaStock } from "../../services/inventario/entradas-stock.service";
 import { CobroVenta, importesCobro, parteCobroVacia, validarCobro, type ParteCobro } from "../nuevo-ingreso-page/cobro-venta";
 import { ProveedorCompra } from "./proveedor-compra";
@@ -62,6 +63,16 @@ export function FormularioCompraRepuestos({ modulo, alCerrar, compraEditada }: P
     alError: alertas.error,
   });
   const sinDocumento = tipoDocumento === "SIN_DOCUMENTO";
+  // Celular y tablet: datos y resumen en dos pantallas, y la compra solo se registra (se imprime desde el listado).
+  const enPasos = useViewportProfile() !== "laptop";
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const verDatos = !enPasos || paso === 1;
+  const verResumen = !enPasos || paso === 2;
+  const cambiarPaso = (evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) => {
+    if (destino === 2 && !evento.currentTarget.form?.reportValidity()) return;
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  };
   const lineasConImporte = detalles.filter((fila) => Number(fila.importeTotal) > 0).length;
 
   function imprimir(entrada: EntradaStock) {
@@ -76,6 +87,10 @@ export function FormularioCompraRepuestos({ modulo, alCerrar, compraEditada }: P
     if (errorPago) { setError(errorPago.replaceAll("cobro", "pago").replaceAll("cobrar", "pagar")); return; }
     const importes = importesCobro(partes, totalBorrador);
     const pagos = partes.map((parte, indice) => ({ cuentaFinancieraId: parte.cuentaId, medioPago: parte.medioPago, importePagado: importes[indice].toFixed(2) }));
+    if (enPasos) {
+      void guardar(evento, pagos).then((creada) => { if (creada) setRegistrada(creada); });
+      return;
+    }
     // El navegador exige el gesto del usuario para pedir la impresora: se prepara antes de cualquier await.
     const preparacion = imprimirAlEmitir.preparar("TICKET");
     void (async () => {
@@ -97,8 +112,8 @@ export function FormularioCompraRepuestos({ modulo, alCerrar, compraEditada }: P
         <div className="os-numero" aria-live="polite"><span>N.° DE COMPRA</span><strong>{registrada?.codigo ?? compraEditada?.codigo ?? "Se asigna al guardar"}</strong></div>
       </div>
 
-      <div className="os-disposicion">
-        <fieldset className="os-columna compra-rep-columna" disabled={guardando || Boolean(registrada)}>
+      <div className={`os-disposicion${enPasos ? " es-pasos" : ""}`}>
+        {verDatos && <fieldset className="os-columna compra-rep-columna" disabled={guardando || Boolean(registrada)}>
           <Tarjeta paso={1} id="compra-titulo-datos" titulo="Datos de la compra">
             <div className="os-campos compra-rep-datos">
               <label className="os-campo">Tipo de documento *
@@ -138,9 +153,14 @@ export function FormularioCompraRepuestos({ modulo, alCerrar, compraEditada }: P
               </label>
             </div>
           </Tarjeta>
-        </fieldset>
+          {enPasos && <div className="os-acciones os-acciones-paso">
+            <button className="os-guardar" type="button" disabled={!detalles.length} onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+            <button className="os-cancelar" type="button" onClick={cancelar.solicitarCancelacion}>Cancelar</button>
+          </div>}
+        </fieldset>}
 
-        <aside className="os-resumen" aria-label="Resumen de la compra">
+        {verResumen && <aside className="os-resumen" aria-label="Resumen de la compra">
+          {enPasos && !registrada && <button className="os-volver" type="button" disabled={guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
           <h3>Resumen de la compra</h3>
           <dl className="os-importes">
             <div><dt>Documento</dt><dd>{documentos[tipoDocumento as keyof typeof documentos] ?? tipoDocumento}{numeroDocumento && !sinDocumento ? ` ${numeroDocumento}` : ""}</dd></div>
@@ -151,14 +171,14 @@ export function FormularioCompraRepuestos({ modulo, alCerrar, compraEditada }: P
           {!registrada && totalBorrador > 0 && <CobroVenta titulo="Pago" partes={partes} total={totalBorrador} onChange={setPartes} />}
           {registrada && <div className="compra-confirmacion" role="status">
             <strong><CheckCircle2 aria-hidden="true" size={18} />Compra {registrada.codigo} {editando ? "actualizada" : "registrada"}</strong>
-            <span>{editando ? "El stock y los pagos se ajustaron" : "El stock se actualizó"} y se envió a la impresora.</span>
-            <button type="button" className="os-cancelar" onClick={() => imprimir(registrada)}><Printer aria-hidden="true" size={16} />Reimprimir</button>
+            <span>{editando ? "El stock y los pagos se ajustaron" : "El stock se actualizó"}{enPasos ? ". Puedes imprimirla desde el listado." : " y se envió a la impresora."}</span>
+            {!enPasos && <button type="button" className="os-cancelar" onClick={() => imprimir(registrada)}><Printer aria-hidden="true" size={16} />Reimprimir</button>}
           </div>}
           <div className="os-acciones">
-            {!registrada && <button className="os-guardar" type="submit" disabled={guardando || !detalles.length}><Printer aria-hidden="true" size={18} />{guardando ? editando ? "Guardando cambios…" : "Registrando compra…" : "Imprimir compra"}</button>}
+            {!registrada && <button className="os-guardar" type="submit" disabled={guardando || !detalles.length}>{enPasos ? <Send aria-hidden="true" size={18} /> : <Printer aria-hidden="true" size={18} />}{guardando ? editando ? "Guardando cambios…" : "Registrando compra…" : enPasos ? editando ? "Guardar compra" : "Registrar compra" : "Imprimir compra"}</button>}
             <button className="os-cancelar" type="button" disabled={guardando} onClick={registrada ? alCerrar : cancelar.solicitarCancelacion}>{registrada ? "Volver al listado" : "Cancelar"}</button>
           </div>
-        </aside>
+        </aside>}
       </div>
     </form>
     {cancelar.dialogo}

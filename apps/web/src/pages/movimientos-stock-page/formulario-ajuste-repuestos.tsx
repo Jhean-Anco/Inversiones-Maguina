@@ -1,11 +1,12 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "./formulario-ajuste-repuestos.css";
-import { ChevronDown, MessageSquareText, Plus, Save, Search } from "lucide-react";
-import { useRef, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, ChevronDown, MessageSquareText, Plus, Save, Search } from "lucide-react";
+import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../../components/catalogo/use-catalogo-recientes";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { useConfirmarCancelacionFormulario } from "../../hooks/use-confirmar-cancelacion-formulario";
 import { MOTIVOS_AJUSTE, type ModuloMovimientosStock } from "../../hooks/use-movimientos-stock";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 
 const LIMITE_OBSERVACION = 1000;
 const numero = (valor: number) => valor.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
@@ -31,6 +32,19 @@ export function FormularioAjusteRepuestos({ modulo }: { modulo: ModuloMovimiento
   const actual = Number(productoElegido?.cantidadActual ?? 0);
   const variacion = cantidadProyectada - actual;
   const porConteo = sentido === "CONTEO";
+  // Celular y tablet: datos y resumen en dos pantallas.
+  const enPasos = useViewportProfile() !== "laptop";
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const verDatos = !enPasos || paso === 1;
+  const verResumen = !enPasos || paso === 2;
+  const cambiarPaso = (evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) => {
+    if (destino === 2) {
+      if (!productoElegido) { setError("Elige el repuesto que vas a ajustar."); return; }
+      if (!evento.currentTarget.form?.reportValidity()) return;
+    }
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  };
 
   function enviar(evento: FormEvent<HTMLFormElement>) { void guardar(evento); }
 
@@ -42,8 +56,8 @@ export function FormularioAjusteRepuestos({ modulo }: { modulo: ModuloMovimiento
         <div className="os-numero"><span>TIPO DE AJUSTE</span><strong>{tipos[sentido]}</strong></div>
       </div>
 
-      <div className="os-disposicion">
-        <fieldset className="os-columna ajuste-rep-columna" disabled={guardando}>
+      <div className={`os-disposicion${enPasos ? " es-pasos" : ""}`}>
+        {verDatos && <fieldset className="os-columna ajuste-rep-columna" disabled={guardando}>
           <Tarjeta paso={1} id="ajuste-titulo-repuesto" titulo="Repuesto *">
             {productoElegido ? <div className="os-cliente-fijo es-editable">
               <span className="os-avatar" aria-hidden="true">{iniciales(productoElegido.nombre)}</span>
@@ -110,9 +124,14 @@ export function FormularioAjusteRepuestos({ modulo }: { modulo: ModuloMovimiento
               </label>
             </div>
           </Tarjeta>
-        </fieldset>
+          {enPasos && <div className="os-acciones os-acciones-paso">
+            <button className="os-guardar" type="button" disabled={!productoElegido} onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+            <button className="os-cancelar" type="button" onClick={cancelar.solicitarCancelacion}>Cancelar</button>
+          </div>}
+        </fieldset>}
 
-        <aside className="os-resumen" aria-label="Resumen del ajuste">
+        {verResumen && <aside className="os-resumen" aria-label="Resumen del ajuste">
+          {enPasos && <button className="os-volver" type="button" disabled={guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
           <h3>Resumen del ajuste</h3>
           <dl className="os-importes">
             <div><dt>Repuesto</dt><dd className="ajuste-resumen-texto">{productoElegido?.nombre ?? "Pendiente"}</dd></div>
@@ -125,7 +144,7 @@ export function FormularioAjusteRepuestos({ modulo }: { modulo: ModuloMovimiento
             <button className="os-guardar" type="submit" disabled={guardando || !productoElegido}><Save aria-hidden="true" size={18} />{guardando ? "Registrando ajuste…" : "Registrar ajuste"}</button>
             <button className="os-cancelar" type="button" disabled={guardando} onClick={cancelar.solicitarCancelacion}>Cancelar</button>
           </div>
-        </aside>
+        </aside>}
       </div>
     </form>
     {cancelar.dialogo}

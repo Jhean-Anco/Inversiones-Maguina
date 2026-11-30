@@ -20,6 +20,8 @@ const ajuste = { id: "a1", codigo: "AJ-1", marca: "Bajaj", modelo: "RE", version
 describe("ajuste de inventario de mototaxis", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1366 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
     mocks.recientes = [];
     mocks.modelos.mockResolvedValue([modelo]); mocks.ajustes.mockResolvedValue([ajuste]);
     mocks.reconteo.mockResolvedValue({ modelo, cantidadSistema: 4 });
@@ -42,6 +44,26 @@ describe("ajuste de inventario de mototaxis", () => {
     await waitFor(() => expect(mocks.crear).toHaveBeenCalledWith({ modeloId: "m1", cantidadSistema: 4, cantidadContada: 6, motivo: "Conteo de inventario", observacion: "RecepciÃ³n encontrada" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Ajuste AJ-2 aplicado");
     expect(mocks.ajustes).toHaveBeenCalledTimes(2);
+  });
+
+  it("en celular separa datos y resumen antes de registrar", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    const user = userEvent.setup();
+    render(<AjusteInventarioMototaxis puedeAjustar />);
+    await screen.findByText("AJ-1");
+    await user.click(screen.getByRole("button", { name: "Nuevo ajuste de mototaxis" }));
+    expect(screen.queryByRole("button", { name: "Registrar ajuste" })).toBeNull();
+    await user.type(screen.getByRole("searchbox", { name: "Buscar modelo para ajustar" }), "bajaj");
+    await user.click(screen.getByRole("button", { name: /Bajaj RE 2026/ }));
+    await screen.findByText("Stock actual: 4 und.");
+    await user.selectOptions(screen.getByLabelText("Tipo de ajuste *"), "INGRESO");
+    await user.type(screen.getByLabelText("Cantidad a ajustar *"), "2");
+    await user.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    expect(screen.queryByText("Detalle del ajuste")).toBeNull();
+    expect(screen.getByText("6 und.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Registrar ajuste" }));
+    await waitFor(() => expect(mocks.crear).toHaveBeenCalledWith(expect.objectContaining({ modeloId: "m1", cantidadContada: 6 })));
   });
 
   it("valida retiros que exceden el saldo y permite filtrar el historial", async () => {

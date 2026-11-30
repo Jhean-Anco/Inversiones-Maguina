@@ -73,8 +73,18 @@
   }
 }
 @media (max-width: 760px) {
-  .compra-repuestos-editor .os-campos.compra-rep-datos,
   .compra-repuestos-editor .os-campos.compra-rep-proveedor-datos {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Tipo de documento a todo el ancho; fecha y N.° del documento en una línea */
+  .compra-repuestos-editor .os-campos.compra-rep-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .compra-repuestos-editor .os-campos.compra-rep-datos > .os-campo:first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .compra-repuestos-editor .os-importes .es-total dd { font-size: 24px; }
+  .compra-confirmacion { padding: 12px; }
 }

@@ -145,6 +145,22 @@ describe("ÃƒÂ³rdenes de servicio", () => {
     fixtures.actualizarOrden.mockResolvedValue(ordenGuardada);
     fixtures.prepararImpresion.mockResolvedValue({ ticket: true });
     fixtures.cargarOrdenes.mockResolvedValue(undefined);
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1366 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
+  });
+
+  it("en celular solo emite la orden, sin preparar la impresión", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    const user = userEvent.setup();
+    renderPagina();
+    await user.click(screen.getByRole("button", { name: "Nueva orden" }));
+    await user.click(screen.getByRole("button", { name: "Seleccionar cliente" }));
+    await user.click(screen.getByRole("button", { name: /Completar veh/ }));
+    await user.click(screen.getByRole("button", { name: "Asignar responsable" }));
+    await user.click(screen.getByRole("button", { name: "Guardar e imprimir" }));
+    await waitFor(() => expect(fixtures.crearOrden).toHaveBeenCalled());
+    expect(fixtures.prepararImpresion).not.toHaveBeenCalled();
   });
 
   it("consulta correlativos y personal, y guarda una orden validada antes de imprimirla", async () => {

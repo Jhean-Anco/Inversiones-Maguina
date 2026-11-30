@@ -6,8 +6,25 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 @media (max-width: 760px) {
-  .venta-editor .venta-campos {
-    grid-template-columns: minmax(0, 1fr);
+  /* Tipo de comprobante y fecha en una sola línea, con controles compactos */
+  .venta-editor .os-campos.venta-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .venta-editor .os-campos.venta-campos > .os-campo {
+    grid-column: auto;
+  }
+  .venta-editor .venta-campos .os-select select,
+  .venta-editor .venta-campos input {
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 13px;
+  }
+  .venta-editor .venta-campos .os-select select {
+    padding-right: 26px;
+  }
+  .venta-editor .venta-campos .os-select svg {
+    right: 8px;
   }
 }
 .venta-editor .os-cliente {

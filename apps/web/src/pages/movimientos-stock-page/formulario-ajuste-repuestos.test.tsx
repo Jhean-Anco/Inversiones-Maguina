@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProductoParaAjuste } from "../../services/inventario/movimientos-stock.service";
 import type { ModuloMovimientosStock } from "../../hooks/use-movimientos-stock";
 import { AlertasProvider, NotificacionesGlobales } from "../../components/ui/notificacion-flotante/notificacion-flotante";
@@ -18,6 +18,27 @@ const makeModulo = (extra: Partial<ModuloMovimientosStock> = {}) => ({
 const renderForm = (modulo: ModuloMovimientosStock) => render(<AlertasProvider><FormularioAjusteRepuestos modulo={modulo} /><NotificacionesGlobales /></AlertasProvider>);
 
 describe("formulario de ajuste de repuestos", () => {
+  beforeEach(() => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1366 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
+  });
+
+  it("en celular separa datos y resumen antes de registrar", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    const modulo = makeModulo({ productoElegido: producto, sentido: "INGRESO", cantidad: "2", cantidadProyectada: 7 });
+    const { container } = renderForm(modulo);
+    expect(screen.queryByRole("button", { name: "Registrar ajuste" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    expect(screen.queryByText("Detalle del ajuste")).toBeNull();
+    expect(screen.getByText("7 unidad")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a los datos" }));
+    expect(screen.getByText("Detalle del ajuste")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    fireEvent.submit(container.querySelector("form")!);
+    expect(modulo.guardar).toHaveBeenCalledOnce();
+  });
+
   it("muestra recientes, evita el envío con Enter y delega el cierre y alta del ajuste", () => {
     const modulo = makeModulo();
     const { container } = renderForm(modulo);
