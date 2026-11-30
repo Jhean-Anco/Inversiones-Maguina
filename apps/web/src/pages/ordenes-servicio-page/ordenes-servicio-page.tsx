@@ -7,6 +7,7 @@ import { documentoDeOrden } from "./documento-orden";
 import { useAltaRapidaRepuesto } from "../../components/productos/use-alta-rapida-repuesto";
 import { useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { useImprimirAlEmitir } from "../../impresion/use-imprimir-al-emitir";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { mensajeErrorImpresion } from "../../impresion/use-impresion";
 import { FormularioCliente } from "../clientes-page/clientes-page";
 import { useOrdenesServicioListado } from "./use-ordenes-servicio-listado";
@@ -47,7 +48,10 @@ type EstadoFormularioOrden = {
 };
 const claveEstadoFormulario = (datos: EstadoFormularioOrden) => JSON.stringify(datos);
 export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
-  const imprimirAlGuardar = useImprimirAlEmitir(useAlertas());
+  const alertas = useAlertas();
+  const imprimirAlGuardar = useImprimirAlEmitir(alertas);
+  // En celular y tablet la orden solo se emite; se imprime después desde el listado.
+  const soloEmitir = useViewportProfile() !== "laptop";
   const navegar = useNavigate();
   const listado = useOrdenesServicioListado();
   const { ordenes, busqueda, setBusqueda, cargando, error, setError, cargarOrdenes } = listado;
@@ -233,8 +237,10 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
     if (Number(adelanto) > 0 && !adelantoCuentaId) { setError("Selecciona la cuenta donde se recibió el adelanto."); return; }
     // Imprimir es la acción principal: la impresora se pide en el clic (gesto del usuario) y la orden se guarda antes de imprimir.
     let preparada;
-    try { preparada = await imprimirAlGuardar.preparar("TICKET"); }
-    catch (problema) { setError(mensajeErrorImpresion(problema)); return; }
+    if (!soloEmitir) {
+      try { preparada = await imprimirAlGuardar.preparar("TICKET"); }
+      catch (problema) { setError(mensajeErrorImpresion(problema)); return; }
+    }
     setGuardando(true); setError("");
     try {
       let guardada: OrdenServicio;
@@ -246,7 +252,8 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
       claveFormularioInicial.current = null;
       const impresa = { ...guardada, clienteNombre: guardada.clienteNombre || ordenActiva?.clienteNombre || (cliente ? cliente.razonSocial || [cliente.nombres, cliente.apellidoPaterno, cliente.apellidoMaterno].filter(Boolean).join(" ") : ""), responsableNombre: guardada.responsableNombre ?? (() => { const p = personal.find((persona) => persona.id === trabajadorResponsableId); return p ? [p.nombres, p.apellidoPaterno, p.apellidoMaterno].filter(Boolean).join(" ") : null; })() };
       setEnFormulario(false); setOrdenActiva(null);
-      await Promise.all([cargarOrdenes(), imprimirAlGuardar.imprimir(() => documentoDeOrden(impresa), preparada)]);
+      if (soloEmitir || !preparada) { await cargarOrdenes(); alertas.exito(`Orden ${guardada.codigo} emitida. Puedes imprimirla desde el listado.`); }
+      else await Promise.all([cargarOrdenes(), imprimirAlGuardar.imprimir(() => documentoDeOrden(impresa), preparada)]);
     } catch (problema) { setError(problema instanceof Error ? problema.message : "No se pudo guardar la orden."); }
     finally { setGuardando(false); }
   }
@@ -319,7 +326,8 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
         onCuenta: (id, medio) => { setAdelantoCuentaId(id); setAdelantoMedioPago(medio); },
         guardando,
         guardarDeshabilitado: guardando || (!ordenActiva && (!codigoOrdenPrevisualizado || consultandoNumeroOrden || errorConsultaNumeroOrden)),
-        etiquetaGuardar: guardando ? "Imprimiendo…" : "Imprimir orden",
+        etiquetaGuardar: soloEmitir ? (guardando ? "Emitiendo…" : "Emitir orden") : (guardando ? "Imprimiendo…" : "Imprimir orden"),
+          soloEmitir,
         onCancelar: cancelarFormulario,
       }}
       formatearSoles={soles}

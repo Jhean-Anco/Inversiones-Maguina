@@ -1,15 +1,16 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "../movimientos-stock-page/formulario-ajuste-repuestos.css";
-import { ChevronDown, MessageSquareText, Plus, Save, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, MessageSquareText, Plus, Save, Search } from "lucide-react";
 import { MAX_RESULTADOS_CATALOGO, useCatalogoRecientes } from "../../components/catalogo/use-catalogo-recientes";
 import { MOTIVOS_AJUSTE } from "../../hooks/use-movimientos-stock";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { RegistrarAccionPrincipal } from "../../components/ui/accion-principal/accion-principal";
 import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maestro";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { useConfirmarCancelacionFormulario } from "../../hooks/use-confirmar-cancelacion-formulario";
 import { ErrorApi } from "../../services/api-cliente";
 import { servicioMototaxis, type AjusteInventarioMototaxi, type ModeloMototaxi, type ReconteoModeloMototaxi } from "../../services/mototaxis.service";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { ventasClasses as c } from "../ventas-page/ventas-classes";
 import "./mototaxis-listado.css";
 
@@ -89,6 +90,19 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
     return modelos.filter((modelo) => normalizar([modelo.marca, modelo.nombre, modelo.version, modelo.codigo].filter(Boolean).join(" ")).includes(termino)).slice(0, MAX_RESULTADOS_CATALOGO);
   }, [consulta, modelos]);
   const elegido = modelos.find((modelo) => modelo.id === modeloId);
+  // Celular y tablet: datos y resumen en dos pantallas.
+  const enPasos = useViewportProfile() !== "laptop";
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const verDatos = !enPasos || paso === 1;
+  const verResumen = !enPasos || paso === 2;
+  const cambiarPaso = (evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) => {
+    if (destino === 2) {
+      if (!reconteo) { setError("Elige el modelo que vas a ajustar."); return; }
+      if (!evento.currentTarget.form?.reportValidity()) return;
+    }
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  };
 
   useEffect(() => {
     setReconteo(null);
@@ -128,7 +142,7 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
     finally { setGuardando(false); }
   }
 
-  return <div className="os-editor ajuste-repuestos-editor">
+  return <div className="os-editor ajuste-repuestos-editor ajuste-moto-editor">
     {error && <NotificacionFlotante mensaje={error} onCerrar={() => setError("")} />}
     <form ref={formulario} className="os-formulario" onSubmit={(evento) => void guardar(evento)} aria-busy={guardando}>
       <div className="os-indicadores">
@@ -136,8 +150,8 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
         <div className="os-numero"><span>TIPO DE AJUSTE</span><strong>{tipos[sentido]}</strong></div>
       </div>
 
-      <div className="os-disposicion">
-        <fieldset className="os-columna ajuste-rep-columna" disabled={guardando}>
+      <div className={`os-disposicion${enPasos ? " es-pasos" : ""}`}>
+        {verDatos && <fieldset className="os-columna ajuste-rep-columna" disabled={guardando}>
           <Tarjeta paso={1} id="ajuste-moto-titulo-modelo" titulo="Modelo de mototaxi *">
             {elegido ? <div className="os-cliente-fijo es-editable">
               <span className="os-avatar" aria-hidden="true">{iniciales(`${elegido.marca} ${elegido.nombre}`)}</span>
@@ -203,9 +217,14 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
               </label>
             </div>
           </Tarjeta>
-        </fieldset>
+          {enPasos && <div className="os-acciones os-acciones-paso">
+            <button className="os-guardar" type="button" disabled={cargandoReconteo || !reconteo} onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+            <button className="os-cancelar" type="button" onClick={cancelar.solicitarCancelacion}>Cancelar</button>
+          </div>}
+        </fieldset>}
 
-        <aside className="os-resumen" aria-label="Resumen del ajuste">
+        {verResumen && <aside className="os-resumen" aria-label="Resumen del ajuste">
+          {enPasos && <button className="os-volver" type="button" disabled={guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
           <h3>Resumen del ajuste</h3>
           <dl className="os-importes">
             <div><dt>Modelo</dt><dd className="ajuste-resumen-texto">{elegido ? nombreModelo(elegido.marca, elegido.nombre, elegido.version) : "Pendiente"}</dd></div>
@@ -218,7 +237,7 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
             <button className="os-guardar" type="submit" disabled={guardando || cargandoReconteo || !reconteo}><Save aria-hidden="true" size={18} />{guardando ? "Registrando ajuste…" : "Registrar ajuste"}</button>
             <button className="os-cancelar" type="button" disabled={guardando} onClick={cancelar.solicitarCancelacion}>Cancelar</button>
           </div>
-        </aside>
+        </aside>}
       </div>
     </form>
     {cancelar.dialogo}

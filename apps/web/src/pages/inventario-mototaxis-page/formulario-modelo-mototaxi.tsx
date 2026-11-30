@@ -6,7 +6,7 @@ import { useErroresValidacion } from "../../hooks/use-errores-validacion";
 import { servicioMototaxis, type MarcaMototaxi, type ModeloMototaxi } from "../../services/mototaxis.service";
 import { datosDeModelo, nuevoModelo, type DatosModelo } from "./modelo-mototaxi-datos";
 import { SeccionesModeloMototaxi } from "./secciones-modelo-mototaxi";
-import { clasesBoton } from "./campos-modelo";
+import { clasesBoton } from "../../components/catalogo/campos-catalogo";
 import { Save } from "lucide-react";
 
 export function FormularioModeloMototaxi({ modelo, marcas, alCerrar, alGuardar }: {

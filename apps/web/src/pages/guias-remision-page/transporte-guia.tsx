@@ -38,13 +38,13 @@ export function TransporteGuia({ hoy }: { hoy: string }) {
   const [modalidad, setModalidad] = useState<"01" | "02">("01");
   return <SeccionGuia paso={5} id="guia-titulo-transporte" titulo="Transporte">
     <div className="guia-bloque">
+      <div className="os-campos guia-transporte">
       <div className="guia-modalidad" role="radiogroup" aria-label="Tipo de transporte">
         {([["01", "Público"], ["02", "Privado"]] as const).map(([valor, nombre]) => <label key={valor}>
-          <input className="sr-only" type="radio" name="tipoTransporte" value={valor} checked={modalidad === valor} onChange={() => setModalidad(valor)} />
+          <input className="guia-modalidad-radio" type="radio" name="tipoTransporte" value={valor} checked={modalidad === valor} onChange={() => setModalidad(valor)} />
           <span>{nombre}</span>
         </label>)}
       </div>
-      <div className="os-campos guia-campos-dos">
         <label className={claseCampoGuia}>Placa del vehículo *
           <input className="os-placa" name="placa" maxLength={8} placeholder="Ej. ABC-123" required />
         </label>

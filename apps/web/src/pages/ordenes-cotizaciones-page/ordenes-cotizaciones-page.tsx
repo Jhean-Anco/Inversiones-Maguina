@@ -14,6 +14,7 @@ import "../ordenes-servicio-page/ordenes-servicio-page.css";
 import { CotizacionEditor } from "./cotizacion-editor";
 import { useAltaRapidaRepuesto } from "../../components/productos/use-alta-rapida-repuesto";
 import { useGestionListado } from "./use-gestion-listado";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { useGestionCliente } from "./use-gestion-cliente";
 import { useLineasGestion } from "./use-lineas-gestion";
 import { calcularTotalesCotizacion, mensajeWhatsAppCotizacion as crearMensajeWhatsApp } from "./gestion-utils";
@@ -27,7 +28,9 @@ const dinero = (valor: number) => new Intl.NumberFormat("es-PE", { style: "curre
 const nombreCliente = (cliente: ClienteRegistrado) => cliente.razonSocial ?? [cliente.nombres, cliente.apellidoPaterno, cliente.apellidoMaterno].filter(Boolean).join(" ");
 const claveDatosCotizacion = (datos: unknown) => JSON.stringify(datos);
 export function OrdenesCotizacionesPage({ puedeCrear }: { modo: "COTIZACIONES"; puedeCrear: boolean }) {
-  const imprimirAlGuardar = useImprimirAlEmitir(useAlertas());
+  const alertas = useAlertas();
+  const imprimirAlGuardar = useImprimirAlEmitir(alertas);
+  const soloEmitir = useViewportProfile() !== "laptop";
   const navegar = useNavigate();
   const listado = useGestionListado();
   const { cotizacionesFiltradas, busqueda, setBusqueda, filtroVigenciaDesde, setFiltroVigenciaDesde, filtroVigenciaHasta, setFiltroVigenciaHasta, cargando, error, setError, cargar, documentoCotizacionCompletado, estadoVisibleCotizacion } = listado;
@@ -143,6 +146,12 @@ export function OrdenesCotizacionesPage({ puedeCrear }: { modo: "COTIZACIONES"; 
   async function guardarEImprimirCotizacion() {
     // Primero se validan los datos; luego se pide la impresora en el mismo clic (gesto del usuario). Si falla, no se guarda.
     if (!validarGestion()) return;
+    if (soloEmitir) {
+      // Celular y tablet: no se imprime; la cotización se emite y se imprime luego desde el listado.
+      const guardada = await guardarGestion();
+      if (guardada) alertas.exito(`Cotización ${guardada.codigo} emitida. Puedes imprimirla desde el listado.`);
+      return;
+    }
     let preparada;
     try { preparada = await imprimirAlGuardar.preparar("TICKET"); }
     catch (problema) { setError(mensajeErrorImpresion(problema)); return; }
@@ -205,6 +214,7 @@ export function OrdenesCotizacionesPage({ puedeCrear }: { modo: "COTIZACIONES"; 
           onGuardar={() => void guardarEImprimirCotizacion()}
           guardando={guardando}
           editando={Boolean(cotizacionActivaEdicion)}
+          soloEmitir={soloEmitir}
         />
     {modales}
   </>;

@@ -34,6 +34,8 @@ function crearModulo(overrides: Record<string, unknown> = {}) {
 describe("FormularioCompraRepuestos", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1366 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
     mocks.preparar.mockResolvedValue({ id: "ticket" });
     mocks.imprimir.mockResolvedValue(undefined);
     mocks.consultar.mockResolvedValue({ id: "stock-1" });
@@ -52,6 +54,25 @@ describe("FormularioCompraRepuestos", () => {
     expect(mocks.preparar).toHaveBeenCalledWith("TICKET");
     expect(mocks.imprimir).toHaveBeenCalledWith(expect.any(Function), { id: "ticket" });
     expect(screen.getByText("C-001")).toBeTruthy();
+  });
+
+  it("en celular separa datos y resumen y registra sin imprimir", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    const user = userEvent.setup();
+    const modulo = crearModulo();
+    render(<FormularioCompraRepuestos modulo={modulo} alCerrar={vi.fn()} />);
+    expect(screen.queryByRole("complementary", { name: "Resumen de la compra" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    expect(screen.queryByText("Datos de la compra")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Volver a los datos" }));
+    await user.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    await user.click(screen.getByRole("button", { name: "Pagar total" }));
+    await user.click(screen.getByRole("button", { name: "Registrar compra" }));
+    expect(await screen.findByText(/Puedes imprimirla desde el listado/)).toBeTruthy();
+    expect(mocks.preparar).not.toHaveBeenCalled();
+    expect(mocks.imprimir).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Reimprimir/ })).toBeNull();
   });
 
   it("rechaza pago incompleto, presenta error de impresión y conserva la compra", async () => {

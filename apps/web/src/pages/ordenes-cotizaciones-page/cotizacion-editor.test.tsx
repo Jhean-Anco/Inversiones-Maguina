@@ -93,14 +93,15 @@ describe("CotizacionEditor", () => {
     const { rerender } = renderEditor(p);
 
     fireEvent.change(screen.getByLabelText(/Válida hasta/), { target: { value: "2026-12-31" } });
-    fireEvent.change(screen.getByLabelText("Tipo de documento para buscar"), { target: { value: "NOMBRE" } });
-    rerender(<AlertasProvider><CotizacionEditor {...p} tipoDocumentoBusqueda="NOMBRE" /></AlertasProvider>);
-    fireEvent.change(screen.getByLabelText("Nombre del cliente"), { target: { value: "Ana Ríos" } });
+    fireEvent.change(screen.getByLabelText("Tipo de documento para buscar"), { target: { value: "DNI" } });
+    rerender(<AlertasProvider><CotizacionEditor {...p} tipoDocumentoBusqueda="DNI" /></AlertasProvider>);
+    expect(screen.queryByRole("option", { name: "Nombre" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Número de DNI"), { target: { value: "12345678" } });
     fireEvent.change(screen.getByLabelText(/Nota para el cliente/), { target: { value: "Revisar frenos" } });
 
     expect(p.onVigenteHastaChange).toHaveBeenCalledWith("2026-12-31");
-    expect(p.onTipoDocumentoBusquedaChange).toHaveBeenCalledWith("NOMBRE");
-    expect(p.onClienteBusquedaChange).toHaveBeenCalledWith("Ana Ríos");
+    expect(p.onTipoDocumentoBusquedaChange).toHaveBeenCalledWith("DNI");
+    expect(p.onClienteBusquedaChange).toHaveBeenCalledWith("12345678");
     expect(p.onObservacionChange).toHaveBeenCalledWith("Revisar frenos");
     expect(screen.queryByText(/Vigencia/)).toBeNull();
   });
@@ -200,5 +201,18 @@ describe("CotizacionEditor", () => {
     expect(screen.getByRole("spinbutton", { name: "Cantidad de repuesto" })).toBeTruthy();
     expect(screen.getByRole("spinbutton", { name: "Cantidad de Servicio heredado" })).toBeTruthy();
     expect(screen.getByRole("spinbutton", { name: "Cantidad de servicio" })).toBeTruthy();
+  });
+
+  it("en celular separa datos y resumen y solo emite la cotización", () => {
+    const p = props({ soloEmitir: true, cliente: null, clienteInicialId: "cl-1", clienteInicialNombre: "Ana Ríos" });
+    renderEditor(p);
+    expect(screen.queryByRole("complementary", { name: "Resumen de la cotización" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Continuar al resumen/ }));
+    expect(screen.getByRole("complementary", { name: "Resumen de la cotización" })).toBeTruthy();
+    expect(screen.queryByText("Datos de la cotización")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Emitir cotización/ }));
+    expect(p.onGuardar).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Volver a los datos/ }));
+    expect(screen.getByText("Datos de la cotización")).toBeTruthy();
   });
 });

@@ -1,7 +1,7 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "./nota-ajuste.css";
-import { useState, type FormEvent } from "react";
-import { ChevronDown, MessageSquareText, Plus, Printer, X } from "lucide-react";
+import { useState, type FormEvent, type MouseEvent } from "react";
+import { ArrowLeft, ArrowRight, ChevronDown, MessageSquareText, Plus, Printer, Send, X } from "lucide-react";
 import { NotificacionFlotante, useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { ConfirmarDescarteFormulario } from "../../components/ui/confirmar-descarte-formulario";
 import { importeLineaEdicion, lineaDeServicio, lineaDesdeMototaxi, lineaDesdeProducto, validarEdicion } from "../../domain/ingresos/edicion-nota-venta";
@@ -10,6 +10,7 @@ import { documentoDeIngreso, type ImpresionPreparada } from "../../impresion/ser
 import { mensajeErrorImpresion } from "../../impresion/use-impresion";
 import { useImprimirAlEmitir } from "../../impresion/use-imprimir-al-emitir";
 import { servicioIngresos, type ClienteRegistrado } from "../../services/ingresos.service";
+import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { tonosEstadoOrden } from "../ordenes-servicio-page/estados-orden";
 import { BuscadorEdicionNota } from "./buscador-edicion-nota";
 import { medioPago, soles } from "./ventas-formatters";
@@ -24,7 +25,12 @@ type Props = { ingresoId: string; codigo: string; esMototaxi: boolean; onCerrar:
 
 /** Edición de una nota de venta con la estructura `os-*` de Órdenes de servicio. Guardar también imprime el ticket. */
 export function EditorNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar, onGuardada }: Props) {
-  const edicion = useEditarNotaVenta(ingresoId, onGuardada);
+  /** Celular y tablet: datos y resumen en dos pantallas; se guarda sin imprimir (se imprime desde el listado). */
+  const soloEmitir = useViewportProfile() !== "laptop";
+  const edicion = useEditarNotaVenta(ingresoId, (mensaje) => onGuardada(soloEmitir ? `${mensaje} Puedes imprimirla desde el listado.` : mensaje));
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const verDatos = !soloEmitir || paso === 1;
+  const verResumen = !soloEmitir || paso === 2;
   const imprimirAlGuardar = useImprimirAlEmitir(useAlertas());
   const [cambiandoCliente, setCambiandoCliente] = useState(false);
   const [confirmarDescarte, setConfirmarDescarte] = useState(false);
@@ -36,10 +42,17 @@ export function EditorNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar, onGua
   const cambiar: typeof edicion.cambiar = (cambios) => { setModificada(true); edicion.cambiar(cambios); };
   const cambiarLinea: typeof edicion.cambiarLinea = (clave, cambios) => { setModificada(true); edicion.cambiarLinea(clave, cambios); };
 
+  function cambiarPaso(evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) {
+    if (destino === 2 && formulario && validarEdicion(formulario, edicion.hoy)) { void edicion.guardar(); return; }
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  }
+
   function guardarEImprimir(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (!formulario || bloqueada || edicion.guardando) return;
     if (validarEdicion(formulario, edicion.hoy)) { void edicion.guardar(); return; }
+    if (soloEmitir) { void edicion.guardar(); return; }
     // El navegador exige el gesto del usuario para pedir la impresora: se prepara antes de cualquier await.
     setErrorImpresion("");
     const preparacion = imprimirAlGuardar.preparar("TICKET");
@@ -65,8 +78,8 @@ export function EditorNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar, onGua
       {bloqueada && <div className="os-aviso" role="alert">{nota!.motivoNoEditable}</div>}
 
       {formulario && !edicion.cargando && <fieldset className="nota-venta-campos" disabled={edicion.guardando || bloqueada}>
-        <div className="os-disposicion">
-          <div className="os-columna">
+        <div className={`os-disposicion${soloEmitir ? " es-pasos" : ""}`}>
+          {verDatos && <div className="os-columna">
             <section className="os-tarjeta" aria-labelledby="nv-titulo-datos">
               <div className="os-tarjeta-cabecera">
                 <div className="os-titulo"><span className="os-paso" aria-hidden="true">1</span><h3 id="nv-titulo-datos">Datos de la nota</h3></div>
@@ -154,9 +167,14 @@ export function EditorNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar, onGua
                 </label>
               </div>
             </section>
-          </div>
+            {soloEmitir && <div className="os-acciones os-acciones-paso">
+              <button className="os-guardar" type="button" onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+              <button className="os-cancelar" type="button" disabled={edicion.guardando} onClick={() => modificada ? setConfirmarDescarte(true) : onCerrar()}>Cancelar</button>
+            </div>}
+          </div>}
 
-          <aside className="os-resumen" aria-label="Resumen de la nota de venta">
+          {verResumen && <aside className="os-resumen" aria-label="Resumen de la nota de venta">
+            {soloEmitir && <button className="os-volver" type="button" disabled={edicion.guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
             <h3>Resumen de la nota</h3>
             <dl className="os-importes">
               <div className="es-total"><dt>Total de la nota</dt><dd aria-live="polite">{soles(String(edicion.total))}</dd></div>
@@ -166,10 +184,10 @@ export function EditorNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar, onGua
               Confirmo que devolveré al cliente el exceso cobrado; los pagos registrados se reducirán al nuevo total.
             </label>}
             <div className="os-acciones">
-              <button className="os-guardar" type="submit" disabled={edicion.guardando || edicion.cargando || bloqueada || (edicion.requiereDevolucion && !edicion.devolucionConfirmada)}><Printer aria-hidden="true" size={18} />{edicion.guardando ? "Guardando…" : "Imprimir nota de venta"}</button>
+              <button className="os-guardar" type="submit" disabled={edicion.guardando || edicion.cargando || bloqueada || (edicion.requiereDevolucion && !edicion.devolucionConfirmada)}>{soloEmitir ? <Send aria-hidden="true" size={18} /> : <Printer aria-hidden="true" size={18} />}{edicion.guardando ? "Guardando…" : soloEmitir ? "Emitir nota de venta" : "Imprimir nota de venta"}</button>
               <button className="os-cancelar" type="button" disabled={edicion.guardando} onClick={() => modificada ? setConfirmarDescarte(true) : onCerrar()}>Cancelar</button>
             </div>
-          </aside>
+          </aside>}
         </div>
       </fieldset>}
     </form>

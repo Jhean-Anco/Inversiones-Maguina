@@ -377,35 +377,6 @@ input[type="reset"] {
 }
 
 /* Formulario de repuesto: etiquetas en bloque encima del campo. */
-.producto-form-scroll .producto-form-grid {
-  gap: 14px 16px;
-}
-.producto-form-scroll .producto-form-grid label,
-.producto-form-scroll .producto-brand-field > label {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  color: var(--erp-ink-muted);
-  font-size: var(--erp-text-sm);
-  font-weight: 600;
-}
-.producto-form-scroll .producto-form-grid :is(input, select),
-.producto-form-scroll .producto-row :is(input, select) {
-  width: 100%;
-  min-width: 0;
-}
-.producto-form-scroll .producto-form-section {
-  border-color: var(--erp-border);
-  border-radius: var(--erp-radius-lg);
-  background: var(--erp-surface);
-  box-shadow: var(--erp-shadow-xs);
-}
-.producto-form-scroll .producto-form-section legend {
-  color: var(--erp-ink);
-  font-size: var(--erp-text-md);
-  font-weight: 700;
-  letter-spacing: var(--erp-tracking-tight);
-}
 
 /* Códigos y placas: evitar cortes con Inter (más ancha que Arial). */
 .listado-maestro-tabla td:first-child > :is(strong, b, a),
@@ -570,35 +541,6 @@ input[type="reset"] {
 }
 
 /* Formulario de repuesto: etiquetas en bloque encima del campo. */
-.producto-form-scroll .producto-form-grid {
-  gap: 14px 16px;
-}
-.producto-form-scroll .producto-form-grid label,
-.producto-form-scroll .producto-brand-field > label {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  color: var(--erp-ink-muted);
-  font-size: var(--erp-text-sm);
-  font-weight: 600;
-}
-.producto-form-scroll .producto-form-grid :is(input, select),
-.producto-form-scroll .producto-row :is(input, select) {
-  width: 100%;
-  min-width: 0;
-}
-.producto-form-scroll .producto-form-section {
-  border-color: var(--erp-border);
-  border-radius: var(--erp-radius-lg);
-  background: var(--erp-surface);
-  box-shadow: var(--erp-shadow-xs);
-}
-.producto-form-scroll .producto-form-section legend {
-  color: var(--erp-ink);
-  font-size: var(--erp-text-md);
-  font-weight: 700;
-  letter-spacing: var(--erp-tracking-tight);
-}
 
 /* Códigos y placas: evitar cortes con Inter (más ancha que Arial). */
 .listado-maestro-tabla td:first-child > :is(strong, b, a),

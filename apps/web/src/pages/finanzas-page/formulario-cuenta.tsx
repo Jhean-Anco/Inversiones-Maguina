@@ -2,7 +2,7 @@ import { ChevronDown, Save } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { DialogoCatalogo } from "../../components/inventario/dialogo-catalogo";
 import type { DatosCuentaFinanciera, TipoCuentaFinanciera } from "../../services/finanzas.service";
-import { dialogosModeloClasses as d } from "../inventario-mototaxis-page/dialogos-modelo-classes";
+import { dialogosModeloClasses as d } from "../../components/catalogo/dialogos-catalogo-classes";
 import { etiquetaTipo, fechaLocal, tiposCuenta } from "./finanzas-formatters";
 
 const selectCampo = "relative flex items-center [&_select]:box-border [&_select]:h-[46px] [&_select]:w-full [&_select]:cursor-pointer [&_select]:appearance-none [&_select]:rounded-[10px] [&_select]:border [&_select]:border-[#c5d1db] [&_select]:bg-white [&_select]:pl-3 [&_select]:pr-10 [&_select]:text-[14px] [&_select]:font-normal [&_select]:text-[#142b42] [&_select]:outline-none [&_select:focus]:border-[#2878b9] [&_select:focus]:shadow-[0_0_0_3px_#2878b933] [&_svg]:pointer-events-none [&_svg]:absolute [&_svg]:right-3 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-[#52697d]";

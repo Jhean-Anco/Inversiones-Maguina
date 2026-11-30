@@ -94,12 +94,6 @@
 .finanzas-form > footer {
   flex: 0 0 auto;
 }
-.catalog-modal:has(> form) > form > .producto-form-scroll {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
   :where(html[data-responsive-profile="mobile-landscape"]) .catalog-modal > form > header {
     min-height: 92px !important;
     padding: 14px 16px 14px 112px !important;
@@ -126,9 +120,6 @@
 /* Variantes cuyo encabezado o pie usa contenedores propios. */
 
 /* Contenido desplazable con acciones siempre visibles en catálogos y compras. */
-
-.catalog-modal .producto-form-scroll { padding-right: 24px; padding-left: 24px; }
-  :where(html[data-responsive-profile="mobile-portrait"]) .catalog-modal .producto-form-scroll { padding-right: 14px; padding-left: 14px; }
 
 /* Cabeceras compactas y scroll interno para equipos de pocos recursos y pantallas bajas. */
 .catalog-modal > form > header {

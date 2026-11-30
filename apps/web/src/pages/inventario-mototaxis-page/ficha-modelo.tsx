@@ -4,7 +4,7 @@ import { Pencil } from "lucide-react";
 import { BotonEditarConfirmacion } from "../../components/ui/confirmar-edicion";
 import type { AnalisisModeloMototaxi } from "../../services/mototaxis.service";
 import { GraficoPreciosMototaxi } from "./grafico-precios-mototaxi";
-import { dialogosModeloClasses as d, tonosPill } from "./dialogos-modelo-classes";
+import { dialogosModeloClasses as d, tonosPill } from "../../components/catalogo/dialogos-catalogo-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
 
 const secciones = [["datos", "Datos técnicos"], ["movimientos", "Movimientos"], ["comercial", "Historial comercial"]] as const;

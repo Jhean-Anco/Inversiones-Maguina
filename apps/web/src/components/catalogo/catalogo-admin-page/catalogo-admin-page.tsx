@@ -1,6 +1,7 @@
 import { NotificacionFlotante } from "../../ui/notificacion-flotante/notificacion-flotante";
 import { useMemo, useState, type FormEvent } from "react";
 import { ChevronDown, Pencil, Power } from "lucide-react";
+import { FormularioCatalogo } from "./formulario-catalogo";
 import "./catalogo-admin-listado.css";
 import { cn } from "../../../lib/utils";
 import { catalogAdminClasses as ui } from "./catalogo-admin-classes";
@@ -69,6 +70,11 @@ export function CatalogoAdminPage<T extends RegistroCatalogo>({ tipo, ejemplo, s
     ACTIVOS: registros.filter((registro) => registro.activo).length,
     INACTIVOS: registros.filter((registro) => !registro.activo).length,
   }), [registros]);
+  const duplicado = useMemo(() => {
+    const buscado = normalizar(nombre);
+    return buscado ? registros.find((registro) => registro.id !== registroEditado?.id && normalizar(registro.nombre) === buscado) ?? null : null;
+  }, [nombre, registros, registroEditado]);
+  const hayCambios = Boolean(registroEditado) && (nombre.trim() !== registroEditado?.nombre || (esMarca && usoMarca !== (registroEditado?.uso ?? "AMBOS")));
   const hayFiltros = Boolean(busqueda) || registros.length > 0;
 
   function limpiarFormulario() {
@@ -82,6 +88,7 @@ export function CatalogoAdminPage<T extends RegistroCatalogo>({ tipo, ejemplo, s
   }
   function guardarRegistro(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault(); setError("");
+    if (duplicado) { setError(`Ya existe una ${singular} con ese nombre.`); return; }
     if (esMarca && !usoMarca) { setError("Indica si la marca se usa en repuestos, mototaxis o ambos."); return; }
     void guardar(
       { nombre: nombre.trim(), ...(registroEditado ? { id: registroEditado.id } : {}), ...(esMarca && usoMarca ? { uso: usoMarca } : {}) },
@@ -156,36 +163,23 @@ export function CatalogoAdminPage<T extends RegistroCatalogo>({ tipo, ejemplo, s
     {modalAbierto && (
       <Dialogo
         titulo={registroEditado ? `Editar ${singular}` : `Nueva ${singular}`}
-        subtitulo={registroEditado ? "Actualiza el nombre." : `Agrega una ${singular} al catálogo.`}
+        subtitulo={registroEditado ? (esMarca ? "Actualiza el nombre o dónde se usa." : "Actualiza el nombre de la categoría.") : esMarca ? "Registra una marca de repuestos o mototaxis." : "Crea un grupo para ordenar los repuestos."}
         icono={<span className={ui.dialogIcon}><Icono nombre={tipo} /></span>}
         ancho="sm"
-        pantallaCompletaMovil={esMarca && Boolean(registroEditado)}
         cerrable={!guardando}
         onCerrar={cerrarModal}
         pie={
-          <>
-            <button type="button" className="erp-btn erp-btn--secondary erp-btn--lg max-sm:w-full" onClick={cerrarModal} disabled={guardando}>Cancelar</button>
-            <button type="submit" form="catalogo-form" className="erp-btn erp-btn--primary erp-btn--lg max-sm:w-full" disabled={guardando || !nombre.trim()}>{guardando ? "Guardando…" : registroEditado ? "Guardar cambios" : `Crear ${singular}`}</button>
-          </>
+          // Mobile: Cancelar (1) a la izquierda y la acción principal (2) a la derecha, en una sola línea de 50px.
+          <div className={ui.pieAcciones}>
+            <button type="button" className="erp-btn erp-btn--secondary erp-btn--lg max-sm:h-[50px] max-sm:min-w-0 max-sm:flex-1" onClick={cerrarModal} disabled={guardando}>Cancelar</button>
+            <button type="submit" form="catalogo-form" className="erp-btn erp-btn--primary erp-btn--lg max-sm:h-[50px] max-sm:min-w-0 max-sm:flex-[2]" disabled={guardando || !nombre.trim() || Boolean(duplicado) || Boolean(registroEditado && !hayCambios)}>{guardando ? "Guardando…" : registroEditado ? "Guardar cambios" : `Crear ${singular}`}</button>
+          </div>
         }
       >
         {error && <NotificacionFlotante mensaje={error} />}
-        <form id="catalogo-form" className="grid gap-4" onSubmit={guardarRegistro}>
-          <label className={ui.field}>
-            <span>Nombre<b>*</b></span>
-            <input className={ui.input} autoFocus value={nombre} onChange={(evento) => setNombre(evento.target.value)} maxLength={100} minLength={2} required placeholder={ejemplo} />
-            <span className={ui.hint}>{nombre.length}/100</span>
-          </label>
-          {esMarca && <label className={ui.field}>
-            <span>Se usa en<b>*</b></span>
-            <span className={ui.selectWrap}>
-              <select className={ui.select} value={usoMarca} onChange={(evento) => setUsoMarca(evento.target.value as UsoMarca | "")} required>
-                <option value="">Elige el tipo de producto</option><option value="REPUESTOS">Repuestos</option><option value="MOTOTAXIS">Mototaxis</option><option value="AMBOS">Ambos</option>
-              </select>
-              <ChevronDown aria-hidden="true" />
-            </span>
-          </label>}
-        </form>
+        {hayCambios && <span className={ui.avisoCambios} role="status">Cambios sin guardar</span>}
+        <FormularioCatalogo esMarca={esMarca} ejemplo={ejemplo} nombre={nombre} uso={usoMarca} original={registroEditado} duplicado={duplicado}
+          alCambiarNombre={setNombre} alCambiarUso={setUsoMarca} alGuardar={guardarRegistro} />
       </Dialogo>
     )}
 

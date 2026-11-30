@@ -1,7 +1,7 @@
 import { FileText } from "lucide-react";
 import type { MarcaMototaxi } from "../../services/mototaxis.service";
 import type { DatosModelo } from "./modelo-mototaxi-datos";
-import { Campo, Contador, Opcional, TarjetaFormulario } from "./campos-modelo";
+import { Campo, Contador, Opcional, TarjetaFormulario } from "../../components/catalogo/campos-catalogo";
 
 const combustiblesSugeridos = ["Gasolina", "Diésel", "GLP", "GNV", "Eléctrico", "Híbrido"];
 const transmisionesSugeridas = ["Manual", "Automática", "Semiautomática", "CVT"];

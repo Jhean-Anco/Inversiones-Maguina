@@ -6,6 +6,7 @@ import { AccionPrincipalProvider } from "../../components/ui/accion-principal/ac
 import { OrdenesCotizacionesPage } from "./ordenes-cotizaciones-page";
 
 const mocks = vi.hoisted(() => ({
+  exito: vi.fn(),
   navegar: vi.fn(), listar: vi.fn(), numeraciones: vi.fn(), buscarProductos: vi.fn(), buscarClientes: vi.fn(),
   crear: vi.fn(), actualizar: vi.fn(), preparar: vi.fn(), imprimir: vi.fn(), error: vi.fn(),
 }));
@@ -16,7 +17,7 @@ vi.mock("../../services/ingresos.service", () => ({ servicioIngresos: {
   buscarClientes: mocks.buscarClientes, crearCotizacion: mocks.crear, actualizarCotizacion: mocks.actualizar,
 } }));
 vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", () => ({
-  useAlertas: () => ({ error: mocks.error }),
+  useAlertas: () => ({ error: mocks.error, exito: mocks.exito }),
   NotificacionFlotante: ({ mensaje }: { mensaje?: string }) => <p role="alert">{mensaje}</p>,
 }));
 vi.mock("../../impresion/use-imprimir-al-emitir", () => ({ useImprimirAlEmitir: () => ({ preparar: mocks.preparar, imprimir: mocks.imprimir }) }));
@@ -74,6 +75,8 @@ const renderPage = (puedeCrear = true) => render(<AccionPrincipalProvider><Orden
 describe("OrdenesCotizacionesPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1366 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 768 });
     mocks.listar.mockResolvedValue([cotizacion]);
     mocks.numeraciones.mockResolvedValue({ COTIZACION: { codigo: "COT-0002", aplicaIgv: true } });
     mocks.buscarProductos.mockResolvedValue([]);
@@ -106,6 +109,21 @@ describe("OrdenesCotizacionesPage", () => {
     expect(mocks.preparar).toHaveBeenCalledWith("TICKET");
     expect(mocks.imprimir).toHaveBeenCalledWith(expect.any(Function), { ticket: true });
     expect(mocks.listar).toHaveBeenCalledTimes(2);
+  });
+
+  it("en celular emite la cotización sin imprimir y avisa que se imprime desde el listado", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Crear cotización" }));
+    expect(await screen.findByText("COT-0002")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Agregar servicio" }));
+    await user.click(screen.getByRole("button", { name: "Completar servicio" }));
+    await user.click(screen.getByRole("button", { name: "Guardar cotización" }));
+    await waitFor(() => expect(mocks.exito).toHaveBeenCalledWith("Cotización COT-0001 emitida. Puedes imprimirla desde el listado."));
+    expect(mocks.preparar).not.toHaveBeenCalled();
+    expect(mocks.imprimir).not.toHaveBeenCalled();
   });
 
   it("pide confirmar al cerrar un borrador modificado y permite continuar o descartarlo", async () => {

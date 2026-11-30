@@ -16,7 +16,7 @@ import { Eye } from "lucide-react";
 import { BuscadorDirectorio, directorioClasses, Opcional, precargaBusqueda, SelectDirectorio, VacioDirectorio } from "../../components/ui/directorio/directorio";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
 import { DialogoCatalogo } from "../../components/inventario/dialogo-catalogo";
-import { dialogosModeloClasses as d, tonosPill } from "../inventario-mototaxis-page/dialogos-modelo-classes";
+import { dialogosModeloClasses as d, tonosPill } from "../../components/catalogo/dialogos-catalogo-classes";
 
 const nombreDe = (proveedor: ProveedorRegistrado) => proveedor.nombre || proveedor.razonSocial || [proveedor.nombres, proveedor.apellidoPaterno, proveedor.apellidoMaterno].filter(Boolean).join(" ");
 

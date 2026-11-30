@@ -68,6 +68,7 @@ const renderPage = (permisos: string[] = []) => render(<NuevoIngresoPage permiso
 describe("NuevoIngresoPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.assign(window, { innerWidth: 1366, innerHeight: 768 });
     mocks.location = { state: null };
     mocks.venta = crearVenta();
     mocks.numeraciones.mockResolvedValue({ BOLETA: { codigo: "B001-000001" }, FACTURA: { codigo: "F001-000001" }, NOTA_VENTA: { codigo: "NV01-000001" } });
@@ -216,6 +217,20 @@ describe("NuevoIngresoPage", () => {
     await waitFor(() => expect(mocks.mediosPagoDisponibles).toHaveBeenCalled());
     fireEvent.submit(screen.getByRole("form", { name: "Nueva venta" }));
     await waitFor(() => expect(venta.setError).toHaveBeenCalledWith(expect.stringContaining("Configura una caja o cuenta")));
+  });
+
+  it("en celular emite sin imprimir", async () => {
+    Object.assign(window, { innerWidth: 390, innerHeight: 800 });
+    const ingreso = { id: "ingreso-movil", codigo: "B001-000002", tipoComprobante: "NOTA_VENTA", total: "100.00" };
+    const venta = crearVenta({ tipoComprobante: "NOTA_VENTA", clienteSeleccionado: { id: "cliente-1" }, lineas: [{ clave: "l1", tipo: "SERVICIO", descripcion: "Cambio", cantidad: "1", precio: "100", descuento: "0", afectacionIgv: "GRAVADO" }], guardar: vi.fn(async () => ingreso) });
+    mocks.venta = venta;
+    renderPage();
+    await screen.findByText("NV01-000001");
+    expect(screen.getByRole("button", { name: /Emitir nota de venta/ })).toBeTruthy();
+    fireEvent.submit(screen.getByRole("form", { name: "Nueva venta" }));
+    await waitFor(() => expect(venta.guardar).toHaveBeenCalled());
+    expect(mocks.preparar).not.toHaveBeenCalled();
+    expect(mocks.imprimir).not.toHaveBeenCalled();
   });
 
   it("atiende errores de impresión y respeta la validación nativa del formulario", async () => {

@@ -9,7 +9,7 @@ import "../mototaxis-page/mototaxis-listado.css";
 import { solicitarApi } from "../../services/api-cliente";
 import { inventarioMototaxisClasses as c } from "../inventario-mototaxis-page/inventario-mototaxis-page-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";
-import { dialogosModeloClasses as d, tonosPill } from "../inventario-mototaxis-page/dialogos-modelo-classes";
+import { dialogosModeloClasses as d, tonosPill } from "../../components/catalogo/dialogos-catalogo-classes";
 
 type Tipo = "BOLETA" | "FACTURA" | "NOTA_CREDITO_FACTURA" | "NOTA_DEBITO_FACTURA" | "NOTA_CREDITO_BOLETA" | "NOTA_DEBITO_BOLETA" | "GUIA_REMITENTE" | "NOTA_VENTA" | "ORDEN_SERVICIO" | "COTIZACION";
 type Serie = { id: string; tipoComprobante: Tipo; serie: string; activa: boolean; ultimoNumero: number };

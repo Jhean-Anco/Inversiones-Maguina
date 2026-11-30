@@ -138,7 +138,36 @@
   background: #fff;
 }
 .guia-modalidad label {
+  position: relative;
   cursor: pointer;
+}
+/* El radio cubre toda la opción: el toque siempre llega al input */
+.guia-modalidad-radio {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* Modalidad · placa · entrega en una fila */
+.guia-remision-editor .os-campos.guia-transporte {
+  grid-template-columns: 280px repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+.guia-transporte .guia-modalidad {
+  width: 100%;
+  height: 46px;
+  align-self: end;
+}
+.guia-transporte .guia-modalidad span {
+  height: 36px;
+}
+/* Privado no tiene fecha de entrega: la placa ocupa el espacio libre */
+.guia-transporte:not(:has(input[type="date"])) > .os-campo {
+  grid-column: span 2;
 }
 .guia-modalidad span {
   display: grid;
@@ -216,14 +245,93 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
   }
   .guia-linea-celda {
+    align-self: center;
     text-align: left;
   }
+  .guia-remision-editor .os-linea-quitar {
+    grid-column: 3;
+  }
 }
+/* Celular y tablet: los datos siguen montados (inputs no controlados) pero se ocultan en el resumen */
+.guia-oculto {
+  display: none !important;
+}
+
 @media (max-width: 760px) {
-  .guia-datos,
-  .guia-ubigeo,
-  .guia-remision-editor .os-campos.guia-campos,
+  /* Departamento · provincia · distrito en una línea; la dirección debajo */
+  .guia-ubigeo {
+    gap: 8px;
+  }
+  .guia-ubigeo > .os-campo {
+    min-width: 0;
+    font-size: 11px;
+  }
+  .guia-ubigeo .os-select select {
+    padding: 0 24px 0 8px;
+    font-size: 13px;
+    text-overflow: ellipsis;
+  }
+  .guia-ubigeo .os-select svg {
+    right: 6px;
+  }
+  /* Modalidad · placa · entrega en una línea; transportista/conductor debajo */
+  .guia-remision-editor .os-campos.guia-transporte {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .guia-transporte > .os-campo {
+    min-width: 0;
+    font-size: 11px;
+  }
+  .guia-transporte > .os-campo > input {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .guia-transporte .guia-modalidad span {
+    font-size: 12px;
+  }
+  /* Motivo a todo el ancho; fecha · peso · bultos en una línea de 3 columnas */
+  .guia-remision-editor .os-campos.guia-campos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .guia-remision-editor .os-campos.guia-campos > .os-campo:has(.os-select) {
+    grid-column: 1 / -1;
+  }
   .guia-remision-editor .os-campos.guia-campos-dos {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 560px) {
+  /* Tipo de documento · buscador en una sola línea */
+  .guia-remision-editor .os-cliente-fila {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  .guia-remision-editor .os-cliente-fila .os-select {
+    flex: none;
+  }
+  .guia-remision-editor .os-tarjeta-cabecera .os-titulo {
+    flex-wrap: wrap;
+  }
+  .guia-cambiar {
+    width: 100%;
+    margin-left: 0;
+  }
+  /* Comprobante de origen: datos de dos en dos */
+  .guia-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+  }
+  .guia-datos dd {
+    font-size: 13px;
+  }
+  .guia-guardar-conductor {
+    width: 100%;
+    justify-content: center;
+  }
+  .guia-remision-editor .os-importes .es-total dd {
+    font-size: 24px;
   }
 }

@@ -38,7 +38,7 @@ describe("OrdenServicioEditor", () => {
     render(<AlertasProvider><OrdenServicioEditor {...p} /></AlertasProvider>);
 
     expect(screen.getByText("Se creará como Abierta")).toBeTruthy();
-    await user.selectOptions(screen.getByLabelText("Tipo de documento para buscar"), "NOMBRE");
+    await user.selectOptions(screen.getByLabelText("Tipo de documento para buscar"), "RUC");
     await user.click(screen.getByRole("button", { name: "Buscar cliente" }));
     await user.click(screen.getByRole("button", { name: /Ana Prueba/ }));
     expect(p.cliente.onSeleccionar).toHaveBeenCalledWith(cliente);
@@ -94,6 +94,22 @@ describe("OrdenServicioEditor", () => {
     expect(p.catalogo.onAgregarReciente).toHaveBeenCalledWith(p.catalogo.recientes[0]);
   });
 
+  it("en celular y tablet separa los datos y el resumen en dos pantallas y emite sin imprimir", async () => {
+    const user = userEvent.setup();
+    const p = props(true);
+    p.recepcion.trabajadorId = "personal-1";
+    render(<AlertasProvider><OrdenServicioEditor {...p} pago={{ ...p.pago, soloEmitir: true, etiquetaGuardar: "Emitir orden" }} /></AlertasProvider>);
+
+    expect(screen.queryByRole("complementary", { name: "Resumen de la orden" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Continuar al resumen/ }));
+    expect(screen.getByRole("complementary", { name: "Resumen de la orden" })).toBeTruthy();
+    expect(screen.queryByText("Recepción del móvil")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Emitir orden" }));
+    expect(p.onSubmit).toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: /Volver a los datos/ }));
+    expect(screen.getByText("Recepción del móvil")).toBeTruthy();
+  });
+
   it("edita fechas y datos de recepción y muestra los documentos de un cliente seleccionado", () => {
     const p = props();
     p.cliente.seleccionado = { ...cliente, razonSocial: "Taller Ana", documentos: [{ tipoDocumento: "06", numeroDocumento: "20123456789" }, { tipoDocumento: "04", numeroDocumento: "AB123" }], direccion: "Av. Lima" };
@@ -103,7 +119,7 @@ describe("OrdenServicioEditor", () => {
     fireEvent.change(screen.getByLabelText("Fecha estimada de acabado"), { target: { value: "2026-11-29" } });
     fireEvent.change(screen.getByLabelText("Placa o identificador *"), { target: { value: "abc-123" } });
     fireEvent.change(screen.getAllByRole("combobox")[0], { target: { value: "personal-1" } });
-    fireEvent.change(screen.getByPlaceholderText(/Describe el estado/), { target: { value: "Rayón lateral" } });
+    fireEvent.change(screen.getByPlaceholderText(/Rayón en guardafango/), { target: { value: "Rayón lateral" } });
     fireEvent.change(screen.getByLabelText("Motivo de ingreso (opcional)"), { target: { value: "Mantenimiento" } });
 
     expect(p.orden.onFechaAcabado).toHaveBeenCalledWith("2026-11-29");

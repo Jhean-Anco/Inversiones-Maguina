@@ -169,4 +169,30 @@ describe("CatalogoAdminPage", () => {
     expect(await within(screen.getByRole("dialog", { name: "Nueva marca" })).findByText("No se pudo guardar la marca")).toBeTruthy();
     expect(screen.getByLabelText(/Nombre/)).toHaveProperty("value", "Kenda");
   });
+
+  it("avisa nombres duplicados y no guarda una edición sin cambios", async () => {
+    const user = userEvent.setup();
+    const { servicio } = prepararServicio();
+    render(<CatalogoAdminPage tipo="marca" ejemplo="Ej. Honda" servicio={servicio} mensajeCarga="Error" />);
+    await screen.findByText("Honda");
+    await user.click(screen.getByRole("button", { name: "Crear marca" }));
+    await user.type(screen.getByLabelText(/Nombre/), " yamaha ");
+    expect(screen.getByText("Ya existe una marca llamada «Yamaha» (inactiva).")).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText(/Se usa en/), "AMBOS");
+    expect((within(screen.getByRole("dialog", { name: "Nueva marca" })).getByRole("button", { name: "Crear marca" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.submit(screen.getByRole("dialog", { name: "Nueva marca" }).querySelector("form")!);
+    expect(servicio.guardar).not.toHaveBeenCalled();
+    await user.click(within(screen.getByRole("dialog", { name: "Nueva marca" })).getByRole("button", { name: "Cancelar" }));
+
+    await user.click(screen.getByRole("button", { name: "Editar marca Honda" }));
+    await user.click(within(screen.getByRole("dialog", { name: /Editar esta/ })).getByRole("button", { name: /editar/i }));
+    const dialogo = screen.getByRole("dialog", { name: "Editar marca" });
+    expect(within(dialogo).getByLabelText("Datos actuales de la marca").textContent).toContain("Repuestos y mototaxis");
+    const guardarCambios = within(dialogo).getByRole("button", { name: "Guardar cambios" }) as HTMLButtonElement;
+    expect(guardarCambios.disabled).toBe(true);
+    expect(within(dialogo).queryByText("Cambios sin guardar")).toBeNull();
+    await user.type(screen.getByLabelText(/Nombre/), " Motor");
+    expect(within(dialogo).getByText("Cambios sin guardar")).toBeTruthy();
+    expect(guardarCambios.disabled).toBe(false);
+  });
 });

@@ -5,7 +5,7 @@ import { BotonAccion } from "../../components/ui/boton-accion";
 import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maestro";
 import { useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { servicioFinanzas, type CuentaFinanciera, type DatosCuentaFinanciera } from "../../services/finanzas.service";
-import { dialogosModeloClasses as d, tonosPill } from "../inventario-mototaxis-page/dialogos-modelo-classes";
+import { dialogosModeloClasses as d, tonosPill } from "../../components/catalogo/dialogos-catalogo-classes";
 import { cotizacionesListadoClasses as c } from "../ordenes-cotizaciones-page/cotizaciones-tabla-classes";
 import { ordenesListadoClasses as o } from "../ordenes-servicio-page/ordenes-tabla-classes";
 import { ventasClasses as v } from "../ventas-page/ventas-classes";

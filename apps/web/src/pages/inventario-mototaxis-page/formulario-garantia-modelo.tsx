@@ -4,7 +4,7 @@ import { servicioMototaxis, type ModeloMototaxi } from "../../services/mototaxis
 import { Dialogo } from "../../components/ui/dialogo/dialogo";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { Save } from "lucide-react";
-import { Campo, clasesBoton, Contador, TarjetaFormulario } from "./campos-modelo";
+import { Campo, clasesBoton, Contador, TarjetaFormulario } from "../../components/catalogo/campos-catalogo";
 import { useErroresValidacion } from "../../hooks/use-errores-validacion";
 
 type Props = { modelo: ModeloMototaxi; puedeEditar: boolean; alCerrar: () => void; alGuardar: () => void };

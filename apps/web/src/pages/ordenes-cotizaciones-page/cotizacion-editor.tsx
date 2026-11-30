@@ -1,6 +1,6 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
-import { CalendarClock, MessageSquareText, Plus, Printer, Search, UserPlus, X } from "lucide-react";
-import type { KeyboardEvent } from "react";
+import { ArrowLeft, ArrowRight, CalendarClock, MessageSquareText, Plus, Printer, Search, Send, UserPlus, X } from "lucide-react";
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import type { ClienteRegistrado, ProductoParaIngreso } from "../../services/ingresos.service";
 import { importeLineaCotizacion, type calcularTotalesCotizacion } from "./gestion-utils";
@@ -59,6 +59,8 @@ type CotizacionEditorProps = {
   onGuardar: () => void;
   guardando: boolean;
   editando: boolean;
+  /** Celular y tablet: dos pantallas (datos y resumen) y la cotización solo se emite; se imprime desde el listado. */
+  soloEmitir?: boolean;
 };
 
 const LIMITE_OBSERVACION = 2000;
@@ -66,7 +68,7 @@ const diasEntre = (desde: string, hasta: string) => Math.round((new Date(`${hast
 const iniciales = (nombre: string | null | undefined) => (nombre ?? "").trim().split(/\s+/).slice(0, 2).map((parte) => parte[0] ?? "").join("").toLocaleUpperCase("es-PE") || "?";
 const nombreDocumento = (tipo: string) => tipo === "RUC" ? "RUC" : tipo === "DNI" ? "DNI" : tipo;
 
-export function CotizacionEditor({ productos, buscandoProductos, productosRecientes, onAgregarProductoReciente, busquedaProducto, onBusquedaProductoChange, onAgregarProducto, onCrearRepuesto, dinero, fechaEmision, consultandoSerie, errorConsultaSerie, codigoPrevisualizado, cliente, clienteInicialId = null, clienteInicialNombre = null, nombreCliente, tipoDocumentoBusqueda, onTipoDocumentoBusquedaChange, clienteBusqueda, onClienteBusquedaChange, clienteBusquedaConsultada, onBuscarCliente, onKeyDownBusquedaCliente, buscandoClientes, clientes, onSeleccionarCliente, onLimpiarCliente, onAgregarCliente, vigenteHasta, onVigenteHastaChange, lineas, onAgregarServicio, onActualizarLinea, onEliminarLinea, observacion, onObservacionChange, totales, onCerrar, onGuardar, guardando, editando }: CotizacionEditorProps) {
+export function CotizacionEditor({ productos, buscandoProductos, productosRecientes, onAgregarProductoReciente, busquedaProducto, onBusquedaProductoChange, onAgregarProducto, onCrearRepuesto, dinero, fechaEmision, consultandoSerie, errorConsultaSerie, codigoPrevisualizado, cliente, clienteInicialId = null, clienteInicialNombre = null, nombreCliente, tipoDocumentoBusqueda, onTipoDocumentoBusquedaChange, clienteBusqueda, onClienteBusquedaChange, clienteBusquedaConsultada, onBuscarCliente, onKeyDownBusquedaCliente, buscandoClientes, clientes, onSeleccionarCliente, onLimpiarCliente, onAgregarCliente, vigenteHasta, onVigenteHastaChange, lineas, onAgregarServicio, onActualizarLinea, onEliminarLinea, observacion, onObservacionChange, totales, onCerrar, onGuardar, guardando, editando, soloEmitir = false }: CotizacionEditorProps) {
   const consulta = busquedaProducto.trim();
   const consultaCliente = clienteBusqueda.trim();
   const nombreElegido = cliente ? nombreCliente(cliente) : clienteInicialNombre;
@@ -77,6 +79,14 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
   const grupos = (["PRODUCTO", "SERVICIO"] as const)
     .map((tipo) => ({ tipo, items: lineasIndexadas.filter(({ linea }) => linea.tipo === tipo) }))
     .filter((grupo) => grupo.items.length > 0);
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const verDatos = !soloEmitir || paso === 1;
+  const verResumen = !soloEmitir || paso === 2;
+  const cambiarPaso = (evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) => {
+    if (destino === 2 && !evento.currentTarget.form?.reportValidity()) return;
+    evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
+    setPaso(destino);
+  };
 
   const renderizarLinea = ({ linea, indice }: { linea: LineaCotizacion; indice: number }) => {
     const esServicio = linea.tipo === "SERVICIO";
@@ -107,19 +117,19 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
   };
 
   return <div className="os-editor" aria-label="Formulario de cotización">
-    <div className="os-formulario">
+    <form className="os-formulario" onSubmit={(evento) => evento.preventDefault()}>
       <div className="os-indicadores">
         <span className={`os-chip ${tonoAbierta.caja}`}><i className={tonoAbierta.punto} aria-hidden="true" />{editando ? "Editando cotización" : "Se creará como Abierta"}</span>
         <div className="os-numero"><span>N.° DE COTIZACIÓN</span><strong>{consultandoSerie ? "Consultando serie…" : errorConsultaSerie ? "Error de serie" : codigoPrevisualizado ?? "FALTA CONFIGURAR SERIE"}</strong></div>
       </div>
 
-      <div className="os-disposicion">
-        <div className="os-columna">
+      <div className={`os-disposicion${soloEmitir ? " es-pasos" : ""}`}>
+        {verDatos && <div className="os-columna">
           <section className="os-tarjeta" aria-labelledby="cotizacion-titulo-datos">
             <div className="os-tarjeta-cabecera">
               <div className="os-titulo"><span className="os-paso" aria-hidden="true">1</span><h3 id="cotizacion-titulo-datos">Datos de la cotización</h3></div>
             </div>
-            <div className="os-campos grid-cols-2! max-[760px]:grid-cols-1!">
+            <div className="os-campos grid-cols-2! ">
               <label className="os-campo">Fecha de emisión<input type="date" value={fechaEmision} disabled aria-readonly="true" /></label>
               <label className="os-campo">Válida hasta *<input type="date" min={fechaEmision} value={vigenteHasta} onChange={(evento) => onVigenteHastaChange(evento.target.value)} required /></label>
             </div>
@@ -139,9 +149,9 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
                 <button className="os-cliente-cambiar" type="button" aria-label="Cambiar cliente" title="Cambiar cliente" onClick={onLimpiarCliente}><X aria-hidden="true" size={18} /></button>
               </div> : <div className="os-cliente-buscador">
                 <div className="os-cliente-fila">
-                  <select aria-label="Tipo de documento para buscar" value={tipoDocumentoBusqueda} onChange={(evento) => onTipoDocumentoBusquedaChange(evento.target.value as TipoDocumentoBusqueda)}><option value="DNI">DNI</option><option value="RUC">RUC</option><option value="NOMBRE">Nombre</option></select>
+                  <select aria-label="Tipo de documento para buscar" value={tipoDocumentoBusqueda} onChange={(evento) => onTipoDocumentoBusquedaChange(evento.target.value as TipoDocumentoBusqueda)}><option value="DNI">DNI</option><option value="RUC">RUC</option></select>
                   <input id="cotizacion-cliente-busqueda" autoComplete="off" inputMode={tipoDocumentoBusqueda === "NOMBRE" ? "text" : "numeric"} maxLength={tipoDocumentoBusqueda === "DNI" ? 8 : tipoDocumentoBusqueda === "RUC" ? 11 : 120} value={clienteBusqueda} onChange={(evento) => onClienteBusquedaChange(evento.target.value)} onKeyDown={onKeyDownBusquedaCliente} placeholder={tipoDocumentoBusqueda === "NOMBRE" ? "Buscar por nombre" : `Ingresa ${tipoDocumentoBusqueda}`} aria-label={tipoDocumentoBusqueda === "NOMBRE" ? "Nombre del cliente" : `Número de ${tipoDocumentoBusqueda}`} required />
-                  <button className="os-boton-oscuro" type="button" onClick={onBuscarCliente} disabled={buscandoClientes}><Search aria-hidden="true" size={16} strokeWidth={2} />{buscandoClientes ? "Buscando…" : "Buscar cliente"}</button>
+                  <button className="os-boton-oscuro" type="button" onClick={onBuscarCliente} disabled={buscandoClientes}><Search aria-hidden="true" size={16} strokeWidth={2} /><span className="os-boton-texto">{buscandoClientes ? "Buscando…" : "Buscar cliente"}</span></button>
                   <button className="os-boton-icono" type="button" aria-label="Agregar cliente" title="Agregar cliente" onClick={onAgregarCliente}><UserPlus aria-hidden="true" size={20} strokeWidth={1.9} /></button>
                 </div>
                 {clientes.length > 0 && <ul className="os-cliente-resultados" aria-label="Resultados de clientes">
@@ -204,20 +214,25 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
               </label>
             </div>
           </section>
-        </div>
+          {soloEmitir && <div className="os-acciones os-acciones-paso">
+            <button className="os-guardar" type="button" onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+            <button className="os-cancelar" type="button" disabled={guardando} onClick={onCerrar}>Cancelar</button>
+          </div>}
+        </div>}
 
-        <aside className="os-resumen" aria-label="Resumen de la cotización">
+        {verResumen && <aside className="os-resumen" aria-label="Resumen de la cotización">
+          {soloEmitir && <button className="os-volver" type="button" disabled={guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
           <h3>Resumen de la cotización</h3>
           <dl className="os-importes" aria-label="Importe total de la cotización">
             <div className="es-total"><dt>Total de la cotización</dt><dd>{dinero(totales.total)}</dd></div>
           </dl>
           {dias !== null && dias >= 0 && <div className="os-saldo"><span><CalendarClock aria-hidden="true" size={14} className="mr-1 inline align-[-2px]" />Vigencia</span><strong>{dias} {dias === 1 ? "día" : "días"}</strong></div>}
           <div className="os-acciones">
-            <button className="os-guardar" type="button" disabled={guardando || sinSerie} onClick={onGuardar}><Printer aria-hidden="true" size={18} />{guardando ? "Guardando…" : "Imprimir cotización"}</button>
+            <button className="os-guardar" type="button" disabled={guardando || sinSerie} onClick={onGuardar}>{soloEmitir ? <Send aria-hidden="true" size={18} /> : <Printer aria-hidden="true" size={18} />}{soloEmitir ? (guardando ? "Emitiendo…" : "Emitir cotización") : (guardando ? "Guardando…" : "Imprimir cotización")}</button>
             <button className="os-cancelar" type="button" disabled={guardando} onClick={onCerrar}>Cancelar</button>
           </div>
-        </aside>
+        </aside>}
       </div>
-    </div>
+    </form>
   </div>;
 }

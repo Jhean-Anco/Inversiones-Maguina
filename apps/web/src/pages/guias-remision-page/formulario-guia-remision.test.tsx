@@ -4,11 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FormularioGuiaRemision } from "./formulario-guia-remision";
 
-const mocks = vi.hoisted(() => ({ numeraciones: vi.fn(), emitir: vi.fn(), preparar: vi.fn(), imprimir: vi.fn(), alertasError: vi.fn(), omitirDatos: false, cliente: "Ana Pérez" }));
+const mocks = vi.hoisted(() => ({ numeraciones: vi.fn(), emitir: vi.fn(), preparar: vi.fn(), imprimir: vi.fn(), alertasError: vi.fn(), alertasExito: vi.fn(), omitirDatos: false, cliente: "Ana Pérez" }));
 vi.mock("../../services/ingresos.service", () => ({ servicioIngresos: { numeraciones: mocks.numeraciones, emitirGuia: mocks.emitir } }));
-vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", () => ({ NotificacionFlotante: ({ mensaje }: { mensaje: string }) => <p role="alert">{mensaje}</p>, useAlertas: () => ({ error: mocks.alertasError, mostrar: vi.fn() }) }));
+vi.mock("../../components/ui/notificacion-flotante/notificacion-flotante", () => ({ NotificacionFlotante: ({ mensaje }: { mensaje: string }) => <p role="alert">{mensaje}</p>, useAlertas: () => ({ error: mocks.alertasError, exito: mocks.alertasExito, mostrar: vi.fn() }) }));
 vi.mock("../../hooks/use-confirmar-cancelacion-formulario", () => ({ useConfirmarCancelacionFormulario: (_form: unknown, _cancel: () => void, _nombre: string) => ({ solicitarCancelacion: vi.fn(), dialogo: null }) }));
-vi.mock("../../impresion/use-impresion-al-emitir", () => ({ useImprimirAlEmitir: () => ({ preparar: mocks.preparar, imprimir: mocks.imprimir }) }));
+vi.mock("../../impresion/use-imprimir-al-emitir", () => ({ useImprimirAlEmitir: () => ({ preparar: mocks.preparar, imprimir: mocks.imprimir }) }));
 vi.mock("../../impresion/use-impresion", () => ({ mensajeErrorImpresion: (e: unknown) => e instanceof Error ? e.message : "Error de impresión" }));
 vi.mock("./documento-guia", () => ({ documentoDeGuia: (guia: unknown) => guia }));
 vi.mock("./comprobante-guia", () => ({ ComprobanteGuia: ({ alCambiar }: { alCambiar: (documento: unknown) => void }) => <button type="button" onClick={() => alCambiar({ id: "doc-1", codigo: "B001-7", tipoComprobante: "BOLETA", clienteNombreCompleto: mocks.cliente, detalles: [{ id: "d1" }] })}>Elegir documento</button> }));
@@ -18,9 +18,14 @@ vi.mock("./ruta-guia", () => ({ RutaGuia: () => mocks.omitirDatos ? null : <><se
 vi.mock("./transporte-guia", () => ({ DatosTrasladoGuia: () => mocks.omitirDatos ? null : <><select name="motivoTraslado"><option value="01">Venta</option></select><input name="pesoBrutoTotal" value="1" readOnly /><input name="numeroBultos" value="1" readOnly /></>, TransporteGuia: () => mocks.omitirDatos ? null : <><select name="tipoTransporte" defaultValue="01"><option value="01">Público</option><option value="02">Privado</option></select><select name="transportistaId" defaultValue=""><option value="">Seleccione</option><option value="t1">Transporte Uno</option></select><select name="conductorId" defaultValue="c1"><option value="c1">Chofer Uno</option></select><input name="placa" defaultValue="ABC123" /></> }));
 
 const numeraciones = { GUIA_REMITENTE: { codigo: "T001-99" } };
+function fijarViewport(ancho: number, alto: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: ancho });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: alto });
+}
 
 describe("formulario-guia-remision", () => {
   beforeEach(() => {
+    fijarViewport(1366, 768);
     vi.clearAllMocks();
     mocks.omitirDatos = false;
     mocks.cliente = "Ana Pérez";
@@ -73,10 +78,34 @@ describe("formulario-guia-remision", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("No se pudo consultar la serie");
     expect((screen.getByRole("button", { name: "Imprimir guía" }) as HTMLButtonElement).disabled).toBe(true);
   });
+  it("en celular separa datos y resumen, y emite sin imprimir", async () => {
+    fijarViewport(390, 800);
+    const user = userEvent.setup();
+    mocks.emitir.mockResolvedValueOnce({ id: "g1", tipo: "REMITENTE", codigo: "T001-99", estado: "EMITIDO", mensaje: "Aceptada" });
+    const { container } = render(<FormularioGuiaRemision alCancelar={vi.fn()} alEmitir={vi.fn()} />);
+    await screen.findByText("T001-99");
+    expect(screen.queryByLabelText("Resumen de la guía")).toBeNull();
+    expect((screen.getByRole("button", { name: "Continuar al resumen" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Elegir documento" }));
+    await user.click(screen.getByRole("button", { name: "Añadir bien" }));
+    await user.selectOptions(container.querySelector('select[name="transportistaId"]')!, "t1");
+    await user.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    expect(screen.getByLabelText("Resumen de la guía")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Volver a los datos" }));
+    expect(screen.queryByLabelText("Resumen de la guía")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Continuar al resumen" }));
+    await user.click(screen.getByRole("button", { name: "Emitir guía" }));
+    await waitFor(() => expect(mocks.emitir).toHaveBeenCalledWith(expect.objectContaining({ transportistaId: "t1", items: [{ detalleId: "d1", cantidad: "1" }] })));
+    expect(mocks.preparar).not.toHaveBeenCalled();
+    expect(mocks.imprimir).not.toHaveBeenCalled();
+    expect(mocks.alertasExito).toHaveBeenCalledWith("Guía T001-99 emitida. Puedes imprimirla desde el listado.");
+    expect(screen.queryByRole("button", { name: /Reimprimir/ })).toBeNull();
+  });
 });
 
 describe("formulario de guías: requisitos de traslado e impresión", () => {
   beforeEach(() => {
+    fijarViewport(1366, 768);
     vi.resetAllMocks();
     mocks.omitirDatos = false;
     mocks.cliente = "Ana Pérez";
