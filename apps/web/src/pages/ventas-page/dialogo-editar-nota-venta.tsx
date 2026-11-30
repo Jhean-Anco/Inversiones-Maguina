@@ -1,3 +1,4 @@
+import { BotonAgregarServicio } from "../../components/servicios/use-selector-servicio";
 import { Dialogo } from "../../components/ui/dialogo/dialogo";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { lineaDeServicio, lineaDesdeMototaxi, lineaDesdeProducto } from "../../domain/ingresos/edicion-nota-venta";
@@ -57,7 +58,7 @@ export function DialogoEditarNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar
                 <BuscadorEdicionNota etiqueta="Agregar repuesto" buscar={(texto) => servicioIngresos.buscarProductos(texto, false, false, true)}
                   describir={(producto) => ({ id: producto.presentacionId, titulo: producto.nombre, detalle: `${producto.presentacion} - ${soles(producto.precio)}` })}
                   onElegir={(producto) => edicion.agregarLinea(lineaDesdeProducto(nuevaClave(), producto))} />
-                <button type="button" className="erp-btn erp-btn--secondary justify-self-start" onClick={() => edicion.agregarLinea(lineaDeServicio(nuevaClave()))}>Agregar servicio</button>
+                <BotonAgregarServicio className="erp-btn erp-btn--secondary justify-self-start" alAgregar={(datos) => edicion.agregarLinea(lineaDeServicio(nuevaClave(), datos))}>Agregar servicio</BotonAgregarServicio>
               </>}
           <label className={rotulo}>Observación<textarea className="min-h-20 rounded-xl border border-[#c5d1db] p-3 text-sm font-medium text-[#142b42]" maxLength={1000} value={formulario.observacion} onChange={(evento) => edicion.cambiar({ observacion: evento.target.value })} /></label>
           {edicion.requiereDevolucion && <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[#27445f]">

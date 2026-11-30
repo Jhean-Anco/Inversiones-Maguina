@@ -85,7 +85,10 @@ describe("órdenes de servicio y cotizaciones: validaciones de entrada", () => {
   test("rechaza cuerpos inválidos y clientes con formato incorrecto", async () => {
     await rechazaCon(servicio.crearOrdenServicio(null, usuarioId), BadRequestException, /Completa los datos de la orden/);
     await rechazaCon(servicio.crearOrdenServicio([], usuarioId), BadRequestException, /Completa los datos de la orden/);
-    await rechazaCon(servicio.crearOrdenServicio({ clienteId: "x" }, usuarioId), BadRequestException, /Selecciona un cliente para la orden/);
+    await rechazaCon(servicio.crearOrdenServicio({ clienteId: "x" }, usuarioId), BadRequestException, /cliente seleccionado no es válido/);
+    // Sin cliente la orden sigue validándose: el cliente es opcional.
+    await rechazaCon(servicio.crearOrdenServicio({ clienteId: null }, usuarioId), BadRequestException, /placa/);
+    await rechazaCon(servicio.crearOrdenServicio({}, usuarioId), BadRequestException, /placa/);
     await rechazaCon(servicio.actualizarOrdenServicio(randomUUID(), "x", usuarioId), BadRequestException, /actualización no son válidos/);
     await rechazaCon(servicio.emitirOrdenServicio(randomUUID(), null, usuarioId), BadRequestException, /Elige el comprobante/);
     await rechazaCon(servicio.crearCotizacion(undefined, usuarioId), BadRequestException, /Completa la cotización/);

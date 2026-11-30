@@ -53,6 +53,7 @@ export const elementosAside: ModuloAside[] = [
     hijos: [
       { nombre: "Categorías", ruta: "/inventario/categorias", permiso: "INVENTARIO.LEER" },
       { nombre: "Marcas", ruta: "/inventario/marcas", permiso: "INVENTARIO.LEER" },
+      { nombre: "Servicios", ruta: "/inventario/servicios", permiso: "INVENTARIO.LEER" },
     ],
   },
   {

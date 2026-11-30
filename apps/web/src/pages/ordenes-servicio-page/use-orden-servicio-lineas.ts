@@ -1,3 +1,4 @@
+import type { ServicioElegido } from "../../services/inventario/servicios-catalogo.service";
 import { useState } from "react";
 import type { ProductoParaIngreso } from "../../services/ingresos.service";
 import type { LineaOrden } from "./types";
@@ -55,15 +56,15 @@ export function useOrdenServicioLineas({ setBusquedaProducto, setProductos }: Us
     }
   }
 
-  function agregarServicio() {
+  function agregarServicio(datos?: ServicioElegido) {
     if (lineas.some(lineaServicioIncompleta)) {
       setErrorServicio("Completa el servicio actual antes de agregar otro.");
       return;
     }
     const indiceNuevo = lineas.length;
     setLineas((actuales) => [...actuales, {
-      tipo: "SERVICIO", descripcion: "", nombreVisible: "", cantidad: "1",
-      precioUnitario: "", descuento: "0", afectacionIgv: "GRAVADO",
+      tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", nombreVisible: datos?.descripcion ?? "", cantidad: "1",
+      precioUnitario: datos?.precio ?? "", descuento: "0", afectacionIgv: datos?.afectacionIgv ?? "GRAVADO",
     }]);
     setErrorServicio("");
     window.requestAnimationFrame(() => {

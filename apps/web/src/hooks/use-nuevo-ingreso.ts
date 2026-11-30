@@ -1,3 +1,4 @@
+import type { ServicioElegido } from "../services/inventario/servicios-catalogo.service";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ErrorApi } from "../services/api-cliente";
@@ -114,18 +115,18 @@ export function useNuevoIngreso(tipoVenta: TipoVenta = "REPUESTOS") {
       setError(problema instanceof Error ? problema.message : "No se pudo actualizar la mototaxi reciente.");
     } finally { setBuscandoMototaxis(false); }
   }
-  function agregarServicio() { if (tipoVenta !== "REPUESTOS") return; if (lineas.some((linea) => linea.tipo === "SERVICIO" && (!linea.descripcion.trim() || !Number.isFinite(Number(linea.cantidad)) || Number(linea.cantidad) <= 0 || !Number.isFinite(Number(linea.precio)) || Number(linea.precio) < 0))) { setError("Completa el servicio actual antes de agregar otro."); return; } const clave = nuevoUuid(); setLineas((actuales) => [...actuales, { clave, tipo: "SERVICIO", descripcion: "", cantidad: "1", precio: "0.00", descuento: "0.00", afectacionIgv: "GRAVADO" }]); }
+  function agregarServicio(datos?: ServicioElegido) { if (tipoVenta !== "REPUESTOS") return; if (lineas.some((linea) => linea.tipo === "SERVICIO" && (!linea.descripcion.trim() || !Number.isFinite(Number(linea.cantidad)) || Number(linea.cantidad) <= 0 || !Number.isFinite(Number(linea.precio)) || Number(linea.precio) < 0))) { setError("Completa el servicio actual antes de agregar otro."); return; } const clave = nuevoUuid(); setLineas((actuales) => [...actuales, { clave, tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", cantidad: "1", precio: datos?.precio ?? "0.00", descuento: "0.00", afectacionIgv: datos?.afectacionIgv ?? "GRAVADO" }]); }
   function actualizarLinea(clave: string, cambios: Partial<LineaCarrito>) { setLineas((actuales) => actuales.map((linea) => linea.clave === clave ? { ...linea, ...cambios } as LineaCarrito : linea)); }
-  async function cargarOrdenServicio(datos: { id: string; codigo: string; clienteId: string; clienteNombre: string; motivo: string; adelantoMedioPago: string | null; tipoComprobante: "BOLETA" | "FACTURA" | "NOTA_VENTA"; detalles: Record<string, unknown>[] }) {
+  async function cargarOrdenServicio(datos: { id: string; codigo: string; clienteId: string | null; clienteNombre: string | null; motivo: string; adelantoMedioPago: string | null; tipoComprobante: "BOLETA" | "FACTURA" | "NOTA_VENTA"; detalles: Record<string, unknown>[] }) {
     setOrdenServicioId(datos.id);
     claveIdempotencia.current = datos.id;
     setError(""); setExito(null); setTipoComprobante(datos.tipoComprobante); setCondicionPago("CONTADO"); setImportePagoInicial(""); setFecha(fechaHoy());
     if (datos.adelantoMedioPago) setMedioPago(datos.adelantoMedioPago);
-    const clientesEncontrados = await servicioIngresos.buscarClientes(datos.clienteNombre);
-    const cliente = clientesEncontrados.find((item) => item.id === datos.clienteId);
-    if (!cliente) throw new Error("No se pudo cargar el cliente asociado a la orden. Búscalo nuevamente en la venta.");
-    clientes.seleccionarCliente(cliente);
-    if (datos.tipoComprobante === "FACTURA") {
+    // Orden sin cliente: se elige en la venta.
+    const cliente = datos.clienteId ? (await servicioIngresos.buscarClientes(datos.clienteNombre ?? "")).find((item) => item.id === datos.clienteId) : null;
+    if (datos.clienteId && !cliente) throw new Error("No se pudo cargar el cliente asociado a la orden. Búscalo nuevamente en la venta.");
+    if (cliente) clientes.seleccionarCliente(cliente);
+    if (cliente && datos.tipoComprobante === "FACTURA") {
       const documentoRuc = cliente.documentos?.find((item) => item.tipoDocumento === "06") ?? (cliente.tipoDocumento === "06" ? { tipoDocumento: cliente.tipoDocumento, numeroDocumento: cliente.numeroDocumento } : null);
       if (documentoRuc) { actualizarCampoNubefact("cliente_tipo_de_documento", "6"); actualizarCampoNubefact("cliente_numero_de_documento", documentoRuc.numeroDocumento); }
     }

@@ -230,25 +230,21 @@ async function ventasPorClaves(claves: string[]) {
     .from(esquema.ingresos).where(inArray(esquema.ingresos.claveIdempotencia, claves));
 }
 
-test("venta rechazada por stock insuficiente revierte cabecera, detalle y movimientos en PostgreSQL", async () => {
+test("venta sin existencias suficientes se registra y deja el saldo en negativo", async () => {
   const producto = await crearProductoConStock(1);
   const datos = datosVenta(producto.presentacionId, 2);
-
-  await assert.rejects(
-    () => servicio.crear(datos, usuarioId),
-    (error) => error instanceof BadRequestException && /Stock insuficiente/.test(error.message),
-  );
+  await servicio.crear(datos, usuarioId);
 
   const [saldo] = await db.select({ cantidad: esquema.saldosStock.cantidad }).from(esquema.saldosStock)
     .where(eq(esquema.saldosStock.productoId, producto.productoId));
-  const [movimientos] = await db.select({ total: esquema.movimientosStock.id }).from(esquema.movimientosStock)
+  const movimientos = await db.select({ cantidad: esquema.movimientosStock.cantidadBase }).from(esquema.movimientosStock)
     .where(and(eq(esquema.movimientosStock.productoId, producto.productoId), eq(esquema.movimientosStock.origenTipo, "INGRESO")));
-  assert.equal(Number(saldo.cantidad), 1);
-  assert.equal(movimientos, undefined);
-  assert.deepEqual(await ventasPorClaves([datos.idempotencyKey]), []);
+  assert.equal(Number(saldo.cantidad), -1);
+  assert.deepEqual(movimientos.map((fila) => Number(fila.cantidad)), [2]);
+  assert.equal((await ventasPorClaves([datos.idempotencyKey])).length, 1);
 });
 
-test("dos ventas concurrentes por la última unidad producen una sola venta y un saldo final coherente", async () => {
+test("dos ventas concurrentes por la última unidad se registran ambas y el saldo cuadra", async () => {
   const producto = await crearProductoConStock(1);
   const primera = datosVenta(producto.presentacionId, 1);
   const segunda = datosVenta(producto.presentacionId, 1);
@@ -257,19 +253,23 @@ test("dos ventas concurrentes por la última unidad producen una sola venta y un
     servicio.crear(segunda, usuarioId),
   ]);
 
-  assert.equal(resultados.filter((resultado) => resultado.status === "fulfilled").length, 1);
-  const rechazada = resultados.find((resultado) => resultado.status === "rejected");
-  assert.ok(rechazada && rechazada.status === "rejected");
-  assert.ok(rechazada.reason instanceof BadRequestException);
-  assert.match(rechazada.reason.message, /Stock insuficiente/);
-
+  assert.equal(resultados.filter((resultado) => resultado.status === "fulfilled").length, 2);
   const [saldo] = await db.select({ cantidad: esquema.saldosStock.cantidad }).from(esquema.saldosStock)
     .where(eq(esquema.saldosStock.productoId, producto.productoId));
-  assert.equal(Number(saldo.cantidad), 0);
-  assert.equal((await ventasPorClaves([primera.idempotencyKey, segunda.idempotencyKey])).length, 1);
+  assert.equal(Number(saldo.cantidad), -1);
+  assert.equal((await ventasPorClaves([primera.idempotencyKey, segunda.idempotencyKey])).length, 2);
   const movimientos = await db.select({ id: esquema.movimientosStock.id }).from(esquema.movimientosStock)
     .where(and(eq(esquema.movimientosStock.productoId, producto.productoId), eq(esquema.movimientosStock.origenTipo, "INGRESO")));
-  assert.equal(movimientos.length, 1);
+  assert.equal(movimientos.length, 2);
+});
+
+test("vender un repuesto que nunca tuvo compras crea su saldo en negativo", async () => {
+  const producto = await crearProductoConStock(1);
+  await db.delete(esquema.saldosStock).where(eq(esquema.saldosStock.productoId, producto.productoId));
+  await servicio.crear(datosVenta(producto.presentacionId, 3), usuarioId);
+  const [saldo] = await db.select({ cantidad: esquema.saldosStock.cantidad }).from(esquema.saldosStock)
+    .where(eq(esquema.saldosStock.productoId, producto.productoId));
+  assert.equal(Number(saldo.cantidad), -3);
 });
 
 test("dos solicitudes concurrentes con la misma clave de idempotencia solo descuentan stock una vez", async () => {

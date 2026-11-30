@@ -5,6 +5,7 @@ import type { ProductoParaIngreso } from "../../services/ingresos.service";
 import type { CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
 import type { LineaOrden } from "./types";
 import { OrdenServicioDetalle } from "./orden-servicio-detalle";
+vi.mock("../../components/servicios/use-selector-servicio", () => ({ BotonAgregarServicio: ({ className, alAgregar, children }: { className: string; alAgregar: () => void; children: React.ReactNode }) => <button type="button" className={className} onClick={() => alAgregar()}>{children}</button> }));
 
 const reciente: CatalogoReciente = { id: "pres-1", nombre: "Filtro de aire", codigo: "FIL-01", detalle: "Unidad" };
 const producto = { productoId: "prod-1", codigo: "FIL-01", nombre: "Filtro de aire", marca: "Marca", afectoIgv: true, afectacionIgv: "GRAVADO", presentacionId: "pres-1", presentacion: "Unidad", unidadCodigo: "NIU", unidad: "Unidad", factorAUnidadBase: "1", precio: "18.5", stockBase: "5", listaPrecioCodigo: "GENERAL", listaPrecioNombre: "General" } as ProductoParaIngreso;

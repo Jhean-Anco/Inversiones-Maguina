@@ -1,3 +1,4 @@
+import type { ServicioElegido } from "../../services/inventario/servicios-catalogo.service";
 import "./orden-servicio-editor.css";
 import { ArrowLeft, ArrowRight, ChevronDown, ClipboardList, Lock, Printer, Search, Send, UserPlus, X } from "lucide-react";
 import { useState, type MouseEvent } from "react";
@@ -60,7 +61,7 @@ type OrdenServicioEditorProps = {
     recientes: CatalogoReciente[];
     buscando: boolean;
     onAgregarReciente: (item: CatalogoReciente) => void;
-    onAgregarServicio: () => void;
+    onAgregarServicio: (datos?: ServicioElegido) => void;
     onAgregarProducto: (producto: ProductoParaIngreso) => void;
     onActualizarLinea: (indice: number, cambios: Partial<LineaOrden>) => void;
     onQuitarLinea: (indice: number) => void;
@@ -133,7 +134,7 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
                 <input type="date" value={orden.fechaAcabado} min={orden.fechaRecepcion} onChange={(evento) => orden.onFechaAcabado(evento.target.value)} required />
               </label>
               <label className="os-campo">{edicion ? "Placa o identificador" : "Placa o identificador *"}
-                <input className="os-placa" value={vehiculo.datos.placa} disabled={edicion} onChange={(evento) => vehiculo.onChange({ ...vehiculo.datos, placa: evento.target.value.toLocaleUpperCase("es-PE") })} placeholder="Ej. ABC-123" required />
+                <input className="os-placa" value={vehiculo.datos.placa} disabled={edicion} onChange={(evento) => vehiculo.onChange({ ...vehiculo.datos, placa: evento.target.value.toLocaleUpperCase("es-PE") })} placeholder="Placa o código" required />
               </label>
               <label className="os-campo">
                 Encargado de revisar el móvil *
@@ -155,11 +156,11 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
               </label>
             </div>
             <div className="os-cliente">
-              <label className="os-etiqueta" htmlFor="orden-cliente-busqueda">{edicion ? "Cliente" : "Cliente *"}</label>
+              <label className="os-etiqueta" htmlFor="orden-cliente-busqueda">Cliente (opcional)</label>
               {orden.activa ? (
                 <div className="os-cliente-fijo">
-                  <span className="os-avatar" aria-hidden="true">{iniciales(orden.activa.clienteNombre)}</span>
-                  <strong>{orden.activa.clienteNombre}</strong>
+                  <span className="os-avatar" aria-hidden="true">{iniciales(orden.activa.clienteNombre ?? "Sin cliente")}</span>
+                  <strong>{orden.activa.clienteNombre || "Sin cliente"}</strong>
                   <span className="os-cliente-asignado"><Lock aria-hidden="true" size={14} />Asignado a la orden</span>
                 </div>
               ) : cliente.seleccionado ? (

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException } from "@nest
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db, garantiasVentasMototaxis, ingresos, ingresosDetalle, movimientosStock, reclamosGarantiaMototaxis, saldosStock } from "@magina/database";
 import { bloquearModelos, moverSaldoModelo } from "../mototaxis/inventario-modelos";
+import { cantidadBaseDevueltaPorNotas } from "./devolucion-stock";
 
 type Transaccion = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -49,6 +50,10 @@ export async function revertirEfectosVenta(tx: Transaccion, ventaId: string, usu
     const [yaDevuelta] = await tx.select({ id: movimientosStock.id }).from(movimientosStock)
       .where(and(eq(movimientosStock.origenTipo, ORIGEN_ANULACION_VENTA), eq(movimientosStock.origenDetalleId, salida.detalleId))).limit(1);
     if (yaDevuelta) continue;
+    // Lo que ya regresó con una nota de crédito por devolución no se devuelve otra vez.
+    const pendiente = Number((Number(salida.cantidadBase) - await cantidadBaseDevueltaPorNotas(tx, salida.detalleId)).toFixed(6));
+    if (pendiente <= 0) continue;
+    salida.cantidadBase = pendiente.toFixed(6);
     await tx.insert(saldosStock).values({ productoId: salida.productoId, cantidad: "0" }).onConflictDoNothing();
     const [anterior] = await tx.select({ cantidad: saldosStock.cantidad }).from(saldosStock).where(eq(saldosStock.productoId, salida.productoId)).for("update");
     const [saldo] = await tx.update(saldosStock).set({ cantidad: sql`${saldosStock.cantidad} + ${salida.cantidadBase}::numeric`, actualizadoEn: new Date() })

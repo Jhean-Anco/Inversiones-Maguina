@@ -188,10 +188,6 @@ describe("ÃƒÂ³rdenes de servicio", () => {
     renderPagina();
     await user.click(screen.getByRole("button", { name: "Nueva orden" }));
     await user.click(screen.getByRole("button", { name: "Guardar e imprimir" }));
-    expect(screen.getByRole("alert").textContent).toContain("Selecciona un cliente");
-
-    await user.click(screen.getByRole("button", { name: "Seleccionar cliente" }));
-    await user.click(screen.getByRole("button", { name: "Guardar e imprimir" }));
     expect(screen.getByRole("alert").textContent).toContain("Ingresa la placa");
 
     await user.click(screen.getByRole("button", { name: /Completar veh/ }));
@@ -208,22 +204,19 @@ describe("ÃƒÂ³rdenes de servicio", () => {
     expect(fixtures.prepararImpresion).not.toHaveBeenCalled();
   });
 
-  it("valida cliente, placa y responsable antes de emitir la solicitud de guardado", async () => {
+  it("registra la orden sin cliente porque el cliente es opcional", async () => {
     const user = userEvent.setup();
     fixtures.cliente = null;
+    fixtures.listarPersonal.mockResolvedValue([{ id: "trabajador-1", nombres: "Luis", apellidoPaterno: "Taller", apellidoMaterno: null }]);
     renderPagina();
     await user.click(screen.getByRole("button", { name: "Nueva orden" }));
     await user.click(screen.getByRole("button", { name: "Guardar e imprimir" }));
-    expect(await screen.findByText("Selecciona un cliente para registrar la orden.")).toBeTruthy();
-    expect(fixtures.crearOrden).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Seleccionar cliente" }));
-    await user.click(screen.getByRole("button", { name: "Guardar e imprimir" }));
     expect(await screen.findByText(/Ingresa la placa/)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Completar vehÃƒÂ­culo" }));
+    expect(screen.queryByText(/Selecciona un cliente/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Completar veh/ }));
+    await user.click(screen.getByRole("button", { name: "Asignar responsable" }));
     await user.click(screen.getByRole("button", { name: "Guardar e imprimir" }));
-    expect(await screen.findByText(/Selecciona a la persona responsable de revisar el m.*vil/)).toBeTruthy();
-    expect(fixtures.crearOrden).not.toHaveBeenCalled();
+    await waitFor(() => expect(fixtures.crearOrden).toHaveBeenCalledWith(expect.objectContaining({ clienteId: null, vehiculoPlaca: "ABC123" })));
   });
 
   it("no permite abrir el formulario de alta si el usuario no puede crear", async () => {

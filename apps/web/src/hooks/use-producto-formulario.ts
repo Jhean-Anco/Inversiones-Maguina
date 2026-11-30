@@ -11,9 +11,14 @@ type Propiedades = {
   valoresIniciales?: { nombre?: string; codigoBarras?: string };
 };
 
+function unirOrdenado<T extends { id: string; nombre: string }>(base: T[], creadas: Array<{ id: string; nombre: string }>) {
+  const faltantes = creadas.filter((item) => !base.some((existente) => existente.id === item.id));
+  return faltantes.length ? [...base, ...faltantes as T[]].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")) : base;
+}
+
 const claveLocal = () => globalThis.crypto?.randomUUID?.() ?? `presentacion-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export function useProductoFormulario({ producto, valoresIniciales, alGuardar, alCrearMarca, alCrearCategoria }: Propiedades) {
+export function useProductoFormulario({ producto, catalogos, valoresIniciales, alGuardar, alCrearMarca, alCrearCategoria }: Propiedades) {
   const [nombre, setNombre] = useState("");
   const [descripcion, setDescripcion] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
@@ -33,6 +38,11 @@ export function useProductoFormulario({ producto, valoresIniciales, alGuardar, a
   const [creandoCategoria, setCreandoCategoria] = useState(false);
   const [errorLocal, setErrorLocal] = useState("");
   const [guardando, setGuardando] = useState(false);
+  // Marcas/categorías creadas desde este mismo formulario: se agregan al listado para poder elegirlas al instante.
+  const [marcasCreadas, setMarcasCreadas] = useState<Array<{ id: string; nombre: string }>>([]);
+  const [categoriasCreadas, setCategoriasCreadas] = useState<Array<{ id: string; nombre: string }>>([]);
+  const marcas = unirOrdenado(catalogos.marcas, marcasCreadas);
+  const categorias = unirOrdenado(catalogos.categorias, categoriasCreadas);
 
   useEffect(() => {
     setNombre(producto?.nombre ?? ""); setDescripcion(producto?.descripcion ?? "");
@@ -53,7 +63,7 @@ export function useProductoFormulario({ producto, valoresIniciales, alGuardar, a
   async function crearMarca() {
     if (marcaNueva.trim().length < 2) { setErrorLocal("Escribe el nombre de la marca."); return; }
     setCreandoMarca(true); setErrorLocal("");
-    try { const marca = await alCrearMarca(marcaNueva); setMarcaId(marca.id); setMarcaNueva(""); setMarcaModalAbierto(false); if (marca.advertencia) setErrorLocal(marca.advertencia); }
+    try { const marca = await alCrearMarca(marcaNueva); setMarcasCreadas((actual) => [...actual, { id: marca.id, nombre: marca.nombre }]); setMarcaId(marca.id); setMarcaNueva(""); setMarcaModalAbierto(false); if (marca.advertencia) setErrorLocal(marca.advertencia); }
     catch (problema) { setErrorLocal(problema instanceof Error ? problema.message : "No se pudo crear la marca."); }
     finally { setCreandoMarca(false); }
   }
@@ -63,6 +73,7 @@ export function useProductoFormulario({ producto, valoresIniciales, alGuardar, a
     setCreandoCategoria(true); setErrorLocal("");
     try {
       const categoria = await alCrearCategoria(categoriaNueva);
+      setCategoriasCreadas((actual) => [...actual, { id: categoria.id, nombre: categoria.nombre }]);
       setCategoriaId(categoria.id); setCategoriaNueva(""); setCategoriaModalAbierto(false);
       if (categoria.advertencia) setErrorLocal(categoria.advertencia);
     } catch (problema) {
@@ -98,6 +109,7 @@ export function useProductoFormulario({ producto, valoresIniciales, alGuardar, a
 
   return {
     nombre, setNombre, descripcion, setDescripcion, categoriaId, setCategoriaId,
+    marcas, categorias,
     marcaId, setMarcaId, unidadBaseCodigo, setUnidadBaseCodigo, stockMinimo, setStockMinimo,
     afectacionIgv, setAfectacionIgv, activo, setActivo,
     ficha, setFicha, codigos, setCodigos, presentaciones, setPresentaciones,

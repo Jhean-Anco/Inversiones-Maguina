@@ -1,0 +1,1 @@
+ALTER TABLE "saldos_stock" DROP CONSTRAINT "saldos_stock_cantidad_no_negativa_ck";

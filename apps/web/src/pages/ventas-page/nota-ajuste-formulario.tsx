@@ -7,7 +7,7 @@ import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/
 import { BotonAccion } from "../../components/ui/boton-accion";
 import { SelectorCuentaFinanciera } from "../../components/finanzas/selector-cuenta-financiera/selector-cuenta-financiera";
 import { MenuImpresion } from "../../components/impresion/menu-impresion";
-import type { FuenteNota, NotaRelacionada, VentaListado } from "../../services/ingresos.service";
+import type { FuenteNota, MotivoNotaCredito, NotaRelacionada, VentaListado } from "../../services/ingresos.service";
 import { estado, fecha, soles } from "./ventas-formatters";
 import { DocumentoEnlaces } from "./documento-enlaces";
 import type { DocumentoAnulacion } from "./ventas-types";
@@ -19,6 +19,10 @@ type Props = {
   notas: NotaRelacionada[];
   tipo: "NOTA_CREDITO" | "NOTA_DEBITO";
   ajustes: Record<string, string>;
+  motivo: MotivoNotaCredito;
+  devoluciones: Record<string, string>;
+  onMotivo: (motivo: MotivoNotaCredito) => void;
+  onCantidadDevuelta: (id: string, cantidad: string) => void;
   totalAjuste: number;
   cargando: boolean;
   error: string;
@@ -47,16 +51,18 @@ const tonosNota = {
 };
 
 /** Nota de crédito o débito sobre un comprobante emitido, con la estructura `os-*` de Órdenes de servicio. */
-export function NotaAjusteFormulario({ venta, fuente, notas, tipo, ajustes, totalAjuste, cargando, error, guardando, emitida, onRecargar, observacion, cuentaFinancieraId, medioPago, puedeAnular, onCancelar, onAmount, onAccount, onObservation, onSubmit, onAnular, onCerrarError }: Props) {
+export function NotaAjusteFormulario({ venta, fuente, notas, tipo, ajustes, motivo, devoluciones, onMotivo, onCantidadDevuelta, totalAjuste, cargando, error, guardando, emitida, onRecargar, observacion, cuentaFinancieraId, medioPago, puedeAnular, onCancelar, onAmount, onAccount, onObservation, onSubmit, onAnular, onCerrarError }: Props) {
   const [confirmarDescarte, setConfirmarDescarte] = useState(false);
   const tituloRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { tituloRef.current?.focus(); }, []);
   const esCredito = tipo === "NOTA_CREDITO";
+  const esDevolucion = esCredito && motivo === "DEVOLUCION";
+  const disponibleDevolver = (linea: FuenteNota["lineas"][number]) => Math.max(0, Number((Number(linea.cantidad) - Number(linea.cantidadDevuelta ?? 0)).toFixed(3)));
   const nombreNota = esCredito ? "nota de crédito" : "nota de débito";
   const origen = venta.tipoComprobante === "BOLETA" ? "BOLETA" : "FACTURA";
   function solicitarCancelacion() {
     if (guardando) return;
-    const tieneCambios = Boolean(cuentaFinancieraId) || Object.values(ajustes).some((monto) => monto.trim() !== "") || observacion.trim() !== "";
+    const tieneCambios = Boolean(cuentaFinancieraId) || Object.values(ajustes).some((monto) => monto.trim() !== "") || Object.values(devoluciones).some((cantidad) => cantidad.trim() !== "") || observacion.trim() !== "";
     if (tieneCambios) setConfirmarDescarte(true);
     else onCancelar();
   }
@@ -67,7 +73,12 @@ export function NotaAjusteFormulario({ venta, fuente, notas, tipo, ajustes, tota
     const monto = Number(valor);
     return !Number.isFinite(monto) || monto < 0 || (monto > 0 && (monto < 0.01 || Math.abs(monto * 100 - Math.round(monto * 100)) > 1e-7)) || (esCredito && monto > Number(linea.saldoParaCredito));
   }) ?? false;
-  const hayAjustesValidos = conImporte.length > 0 && conImporte.length <= 100 && !hayImportesInvalidos;
+  // En una devolución cada línea incluida necesita su cantidad devuelta (en la presentación vendida), sin pasar lo que queda por devolver.
+  const hayCantidadesInvalidas = esDevolucion && conImporte.some((linea) => {
+    const cantidad = Number(devoluciones[linea.id]);
+    return linea.tipo !== "PRODUCTO" || !Number.isFinite(cantidad) || cantidad < 0.001 || Number(cantidad.toFixed(3)) !== cantidad || cantidad > disponibleDevolver(linea);
+  });
+  const hayAjustesValidos = conImporte.length > 0 && conImporte.length <= 100 && !hayImportesInvalidos && !hayCantidadesInvalidas;
   const sinSaldo = esCredito && Boolean(fuente?.lineas.length) && fuente!.lineas.every((linea) => Number(linea.saldoParaCredito) <= 0);
 
   return <div className={`os-editor nota-ajuste-editor${esCredito ? "" : " es-debito"}`}>
@@ -98,26 +109,36 @@ export function NotaAjusteFormulario({ venta, fuente, notas, tipo, ajustes, tota
             <div className="os-tarjeta-cabecera is-dividida">
               <div className="os-titulo">
                 <span className="os-paso" aria-hidden="true">2</span>
-                <h3 id="nota-titulo-lineas">{esCredito ? "Descuento por línea" : "Aumento por línea"}</h3>
+                <h3 id="nota-titulo-lineas">{esDevolucion ? "Devolución por línea" : esCredito ? "Descuento por línea" : "Aumento por línea"}</h3>
                 <span className="os-contador">{conImporte.length} {conImporte.length === 1 ? "línea incluida" : "líneas incluidas"}</span>
               </div>
             </div>
+            {esCredito && <fieldset className="nota-ajuste-motivo" disabled={guardando}>
+              <legend>Tipo de nota de crédito</legend>
+              <label><input type="radio" name="motivo-nota" checked={!esDevolucion} onChange={() => onMotivo("DESCUENTO")} />Descuento por ítem <small>Solo rebaja el importe; el stock no cambia.</small></label>
+              <label><input type="radio" name="motivo-nota" checked={esDevolucion} onChange={() => onMotivo("DEVOLUCION")} />Devolución por ítem <small>El cliente devuelve repuestos: la cantidad vuelve al stock cuando SUNAT acepta la nota.</small></label>
+            </fieldset>}
             {cargando ? <div className="os-vacio" role="status"><strong>Cargando el comprobante…</strong></div>
               : !fuente ? <div className="os-vacio"><strong>El detalle del comprobante no está disponible</strong><span>Vuelve a cargarlo para continuar.</span></div>
               : fuente.lineas.length === 0 ? <div className="os-vacio"><strong>El comprobante no tiene líneas para ajustar</strong></div>
-              : <div className={`os-lineas${esCredito ? " es-credito" : ""}`} role="table" aria-label="Líneas del comprobante">
+              : <div className={`os-lineas${esCredito ? " es-credito" : ""}${esDevolucion ? " es-devolucion" : ""}`} role="table" aria-label="Líneas del comprobante">
                 <div className="os-lineas-cabecera" role="row">
-                  <span role="columnheader">DESCRIPCIÓN</span><span role="columnheader">CANT.</span><span role="columnheader">PRECIO</span><span role="columnheader">IMPORTE</span>{esCredito && <span role="columnheader">DISPONIBLE</span>}<span role="columnheader">{esCredito ? "DESCUENTO" : "AUMENTO"}</span>
+                  <span role="columnheader">DESCRIPCIÓN</span><span role="columnheader">CANT.</span><span role="columnheader">PRECIO</span><span role="columnheader">IMPORTE</span>{esCredito && <span role="columnheader">DISPONIBLE</span>}{esDevolucion && <span role="columnheader">DEVUELVE</span>}<span role="columnheader">{esDevolucion ? "IMPORTE" : esCredito ? "DESCUENTO" : "AUMENTO"}</span>
                 </div>
                 {fuente.lineas.map((linea) => {
-                  const bloqueada = esCredito && Number(linea.saldoParaCredito) <= 0;
+                  const bloqueada = (esCredito && Number(linea.saldoParaCredito) <= 0) || (esDevolucion && (linea.tipo !== "PRODUCTO" || disponibleDevolver(linea) <= 0));
                   return <div role="row" key={linea.id} className={`os-linea es-producto${Number(ajustes[linea.id]) > 0 ? " es-incluida" : ""}`}>
                     <div role="cell" className="os-linea-descripcion"><strong className="nota-ajuste-descripcion" title={linea.descripcion}>{linea.descripcion}</strong></div>
                     <span role="cell" className="nota-ajuste-celda es-centro"><small>Cant.</small>{Number(linea.cantidad).toLocaleString("es-PE", { maximumFractionDigits: 3 })}{linea.unidad ? ` ${linea.unidad}` : ""}</span>
                     <span role="cell" className="nota-ajuste-celda"><small>Precio</small>{soles(linea.precioUnitario)}</span>
                     <span role="cell" className="nota-ajuste-celda"><small>Importe</small>{soles(linea.total)}</span>
                     {esCredito && <span role="cell" className="nota-ajuste-celda" title={`Ya aplicado: ${soles(linea.creditoAplicado)}`}><small>Disponible</small><strong>{soles(linea.saldoParaCredito)}</strong></span>}
-                    <label role="cell" className="os-linea-campo os-linea-descuento"><span>{esCredito ? "Descuento" : "Aumento"}</span>
+                    {esDevolucion && <label role="cell" className="os-linea-campo os-linea-cantidad"><span>Devuelve</span>
+                      <input type="number" min="0.001" max={disponibleDevolver(linea)} step="0.001" inputMode="decimal" value={devoluciones[linea.id] ?? ""} disabled={guardando || bloqueada}
+                        aria-label={`Cantidad devuelta de ${linea.descripcion}`} placeholder={linea.tipo === "PRODUCTO" ? `Máx. ${disponibleDevolver(linea)}` : "—"} title={linea.presentacion ? `En ${linea.presentacion}` : undefined}
+                        onChange={(evento) => onCantidadDevuelta(linea.id, evento.target.value)} />
+                    </label>}
+                    <label role="cell" className="os-linea-campo os-linea-descuento"><span>{esDevolucion ? "Importe" : esCredito ? "Descuento" : "Aumento"}</span>
                       <input type="number" min="0" max={esCredito ? linea.saldoParaCredito : undefined} step="0.01" inputMode="decimal" value={ajustes[linea.id] ?? ""} disabled={guardando || bloqueada} aria-label={`${esCredito ? "Descuento" : "Aumento"} para ${linea.descripcion} en soles`} placeholder="0.00" onChange={(evento) => onAmount(linea.id, evento.target.value)} />
                     </label>
                   </div>;

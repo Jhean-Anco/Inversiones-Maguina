@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NuevaVentaEditor } from "./nueva-venta-editor";
 import type { LineaCarrito } from "../../types/nuevo-ingreso";
 import type { useNuevoIngreso } from "../../hooks/use-nuevo-ingreso";
+vi.mock("../../components/servicios/use-selector-servicio", () => ({ BotonAgregarServicio: ({ className, alAgregar, children }: { className: string; alAgregar: () => void; children: React.ReactNode }) => <button type="button" className={className} onClick={() => alAgregar()}>{children}</button> }));
 
 function crearVenta(overrides: Record<string, unknown> = {}) {
   return {

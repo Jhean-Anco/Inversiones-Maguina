@@ -5,6 +5,7 @@ import { AlertasProvider } from "../../components/ui/notificacion-flotante/notif
 import type { NotaVentaEditable } from "../../services/ingresos.service";
 import { ErrorApi } from "../../services/api-cliente";
 import { EditorNotaVenta } from "./editor-nota-venta";
+vi.mock("../../components/servicios/use-selector-servicio", () => ({ BotonAgregarServicio: ({ className, alAgregar, children }: { className: string; alAgregar: () => void; children: React.ReactNode }) => <button type="button" className={className} onClick={() => alAgregar()}>{children}</button> }));
 
 const mocks = vi.hoisted(() => ({ obtener: vi.fn(), editar: vi.fn(), clientes: vi.fn(), productos: vi.fn(), mototaxis: vi.fn(), preparar: vi.fn(), imprimir: vi.fn() }));
 vi.mock("../../services/ingresos.service", () => ({ servicioIngresos: { obtenerNotaVenta: mocks.obtener, editarNotaVenta: mocks.editar, buscarClientes: mocks.clientes, buscarProductos: mocks.productos, buscarMototaxis: mocks.mototaxis } }));

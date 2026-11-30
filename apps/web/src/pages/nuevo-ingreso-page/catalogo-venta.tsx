@@ -4,6 +4,7 @@ import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO, type Catalog
 import type { useNuevoIngreso } from "../../hooks/use-nuevo-ingreso";
 import type { TipoVenta } from "../../types/nuevo-ingreso";
 import { soles } from "./nuevo-ingreso-formatters";
+import { textoStockPresentacion } from "../../domain/ingresos/stock-presentacion";
 
 type CatalogoVentaProps = {
   venta: ReturnType<typeof useNuevoIngreso>;
@@ -34,7 +35,7 @@ export function CatalogoVenta({ venta, tipoVenta, onCrearRepuesto, onKeyDownBusq
     : venta.resultados.slice(0, MAX_RESULTADOS_CATALOGO).map((producto) => ({
       id: producto.presentacionId,
       nombre: producto.nombre,
-      detalle: producto.presentacion,
+      detalle: `${producto.presentacion} · Stock ${textoStockPresentacion(producto)}`,
       precio: producto.precio ? soles(Number(producto.precio)) : producto.tramos?.length ? "Según lista y cantidad" : "Sin precio",
       deshabilitado: !producto.precio && !producto.tramos?.length,
       agregar: () => venta.agregarProducto(producto),

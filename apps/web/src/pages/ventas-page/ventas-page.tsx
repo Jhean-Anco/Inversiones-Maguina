@@ -6,7 +6,7 @@ import { RegistrarAccionPrincipal } from "../../components/ui/accion-principal/a
 import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maestro";
 import { tamanioTablaInicial } from "../../components/ui/listado-maestro/paginacion-responsive";
 import { ErrorApi } from "../../services/api-cliente";
-import { servicioIngresos, type FuenteNota, type NotaRelacionada, type VentaListado } from "../../services/ingresos.service";
+import { servicioIngresos, type FuenteNota, type MotivoNotaCredito, type NotaRelacionada, type VentaListado } from "../../services/ingresos.service";
 import { VentaRow } from "./venta-row";
 import { pendienteSunat } from "./ventas-formatters";
 import { useActualizacionPendientes } from "../../hooks/use-actualizacion-pendientes";
@@ -54,6 +54,8 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
   const [tipoNota, setTipoNota] = useState<"NOTA_CREDITO" | "NOTA_DEBITO">("NOTA_CREDITO");
   const [notaPorIniciar, setNotaPorIniciar] = useState<{ venta: VentaListado; tipo: typeof tipoNota } | null>(null);
   const [ajustesNota, setAjustesNota] = useState<Record<string, string>>({});
+  const [motivoNota, setMotivoNota] = useState<MotivoNotaCredito>("DESCUENTO");
+  const [devolucionesNota, setDevolucionesNota] = useState<Record<string, string>>({});
   const [cuentaNotaId, setCuentaNotaId] = useState("");
   const [medioNota, setMedioNota] = useState("");
   const [cargandoFuente, setCargandoFuente] = useState(false);
@@ -113,7 +115,7 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
   const totalAjuste = Object.values(ajustesNota).reduce((total, importe) => total + (Number(importe) > 0 ? Number(importe) : 0), 0);
 
   const abrirNota = (venta: VentaListado, tipo: "NOTA_CREDITO" | "NOTA_DEBITO") => {
-    setVentaSeleccionada(venta); setTipoNota(tipo); setFuenteNota(null); setAjustesNota({}); setCuentaNotaId(""); setMedioNota(""); setErrorNota(""); setNotas([]); setObservacionNota("");
+    setVentaSeleccionada(venta); setTipoNota(tipo); setFuenteNota(null); setAjustesNota({}); setMotivoNota("DESCUENTO"); setDevolucionesNota({}); setCuentaNotaId(""); setMedioNota(""); setErrorNota(""); setNotas([]); setObservacionNota("");
     setNotaEmitida("");
     setCargandoFuente(true);
   };
@@ -190,8 +192,11 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
   const emitirNota = (evento: React.FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
     if (!puedeEmitirNotas || !ventaSeleccionada || !fuenteNota || cargandoFuente || guardandoNota) return;
-    const lineas = Object.entries(ajustesNota).filter(([, monto]) => Number(monto) > 0).map(([detalleId, monto]) => ({ detalleId, monto }));
+    const esDevolucion = tipoNota === "NOTA_CREDITO" && motivoNota === "DEVOLUCION";
+    const lineas = Object.entries(ajustesNota).filter(([, monto]) => Number(monto) > 0)
+      .map(([detalleId, monto]) => ({ detalleId, monto, ...(esDevolucion ? { cantidadDevuelta: devolucionesNota[detalleId] ?? "" } : {}) }));
     if (!lineas.length) { setErrorNota("Ingresa el importe de al menos una línea para emitir la nota."); return; }
+    if (esDevolucion && lineas.some((linea) => !(Number(linea.cantidadDevuelta) > 0))) { setErrorNota("Ingresa la cantidad devuelta de cada línea incluida en la devolución."); return; }
     if (!cuentaNotaId) { setErrorNota(tipoNota === "NOTA_CREDITO" ? "Selecciona la cuenta de donde saldrá la devolución." : "Selecciona la cuenta donde ingresará la diferencia."); return; }
     const venta = ventaSeleccionada;
     // El navegador exige el gesto del usuario para pedir la impresora: se prepara antes de cualquier await.
@@ -202,9 +207,9 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
       try { preparada = await preparacion; }
       catch (problema) { setErrorNota(mensajeErrorImpresion(problema)); setGuardandoNota(false); return; }
       try {
-        const resultado = await servicioIngresos.emitirNota(venta.id, { tipo: tipoNota, lineas, cuentaFinancieraId: cuentaNotaId, medioPago: medioNota, observacion: observacionNota });
+        const resultado = await servicioIngresos.emitirNota(venta.id, { tipo: tipoNota, ...(tipoNota === "NOTA_CREDITO" ? { motivo: motivoNota } : {}), lineas, cuentaFinancieraId: cuentaNotaId, medioPago: medioNota, observacion: observacionNota });
         setNotaEmitida(resultado.codigoComprobante);
-        setAjustesNota({}); setObservacionNota("");
+        setAjustesNota({}); setDevolucionesNota({}); setObservacionNota("");
         if (resultado.estado === "EMITIDO") void imprimirAlEmitir.imprimir(documentoDeIngreso({ ingresoId: venta.id, notaId: resultado.id }), preparada);
       } catch (problema) { setErrorNota(problema instanceof Error ? problema.message : "No se pudo emitir la nota."); }
       finally {
@@ -235,6 +240,9 @@ export function VentasPage({ tipoVenta, puedeCrear, puedeEmitirNotas = false, pu
   if (ventaSeleccionada && puedeEmitirNotas) return <>
     <NotaAjusteFormulario
       venta={ventaSeleccionada} fuente={fuenteNota} notas={notas} tipo={tipoNota} ajustes={ajustesNota}
+      motivo={motivoNota} devoluciones={devolucionesNota}
+      onMotivo={(motivo) => { setMotivoNota(motivo); setAjustesNota({}); setDevolucionesNota({}); }}
+      onCantidadDevuelta={(id, cantidad) => setDevolucionesNota((actual) => ({ ...actual, [id]: cantidad }))}
       totalAjuste={totalAjuste} cargando={cargandoFuente} error={errorNota} guardando={guardandoNota} observacion={observacionNota} cuentaFinancieraId={cuentaNotaId} medioPago={medioNota}
       emitida={notaEmitida} onRecargar={() => { setErrorNota(""); setCargandoFuente(true); setRevisionNotas((actual) => actual + 1); }}
       puedeAnular={puedeAnular} onCancelar={() => setVentaSeleccionada(null)} onCerrarError={() => setErrorNota("")}

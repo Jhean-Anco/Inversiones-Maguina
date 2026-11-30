@@ -111,6 +111,14 @@ describe("FormularioCompraMototaxis", () => {
     expect(alCerrar).toHaveBeenCalledOnce();
   });
 
+  it("usa el nombre real del modelo creado desde la compra aunque el catálogo aún no se recargue", async () => {
+    const user = userEvent.setup();
+    render(<FormularioCompraMototaxis marcas={[marca]} modelos={[]} proveedores={[proveedor]} alCerrar={vi.fn()} alCambiarCatalogo={vi.fn()} alAgregarProveedor={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Crear modelo nuevo" }));
+    await user.click(screen.getByRole("button", { name: "Guardar modelo nuevo" }));
+    expect(mocks.reciente).toHaveBeenCalledWith(expect.objectContaining({ id: "moto-1", nombre: "TVS King 200" }));
+  });
+
   it("abre y guarda un modelo nuevo y reporta fallos de impresión y compra", async () => {
     const user = userEvent.setup();
     mocks.comprar.mockRejectedValueOnce(new Error("Compra duplicada"));

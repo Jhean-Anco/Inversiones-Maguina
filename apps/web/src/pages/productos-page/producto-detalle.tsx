@@ -22,6 +22,14 @@ function Select({ children, ...props }: React.SelectHTMLAttributes<HTMLSelectEle
 
 const tonoPrecio = (estado: string) => estado === "Vigente" ? tonosPill.verde : estado === "Programado" ? tonosPill.azul : tonosPill.gris;
 
+/** Precio unitario (4 decimales) a partir de un precio por paquete; null si no es válido. */
+export function precioUnitarioDesdePaquete(precio: string, cantidad: string) {
+  const importe = Number(precio), unidades = Number(cantidad);
+  if (!precio.trim() || !cantidad.trim() || !Number.isFinite(importe) || !Number.isFinite(unidades) || importe <= 0 || unidades <= 0) return null;
+  const unitario = Math.round((importe / unidades) * 10_000) / 10_000;
+  return unitario > 0 ? unitario.toFixed(4) : null;
+}
+
 export function FichaRepuesto({ producto, historial, alCerrar, alEditar }: Identificacion & {
   historial: HistorialProducto;
   alEditar?: () => void;
@@ -116,6 +124,9 @@ export function PreciosRepuesto({ producto, catalogos, alCerrar, alGuardar, pued
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const ahora = Date.now();
+  // Precio por paquete: «S/ 40 por 1000 ml» se guarda como precio unitario con 4 decimales.
+  const [porCantidad, setPorCantidad] = useState("1");
+  const precioUnitario = precioUnitarioDesdePaquete(datos.precio, porCantidad);
   function cambiar(campo: keyof ConfiguracionPrecio, valor: string) {
     setDatos((actual) => ({ ...actual, [campo]: valor }));
   }
@@ -124,12 +135,13 @@ export function PreciosRepuesto({ producto, catalogos, alCerrar, alGuardar, pued
     if (guardando) return;
     setGuardando(true); setError(""); setMensaje("");
     try {
-      if (edicion?.id) await servicioProductos.corregirPrecio(producto.id, edicion.id, datos.precio, edicion.precio);
-      else await servicioProductos.configurarPrecio(producto.id, datos);
+      if (!precioUnitario) { setError("Ingresa un precio y una cantidad mayores a cero."); return; }
+      if (edicion?.id) await servicioProductos.corregirPrecio(producto.id, edicion.id, precioUnitario, edicion.precio);
+      else await servicioProductos.configurarPrecio(producto.id, { ...datos, precio: precioUnitario });
       setEdicion(null);
       const actualizado = await alGuardar();
       if (actualizado) setArticulo(actualizado);
-      setDatos((actual) => ({ ...actual, precio: "", vigenteDesde: "", vigenteHasta: "" }));
+      setDatos((actual) => ({ ...actual, precio: "", vigenteDesde: "", vigenteHasta: "" })); setPorCantidad("1");
       setMensaje(actualizado ? "Precio guardado." : "Precio guardado. Vuelve a abrir el repuesto para actualizar el historial.");
     } catch (problema) {
       setError(problema instanceof Error ? problema.message : "No se pudo guardar el precio.");
@@ -160,7 +172,9 @@ export function PreciosRepuesto({ producto, catalogos, alCerrar, alGuardar, pued
         <fieldset disabled={guardando} className={d.campos}>
           {!edicion && <label>Presentación *<Select required value={datos.presentacionId} onChange={(e) => cambiar("presentacionId", e.target.value)}>{presentaciones.map((item) => <option value={item.id} key={item.id}>{item.nombre}</option>)}</Select></label>}
           {!edicion && <label>Lista *<Select required value={datos.tipoListaPrecioId} onChange={(e) => cambiar("tipoListaPrecioId", e.target.value)}>{catalogos.tiposListasPrecio.map((item) => <option value={item.id} key={item.id}>{item.nombre}</option>)}</Select></label>}
-          <label className={edicion ? "col-span-full" : undefined}>Precio de venta (S/) *<input ref={importeRef} type="number" min="0.10" max="9999999999.90" step="0.10" required placeholder="Ej. 35.50" value={datos.precio} onChange={(e) => cambiar("precio", e.target.value)} /></label>
+          <label>Precio de venta (S/) *<input ref={importeRef} type="number" min="0.0001" max="9999999999.9999" step="any" required placeholder="Ej. 35.50" value={datos.precio} onChange={(e) => cambiar("precio", e.target.value)} /></label>
+          <label>Por cantidad *<input type="number" min="0.001" step="any" required value={porCantidad} onChange={(e) => setPorCantidad(e.target.value)} />
+            <small>{precioUnitario && porCantidad !== "1" ? `S/ ${precioUnitario} por cada unidad de la presentación.` : "Ej. 40 por 1000 ml: se calcula el precio de cada ml."}</small></label>
           {!edicion && <label>Desde cantidad *<input type="number" min="0.001" step="0.001" required value={datos.cantidadMinima} onChange={(e) => cambiar("cantidadMinima", e.target.value)} /></label>}
           {!edicion && <label>Vigente desde <span className={d.opcional}>Opcional</span><input type="date" value={datos.vigenteDesde} onChange={(e) => cambiar("vigenteDesde", e.target.value)} /><small>Vacío: se aplica desde ahora.</small></label>}
           {!edicion && <label>Fin de vigencia <span className={d.opcional}>Opcional</span><input type="date" value={datos.vigenteHasta} onChange={(e) => cambiar("vigenteHasta", e.target.value)} /><small>El precio deja de aplicar en esta fecha.</small></label>}
@@ -183,7 +197,7 @@ export function PreciosRepuesto({ producto, catalogos, alCerrar, alGuardar, pued
               <td><span className={`${d.pill} ${tono.caja}`}><i className={`${d.punto} ${tono.punto}`} aria-hidden="true" />{estado}</span></td>
               <td>{item.usuario ?? "—"}</td>
               {puedeEditar && <td>{editable ? <div className={v.rowActions}><BotonEditarConfirmacion titulo="¿Editar este precio?" descripcion={`Vas a modificar el precio ${item.tipoLista} de esta presentación. Los cambios solo se aplicarán al guardar la corrección.`} etiquetaCancelar="Volver a los precios" etiquetaConfirmar="Sí, editar precio" onConfirmar={() => {
-                setEdicion(item); cambiar("precio", item.precio); setError(""); setMensaje("");
+                setEdicion(item); cambiar("precio", item.precio); setPorCantidad("1"); setError(""); setMensaje("");
                 requestAnimationFrame(() => importeRef.current?.focus());
               }}><BotonAccion etiqueta={`Editar precio ${monedaInventario(item.precio)}`} tono="informativa" icono={<Pencil aria-hidden="true" />} disabled={guardando} /></BotonEditarConfirmacion></div> : <span className={d.nota}>—</span>}</td>}
             </tr>;

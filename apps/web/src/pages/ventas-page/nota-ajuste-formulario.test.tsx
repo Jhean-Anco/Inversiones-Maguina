@@ -14,7 +14,7 @@ vi.mock("./documento-enlaces", () => ({ DocumentoEnlaces: ({ codigo }: { codigo:
 const venta: VentaListado = { id: "i1", codigoVenta: "v1", codigoComprobante: "B001-1", fecha: "2026-11-27", tipoComprobante: "BOLETA", clienteNombre: "Ana", clienteNumeroDocumento: "12345678", medioPago: "EFECTIVO", condicionPago: "CONTADO", subtotal: "100", igv: "18", total: "118", estado: "EMITIDO", estadoProveedor: "ACEPTADO_SUNAT", estadoAnulacion: null, motivoAnulacion: null, detalleProveedor: null, enlacePdf: null, enlaceXml: null, enlaceCdr: null };
 const fuente: FuenteNota = { id: "i1", codigo: "B001-1", tipoComprobante: "BOLETA", fecha: "2026-11-27", clienteNombre: " Ana ", clienteNumeroDocumento: "12345678", total: "118", moneda: "PEN", lineas: [{ id: "l1", tipo: "PRODUCTO", codigo: "F1", descripcion: "Filtro", cantidad: "2", unidad: "und", precioUnitario: "59", subtotal: "100", igv: "18", total: "118", afectacionIgv: "GRAVADO", saldoParaCredito: "50", creditoAplicado: "68" }, { id: "l2", tipo: "PRODUCTO", codigo: null, descripcion: "Sin saldo", cantidad: "1", unidad: "und", precioUnitario: "1", subtotal: "1", igv: "0", total: "1", afectacionIgv: "EXONERADO", saldoParaCredito: "0", creditoAplicado: "1" }] };
 const nota: NotaRelacionada = { id: "n1", codigoComprobante: "FC01-1", tipoComprobante: "NOTA_CREDITO", codigoMotivo: 1, fecha: "2026-11-27", estado: "EMITIDO", estadoAnulacion: null, motivo: "Devolución", motivoAnulacion: null, total: "10", enlacePdf: null, enlaceXml: null, enlaceCdr: null };
-const props = (overrides: Partial<React.ComponentProps<typeof NotaAjusteFormulario>> = {}) => ({ venta, fuente, notas: [nota], tipo: "NOTA_CREDITO" as const, ajustes: {}, totalAjuste: 0, cargando: false, error: "", guardando: false, emitida: "", onRecargar: vi.fn(), observacion: "", cuentaFinancieraId: "", medioPago: "", puedeAnular: true, onCancelar: vi.fn(), onAmount: vi.fn(), onAccount: vi.fn(), onObservation: vi.fn(), onSubmit: vi.fn((e: React.FormEvent) => e.preventDefault()), onAnular: vi.fn(), onCerrarError: vi.fn(), ...overrides });
+const props = (overrides: Partial<React.ComponentProps<typeof NotaAjusteFormulario>> = {}) => ({ venta, fuente, notas: [nota], tipo: "NOTA_CREDITO" as const, ajustes: {}, motivo: "DESCUENTO" as const, devoluciones: {}, onMotivo: vi.fn(), onCantidadDevuelta: vi.fn(), totalAjuste: 0, cargando: false, error: "", guardando: false, emitida: "", onRecargar: vi.fn(), observacion: "", cuentaFinancieraId: "", medioPago: "", puedeAnular: true, onCancelar: vi.fn(), onAmount: vi.fn(), onAccount: vi.fn(), onObservation: vi.fn(), onSubmit: vi.fn((e: React.FormEvent) => e.preventDefault()), onAnular: vi.fn(), onCerrarError: vi.fn(), ...overrides });
 
 describe("formulario de nota de ajuste", () => {
   it("presenta origen, disponibilidad, notas relacionadas y permite editar campos", async () => {
@@ -114,5 +114,24 @@ describe("formulario de nota de ajuste", () => {
     rerender(<NotaAjusteFormulario {...props({ guardando: true, fuente: { ...fuente, lineas: [fuente.lineas[0]!] }, notas: [] })} />);
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("en devolución pide la cantidad devuelta y no permite pasar lo vendido", async () => {
+    const onMotivo = vi.fn();
+    const { rerender } = render(<NotaAjusteFormulario {...props({ onMotivo })} />);
+    await userEvent.click(screen.getByRole("radio", { name: /Devolución por ítem/ }));
+    expect(onMotivo).toHaveBeenCalledWith("DEVOLUCION");
+
+    const onCantidadDevuelta = vi.fn();
+    const base = { motivo: "DEVOLUCION" as const, ajustes: { l1: "20" }, cuentaFinancieraId: "caja-1", onCantidadDevuelta };
+    rerender(<NotaAjusteFormulario {...props({ ...base, devoluciones: { l1: "3" } })} />);
+    const cantidad = screen.getByRole("spinbutton", { name: "Cantidad devuelta de Filtro" });
+    expect(cantidad.getAttribute("max")).toBe("2");
+    expect((screen.getByRole("button", { name: /Imprimir nota de crédito/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(cantidad, { target: { value: "1.5" } });
+    expect(onCantidadDevuelta).toHaveBeenCalledWith("l1", "1.5");
+
+    rerender(<NotaAjusteFormulario {...props({ ...base, devoluciones: { l1: "1.5" } })} />);
+    expect((screen.getByRole("button", { name: /Imprimir nota de crédito/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

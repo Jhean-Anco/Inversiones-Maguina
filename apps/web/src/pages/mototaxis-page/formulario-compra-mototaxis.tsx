@@ -45,12 +45,15 @@ function Tarjeta({ paso, id, titulo, extra, children }: { paso: number; id: stri
 }
 
 /** Compra de mototaxis con la estructura `os-*` de Órdenes de servicio; el botón principal registra e imprime. */
-export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgregarProveedor, alCambiarCatalogo, alCerrar }: Props) {
+export function FormularioCompraMototaxis({ marcas, modelos: modelosCatalogo, proveedores, alAgregarProveedor, alCambiarCatalogo, alCerrar }: Props) {
   const formulario = useRef<HTMLFormElement>(null);
   const claveIdempotencia = useRef(crypto.randomUUID());
   const alertas = useAlertas();
   const imprimirAlEmitir = useImprimirAlEmitir(alertas);
   const recientes = useCatalogoRecientes("mototaxis-modelos");
+  // Modelos creados desde esta misma compra: quedan disponibles al instante, sin esperar la recarga del catálogo.
+  const [modelosCreados, setModelosCreados] = useState<ModeloMototaxi[]>([]);
+  const modelos = [...modelosCatalogo, ...modelosCreados.filter((creado) => !modelosCatalogo.some((item) => item.id === creado.id))];
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [registrada, setRegistrada] = useState<Registrada | null>(null);
@@ -83,13 +86,14 @@ export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgre
   const total = lineas.reduce((suma, linea) => suma + (Number(linea.cantidad) || 0) * (Number(linea.costoUnitario) || 0), 0);
   const unidades = lineas.reduce((suma, linea) => suma + (Number(linea.cantidad) || 0), 0);
 
+  const describirModelo = (modelo: ModeloMototaxi) => [modelo.marca, modelo.nombre, modelo.version].filter(Boolean).join(" ");
   function nombreModelo(id: string) {
     const modelo = modelos.find((item) => item.id === id);
-    return modelo ? [modelo.marca, modelo.nombre, modelo.version].filter(Boolean).join(" ") : "Modelo seleccionado";
+    return modelo ? describirModelo(modelo) : "Modelo seleccionado";
   }
 
   function agregarModelo(modelo: ModeloMototaxi) {
-    recientes.registrar({ id: modelo.id, nombre: nombreModelo(modelo.id), codigo: modelo.codigo, detalle: modelo.version || undefined });
+    recientes.registrar({ id: modelo.id, nombre: describirModelo(modelo), codigo: modelo.codigo, detalle: modelo.version || undefined });
     setBusquedaModelo("");
     setLineas((actuales) => {
       if (actuales.some((linea) => linea.modeloId === modelo.id)) return actuales.map((linea) => linea.modeloId === modelo.id ? { ...linea, cantidad: String((Number(linea.cantidad) || 0) + 1) } : linea);
@@ -232,6 +236,7 @@ export function FormularioCompraMototaxis({ marcas, modelos, proveedores, alAgre
     {cancelar.dialogo}
     {creandoModelo && <FormularioModeloMototaxi marcas={marcas} alCerrar={() => setCreandoModelo(false)} alGuardar={(modelo) => {
       setCreandoModelo(false);
+      setModelosCreados((actuales) => [...actuales, modelo]);
       agregarModelo(modelo);
       alertas.mostrar({ tipo: "exito", mensaje: "Modelo agregado al catálogo." });
       alCambiarCatalogo();

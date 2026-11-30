@@ -1,3 +1,4 @@
+import { BotonAgregarServicio } from "../../components/servicios/use-selector-servicio";
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "./nota-ajuste.css";
 import { useState, type FormEvent, type MouseEvent } from "react";
@@ -117,7 +118,7 @@ export function EditorNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar, onGua
                   <h3 id="nv-titulo-detalle">Detalle de la nota</h3>
                   <span className="os-contador">{formulario.lineas.length} {formulario.lineas.length === 1 ? "línea" : "líneas"}</span>
                 </div>
-                {!esMototaxi && <button className="os-boton-servicio" type="button" onClick={() => { setModificada(true); edicion.agregarLinea(lineaDeServicio(nuevaClave())); }}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Agregar servicio</button>}
+                {!esMototaxi && <BotonAgregarServicio className="os-boton-servicio" alAgregar={(datos) => { setModificada(true); edicion.agregarLinea(lineaDeServicio(nuevaClave(), datos)); }}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Agregar servicio</BotonAgregarServicio>}
               </div>
               {esMototaxi
                 ? <BuscadorEdicionNota etiqueta="Agregar modelo de mototaxi" placeholder="Buscar mototaxi por modelo, marca o código…" buscar={(texto) => servicioIngresos.buscarMototaxis(texto)}

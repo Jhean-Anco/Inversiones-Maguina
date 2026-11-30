@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FormularioNota, LineaEdicion } from "../../domain/ingresos/edicion-nota-venta";
 import { DialogoEditarNotaVenta } from "./dialogo-editar-nota-venta";
+vi.mock("../../components/servicios/use-selector-servicio", () => ({ BotonAgregarServicio: ({ className, alAgregar, children }: { className: string; alAgregar: () => void; children: React.ReactNode }) => <button type="button" className={className} onClick={() => alAgregar()}>{children}</button> }));
 
 const mocks = vi.hoisted(() => ({ edicion: null as any, buscarClientes: vi.fn(), buscarProductos: vi.fn(), buscarMototaxis: vi.fn() }));
 vi.mock("../../hooks/use-editar-nota-venta", () => ({ useEditarNotaVenta: () => mocks.edicion }));

@@ -177,3 +177,12 @@ describe("validarNuevoIngreso", () => {
     expect(validar({ tipoComprobante: "NOTA_VENTA", camposNubefact: { cliente_tipo_de_documento: codigo } })).toMatchObject({ valida: true, tipoDocInterno: esperado });
   });
 });
+
+describe("validarNuevoIngreso · venta sin existencias", () => {
+  const aceite = (presentacionId: string, presentacion: string, factor: string, stockBase: string) => ({ ...producto, productoId: "aceite", nombre: "Aceite 2T", presentacionId, presentacion, factorAUnidadBase: factor, stockBase }) as ProductoParaIngreso;
+
+  it("permite vender más de lo disponible y aun con el stock en cero o negativo", () => {
+    expect(validar({ lineas: [lineaProducto({ producto: aceite("litro", "Litro", "1000", "1500"), cantidad: "2" })] }).valida).toBe(true);
+    expect(validar({ lineas: [lineaProducto({ producto: aceite("litro", "Litro", "1000", "0"), cantidad: "1" }), lineaProducto({ clave: "z", producto: aceite("cuarto", "250 mL", "250", "-500"), cantidad: "3" })] }).valida).toBe(true);
+  });
+});

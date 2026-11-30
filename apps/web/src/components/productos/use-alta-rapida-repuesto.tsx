@@ -51,8 +51,8 @@ export function useAltaRapidaRepuesto({ busqueda, alCrear, alError }: Props) {
   const dialogo = !abierto ? null
     : cargando || (!catalogos && !errorCarga) ? <Dialogo titulo="Preparando el registro del repuesto" ancho="sm" onCerrar={cerrar}><p className="m-0 text-sm text-[#52697d]">Cargando categorías, marcas y unidades…</p></Dialogo>
     : catalogos ? <ProductoFormulario catalogos={catalogos} producto={null} error="" valoresIniciales={valoresIniciales} alCerrar={cerrar} alGuardar={guardar}
-        alCrearMarca={async (nombre) => { const r = await servicioProductos.crearMarca(nombre); return { ...r.marca, advertencia: r.advertencia }; }}
-        alCrearCategoria={async (nombre) => { const r = await servicioProductos.crearCategoria(nombre); return { ...r.categoria, advertencia: r.advertencia }; }} />
+        alCrearMarca={async (nombre) => { const r = await servicioProductos.crearMarca(nombre); setCatalogos((c) => c && { ...c, marcas: [...c.marcas, r.marca] }); return { ...r.marca, advertencia: r.advertencia }; }}
+        alCrearCategoria={async (nombre) => { const r = await servicioProductos.crearCategoria(nombre); setCatalogos((c) => c && { ...c, categorias: [...c.categorias, r.categoria] }); return { ...r.categoria, advertencia: r.advertencia }; }} />
     : <Dialogo titulo="No se pudo preparar el registro" ancho="sm" onCerrar={cerrar}><p className="m-0 text-sm text-[#52697d]">{errorCarga}</p><button type="button" className="erp-btn erp-btn--primary erp-btn--lg mt-4" onClick={() => void abrir()}>Reintentar</button></Dialogo>;
 
   return { abrir, dialogo };

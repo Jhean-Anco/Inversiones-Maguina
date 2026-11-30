@@ -331,21 +331,15 @@ describe("edición de repuestos y servicios", () => {
 });
 
 describe("rechazos atómicos", () => {
-  test("exceder el stock disponible rechaza la edición y no deja ningún cambio", async () => {
+  test("exceder el stock disponible se permite y deja el saldo en negativo", async () => {
     const producto = await crearProducto({ stock: 5 });
     const otroProducto = await crearProducto({ stock: 5 });
     const id = await crearNota([lineaProducto(producto, 2), lineaProducto(otroProducto, 1)]);
     const [uno, dos] = (await cargar(id)).detalles;
-    const antes = await cargar(id);
-    const payload = { detalles: [editaProducto(uno.id, producto, 1), editaProducto(dos.id, otroProducto, 6, { precioUnitario: "11.00" })], observacion: "No debe guardarse" };
-    await rechazaCon(edicion.editar(id, payload, usuarioId), ConflictException, /Stock insuficiente/);
-    const despues = await cargar(id);
-    assert.deepEqual(despues.cabecera, antes.cabecera);
-    assert.deepEqual(despues.detalles, antes.detalles);
-    assert.deepEqual(despues.movimientos, antes.movimientos);
-    assert.equal(despues.ediciones.length, 0);
-    assert.equal(await stock(producto.productoId), 3);
-    assert.equal(await stock(otroProducto.productoId), 4);
+    const payload = { detalles: [editaProducto(uno.id, producto, 1), editaProducto(dos.id, otroProducto, 6, { precioUnitario: "11.00" })], observacion: "Venta sin existencias" };
+    await edicion.editar(id, payload, usuarioId);
+    assert.deepEqual([await stock(producto.productoId), await stock(otroProducto.productoId)], [4, -1]);
+    assert.equal((await cargar(id)).ediciones.length, 1);
   });
 
   test("las notas anuladas no se editan", async () => {

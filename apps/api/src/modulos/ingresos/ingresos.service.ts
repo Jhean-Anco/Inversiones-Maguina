@@ -19,6 +19,7 @@ type EstadoFiltroVentas = "TODAS" | "EMITIDAS" | "PENDIENTES" | "RECHAZADAS" | "
 import { bloquearModelos, moverSaldoModelo, precioVigenteModelo } from "../mototaxis/inventario-modelos";
 import { anularNotaVentaInterna, revertirEfectosVenta, validarVentaAnulable } from "./efectos-venta";
 import { bajaPendiente, CODIGO_MOTIVO_NOTA_LIBERADA, creditoAplicadoASaldo, notaSinResultado } from "./saldos-venta";
+import { aplicarDevolucionStock, MOTIVO_DEVOLUCION_POR_ITEM, revertirDevolucionStock, validarBajaDevolucion } from "./devolucion-stock";
 import { registrarNotaAjuste, resolverNotasSinResultado, validarNotaDisponible } from "./notas-ajuste";
 
 type Linea = { tipo?: unknown; presentacionId?: unknown; listaPrecioCodigo?: unknown; precioEsperado?: unknown; mototaxiModeloId?: unknown; cantidad?: unknown; precioUnitario?: unknown; descuento?: unknown; descripcion?: unknown; afectacionIgv?: unknown };
@@ -104,22 +105,27 @@ export class ServicioIngresos {
   async listarOrdenesServicio(busquedaEntrada?: string) {
     const busqueda = busquedaEntrada?.trim();
     const filas = await db.select({ orden: ordenesServicio, nombres: personas.nombres, apellidoPaterno: personas.apellidoPaterno, apellidoMaterno: personas.apellidoMaterno, razonSocial: personas.razonSocial, telefono: clientes.telefono, correo: clientes.correo })
-      .from(ordenesServicio).innerJoin(personas, eq(ordenesServicio.clienteId, personas.id))
+      .from(ordenesServicio).leftJoin(personas, eq(ordenesServicio.clienteId, personas.id))
       .leftJoin(clientes, eq(ordenesServicio.clienteId, clientes.personaId))
       .where(busqueda ? or(ilike(ordenesServicio.codigo, `%${busqueda}%`), ilike(ordenesServicio.vehiculoPlaca, `%${busqueda}%`), ilike(personas.nombres, `%${busqueda}%`), ilike(personas.razonSocial, `%${busqueda}%`), ilike(clientes.telefono, `%${busqueda}%`), ilike(clientes.correo, `%${busqueda}%`)) : undefined)
       .orderBy(desc(ordenesServicio.actualizadoEn)).limit(200);
     const idsTecnicos = filas.map((fila) => fila.orden.trabajadorResponsableId).filter((id): id is string => Boolean(id));
     const tecnicos = idsTecnicos.length ? await db.select({ id: personas.id, nombres: personas.nombres, apellidoPaterno: personas.apellidoPaterno, apellidoMaterno: personas.apellidoMaterno }).from(trabajadores).innerJoin(personas, eq(trabajadores.personaId, personas.id)).where(inArray(trabajadores.personaId, idsTecnicos)) : [];
     const nombreTecnico = new Map(tecnicos.map((persona) => [persona.id, [persona.nombres, persona.apellidoPaterno, persona.apellidoMaterno].filter(Boolean).join(" ")]));
-    return filas.map((fila) => ({ ...fila.orden, clienteNombre: fila.razonSocial ?? [fila.nombres, fila.apellidoPaterno, fila.apellidoMaterno].filter(Boolean).join(" "), clienteTelefono: fila.telefono, clienteCorreo: fila.correo, responsableNombre: nombreTecnico.get(fila.orden.trabajadorResponsableId ?? "") ?? null }));
+    return filas.map((fila) => ({ ...fila.orden, clienteNombre: fila.razonSocial ?? ([fila.nombres, fila.apellidoPaterno, fila.apellidoMaterno].filter(Boolean).join(" ") || null), clienteTelefono: fila.telefono, clienteCorreo: fila.correo, responsableNombre: nombreTecnico.get(fila.orden.trabajadorResponsableId ?? "") ?? null }));
   }
 
   async crearOrdenServicio(valor: unknown, usuarioId: string) {
     if (!valor || typeof valor !== "object" || Array.isArray(valor)) throw new BadRequestException("Completa los datos de la orden de servicio.");
     const datos = valor as Record<string, unknown>;
-    if (!uuidValido(datos.clienteId)) throw new BadRequestException("Selecciona un cliente para la orden.");
-    const [cliente] = await db.select({ id: clientes.personaId }).from(clientes).where(and(eq(clientes.personaId, datos.clienteId as string), eq(clientes.activo, true))).limit(1);
-    if (!cliente) throw new NotFoundException("El cliente no está activo.");
+    // El cliente es opcional: la orden puede registrarse sin él y asignarse al emitir la venta.
+    let cliente: { id: string } | null = null;
+    if (datos.clienteId !== undefined && datos.clienteId !== null && datos.clienteId !== "") {
+      if (!uuidValido(datos.clienteId)) throw new BadRequestException("El cliente seleccionado no es válido.");
+      const [encontrado] = await db.select({ id: clientes.personaId }).from(clientes).where(and(eq(clientes.personaId, datos.clienteId as string), eq(clientes.activo, true))).limit(1);
+      if (!encontrado) throw new NotFoundException("El cliente no está activo.");
+      cliente = encontrado;
+    }
     const placa = texto(datos.vehiculoPlaca, "La placa o identificador del vehículo", 20, true)!;
     const detalles = validarDetallesGestion(datos.detalles, true);
     const fechaRecepcion = texto(datos.fechaRecepcion, "La fecha de recepción", 10, true)!;
@@ -138,7 +144,7 @@ export class ServicioIngresos {
     const serieOrden = await this.serieActiva("ORDEN_SERVICIO");
     const [correlativoOrden] = await db.insert(correlativosDocumentosInternos).values({ tipo: "ORDEN_SERVICIO", ultimoNumero: 1 }).onConflictDoUpdate({ target: correlativosDocumentosInternos.tipo, set: { ultimoNumero: sql`${correlativosDocumentosInternos.ultimoNumero} + 1` } }).returning({ numero: correlativosDocumentosInternos.ultimoNumero });
     const codigoOrden = `${serieOrden}-${String(correlativoOrden.numero).padStart(6, "0")}`;
-    const [orden] = await db.insert(ordenesServicio).values({ id, codigo: codigoOrden, clienteId: cliente.id,
+    const [orden] = await db.insert(ordenesServicio).values({ id, codigo: codigoOrden, clienteId: cliente?.id ?? null,
       vehiculoPlaca: placa.toLocaleUpperCase("es-PE"), trabajadorResponsableId, condicionRecepcion,
       motivo, adelanto: adelanto.toFixed(2), adelantoMedioPago, adelantoCuentaFinancieraId, diagnostico: texto(datos.diagnostico, "El diagnóstico", 5000),
       detalles, fechaRecepcion, fechaAcabado, claveEmision: randomUUID(), usuarioId }).returning();
@@ -625,9 +631,13 @@ export class ServicioIngresos {
     });
   }
 
-  private async actualizarAnulacionNota(id: string, datos: Record<string, unknown>, anulacion: Record<string, unknown>, estado: string) {
-    // Una nota dada de baja libera el motivo para poder emitir otra del mismo tipo sobre el comprobante.
-    await db.update(comprobantesRelacionados).set({ estado: estado === "ANULACION_PENDIENTE" ? "EMITIDO" : estado, ...(estado === "ANULADO" ? { codigoMotivo: CODIGO_MOTIVO_NOTA_LIBERADA } : {}), datosNubefact: { ...datos, anulacion } }).where(eq(comprobantesRelacionados.id, id));
+  private async actualizarAnulacionNota(id: string, datos: Record<string, unknown>, anulacion: Record<string, unknown>, estado: string, usuarioId: string) {
+    await db.transaction(async (tx) => {
+      // Baja aceptada de una nota por devolución: lo que había vuelto al stock sale de nuevo.
+      if (estado === "ANULADO") await revertirDevolucionStock(tx, id, usuarioId);
+      // Una nota dada de baja libera el motivo para poder emitir otra del mismo tipo sobre el comprobante.
+      await tx.update(comprobantesRelacionados).set({ estado: estado === "ANULACION_PENDIENTE" ? "EMITIDO" : estado, ...(estado === "ANULADO" ? { codigoMotivo: CODIGO_MOTIVO_NOTA_LIBERADA } : {}), datosNubefact: { ...datos, anulacion } }).where(eq(comprobantesRelacionados.id, id));
+    });
   }
 
   private async enviarAnulacion(tipo: "BOLETA" | "FACTURA" | "NOTA_CREDITO" | "NOTA_DEBITO", serie: string, numero: number, fecha: string, entidadTipo: "INGRESO" | "COMPROBANTE_RELACIONADO", id: string, datos: Record<string, unknown>, motivoEntrada: unknown, usuarioId: string, persistir: (anulacion: Record<string, unknown>, estado: string) => Promise<void>) {
@@ -746,8 +756,9 @@ export class ServicioIngresos {
     const [venta] = await db.select({ estado: ingresos.estado }).from(ingresos).where(eq(ingresos.id, ingresoId)).limit(1);
     if (!venta || !["EMITIDO", "ANULACION_PENDIENTE"].includes(venta.estado)) throw new BadRequestException("No se puede anular la nota porque su comprobante original no esta vigente.");
     const datos = nota.datosNubefact && typeof nota.datosNubefact === "object" ? nota.datosNubefact as Record<string, unknown> : {};
+    await validarBajaDevolucion(nota.id);
     return this.enviarAnulacion(nota.tipoComprobante as "NOTA_CREDITO" | "NOTA_DEBITO", nota.serie, nota.numero, nota.fecha, "COMPROBANTE_RELACIONADO", nota.id, datos, (entrada as Record<string, unknown>).motivo, usuarioId,
-      (anulacion, estado) => this.actualizarAnulacionNota(nota.id, datos, anulacion, estado));
+      (anulacion, estado) => this.actualizarAnulacionNota(nota.id, datos, anulacion, estado, usuarioId));
   }
 
   async consultarAnulacionNota(ingresoId: string, notaId: string, automatica = false) {
@@ -756,7 +767,7 @@ export class ServicioIngresos {
     if (!nota) throw new NotFoundException("No se encontró la nota electrónica.");
     const datos = nota.datosNubefact && typeof nota.datosNubefact === "object" ? nota.datosNubefact as Record<string, unknown> : {};
     return this.consultarAnulacion(nota.tipoComprobante as "NOTA_CREDITO" | "NOTA_DEBITO", nota.serie, nota.numero, nota.id, datos,
-      (anulacion, estado) => this.actualizarAnulacionNota(nota.id, datos, anulacion, estado), automatica);
+      (anulacion, estado) => this.actualizarAnulacionNota(nota.id, datos, anulacion, estado, nota.usuarioId), automatica);
   }
 
   private async archivarNubeFact(entidadTipo: string, entidadId: string, tipoComprobante: string, codigo: string, respuesta: Record<string, unknown>) {
@@ -943,18 +954,22 @@ export class ServicioIngresos {
     const notasEmitidas = await db.select({ datosNubefact: comprobantesRelacionados.datosNubefact, tipo: comprobantesRelacionados.tipoComprobante })
       .from(comprobantesRelacionados).where(and(eq(comprobantesRelacionados.ingresoOrigenId, venta.id), inArray(comprobantesRelacionados.estado, ["EMITIDO", "ANULACION_PENDIENTE"])));
     const descuentosPorDetalle = new Map<string, number>();
+    const devueltoPorDetalle = new Map<string, number>();
     for (const nota of notasEmitidas) {
       if (nota.tipo !== "NOTA_CREDITO") continue;
       const datos = nota.datosNubefact && typeof nota.datosNubefact === "object" ? nota.datosNubefact as Record<string, unknown> : {};
-      const lineas = Array.isArray(datos.lineasOrigen) ? datos.lineasOrigen as { ingresoDetalleId?: unknown; montoAjuste?: unknown }[] : [];
-      for (const linea of lineas) if (typeof linea.ingresoDetalleId === "string") descuentosPorDetalle.set(linea.ingresoDetalleId,
-        redondear((descuentosPorDetalle.get(linea.ingresoDetalleId) ?? 0) + Number(linea.montoAjuste ?? 0)));
+      const lineas = Array.isArray(datos.lineasOrigen) ? datos.lineasOrigen as { ingresoDetalleId?: unknown; montoAjuste?: unknown; cantidadDevuelta?: unknown }[] : [];
+      for (const linea of lineas) if (typeof linea.ingresoDetalleId === "string") {
+        descuentosPorDetalle.set(linea.ingresoDetalleId, redondear((descuentosPorDetalle.get(linea.ingresoDetalleId) ?? 0) + Number(linea.montoAjuste ?? 0)));
+        if (linea.cantidadDevuelta != null) devueltoPorDetalle.set(linea.ingresoDetalleId, Number(((devueltoPorDetalle.get(linea.ingresoDetalleId) ?? 0) + Number(linea.cantidadDevuelta)).toFixed(3)));
+      }
     }
     return { id: venta.id, codigo: venta.codigo, tipoComprobante: venta.tipoComprobante, fecha: venta.fecha, clienteNombre: venta.clienteNombre,
       clienteNumeroDocumento: venta.clienteNumeroDocumento, total: venta.total, moneda: "PEN",
       lineas: originales.map((linea) => ({ id: linea.id, tipo: linea.tipo, codigo: linea.codigoProducto, descripcion: linea.descripcion,
-        cantidad: linea.cantidad, unidad: linea.unidadMedidaCodigo, precioUnitario: linea.precioUnitario, subtotal: linea.subtotal, igv: linea.igv, total: linea.total,
+        cantidad: linea.cantidad, unidad: linea.unidadMedidaCodigo, presentacion: linea.presentacion, precioUnitario: linea.precioUnitario, subtotal: linea.subtotal, igv: linea.igv, total: linea.total,
         afectacionIgv: linea.afectacionIgv, creditoAplicado: (descuentosPorDetalle.get(linea.id) ?? 0).toFixed(2),
+        cantidadDevuelta: (devueltoPorDetalle.get(linea.id) ?? 0).toFixed(3),
         saldoParaCredito: Math.max(0, Number(linea.total) - (descuentosPorDetalle.get(linea.id) ?? 0)).toFixed(2) })) };
   }
 
@@ -984,8 +999,11 @@ export class ServicioIngresos {
     const tipo = datos.tipo === "NOTA_DEBITO" ? "NOTA_DEBITO" : datos.tipo === "NOTA_CREDITO" ? "NOTA_CREDITO" : null;
     if (!tipo) throw new BadRequestException("Selecciona nota de crédito o débito.");
     const cuentaFinancieraId = await validarCuentaFinanciera(datos.cuentaFinancieraId, datos.medioPago, true);
-    const motivoCodigo = tipo === "NOTA_CREDITO" ? 5 : 2;
-    const motivo = tipo === "NOTA_CREDITO" ? "Descuento por ítem" : "Aumento de valor por ítem";
+    if (datos.motivo !== undefined && datos.motivo !== "DESCUENTO" && datos.motivo !== "DEVOLUCION") throw new BadRequestException("Selecciona un motivo válido para la nota.");
+    const esDevolucion = tipo === "NOTA_CREDITO" && datos.motivo === "DEVOLUCION";
+    if (tipo === "NOTA_DEBITO" && datos.motivo === "DEVOLUCION") throw new BadRequestException("La devolución solo se registra con una nota de crédito.");
+    const motivoCodigo = tipo === "NOTA_CREDITO" ? (esDevolucion ? MOTIVO_DEVOLUCION_POR_ITEM : 5) : 2;
+    const motivo = tipo === "NOTA_CREDITO" ? (esDevolucion ? "Devolución por ítem" : "Descuento por ítem") : "Aumento de valor por ítem";
     if (!Array.isArray(datos.lineas) || datos.lineas.length === 0 || datos.lineas.length > 100) throw new BadRequestException("Selecciona uno o más productos o servicios para modificar.");
     if (!datos.lineas.every((linea) => typeof linea === "object" && linea !== null && !Array.isArray(linea))) throw new BadRequestException("Una de las líneas seleccionadas no tiene un formato válido.");
     const lineasEntrada = datos.lineas as Record<string, unknown>[];
@@ -1008,19 +1026,28 @@ export class ServicioIngresos {
       .from(comprobantesRelacionados).where(and(eq(comprobantesRelacionados.ingresoOrigenId, venta.id), eq(comprobantesRelacionados.tipoComprobante, "NOTA_CREDITO"), inArray(comprobantesRelacionados.estado, ["EMITIDO", "ANULACION_PENDIENTE"]))) : [];
     let creditoAcumulado = 0;
     const creditosPorLinea = new Map<string, number>();
+    const devueltoPorLinea = new Map<string, number>();
     for (const nota of notasEmitidas) {
       creditoAcumulado = redondear(creditoAcumulado + Number(nota.total));
       const datosNota = nota.datosNubefact && typeof nota.datosNubefact === "object" ? nota.datosNubefact as Record<string, unknown> : {};
-      const detallesNota = Array.isArray(datosNota.lineasOrigen) ? datosNota.lineasOrigen as { ingresoDetalleId?: unknown; montoAjuste?: unknown }[] : [];
-      for (const detalleNota of detallesNota) if (typeof detalleNota.ingresoDetalleId === "string") creditosPorLinea.set(detalleNota.ingresoDetalleId,
-        redondear((creditosPorLinea.get(detalleNota.ingresoDetalleId) ?? 0) + Number(detalleNota.montoAjuste ?? 0)));
+      const detallesNota = Array.isArray(datosNota.lineasOrigen) ? datosNota.lineasOrigen as { ingresoDetalleId?: unknown; montoAjuste?: unknown; cantidadDevuelta?: unknown }[] : [];
+      for (const detalleNota of detallesNota) if (typeof detalleNota.ingresoDetalleId === "string") {
+        creditosPorLinea.set(detalleNota.ingresoDetalleId, redondear((creditosPorLinea.get(detalleNota.ingresoDetalleId) ?? 0) + Number(detalleNota.montoAjuste ?? 0)));
+        if (detalleNota.cantidadDevuelta != null) devueltoPorLinea.set(detalleNota.ingresoDetalleId, (devueltoPorLinea.get(detalleNota.ingresoDetalleId) ?? 0) + Number(detalleNota.cantidadDevuelta));
+      }
     }
     const seleccionadas = lineasEntrada.map((entradaLinea) => {
       const detalle = porId.get(entradaLinea.detalleId as string);
       if (!detalle) throw new BadRequestException("Una línea seleccionada no pertenece al comprobante original.");
       const monto = redondear(numero(entradaLinea.monto, `El ajuste de ${detalle.descripcion}`, 2, 0.01));
       if (tipo === "NOTA_CREDITO" && monto > Number(detalle.total) - (creditosPorLinea.get(detalle.id) ?? 0)) throw new BadRequestException(`El descuento de ${detalle.descripcion} supera el saldo disponible de esa línea.`);
-      return { detalle, monto };
+      if (!esDevolucion) return { detalle, monto, cantidadDevuelta: null };
+      // La cantidad devuelta va en la presentación vendida (p. ej. 2 «Litro»); el stock la convierte con el factor guardado en la venta.
+      if (detalle.tipo !== "PRODUCTO" || !detalle.productoId || !detalle.factorAUnidadBase) throw new BadRequestException(`Solo los repuestos se devuelven al stock; quita ${detalle.descripcion} de la devolución o emite una nota de descuento.`);
+      const cantidadDevuelta = numero(entradaLinea.cantidadDevuelta, `La cantidad devuelta de ${detalle.descripcion}`, 3, 0.001);
+      const disponible = Number((Number(detalle.cantidad) - (devueltoPorLinea.get(detalle.id) ?? 0)).toFixed(3));
+      if (cantidadDevuelta > disponible) throw new BadRequestException(`Solo puedes devolver hasta ${disponible} ${detalle.presentacion ?? ""} de ${detalle.descripcion}.`.replace("  ", " "));
+      return { detalle, monto, cantidadDevuelta };
     });
     const monto = redondear(seleccionadas.reduce((suma, linea) => suma + linea.monto, 0));
     if (tipo === "NOTA_CREDITO" && monto > Number(venta.total) - creditoAcumulado) throw new BadRequestException("La nota de crédito supera el saldo del comprobante original.");
@@ -1036,12 +1063,13 @@ export class ServicioIngresos {
     }).returning({ numero: nubefactCorrelativos.ultimoNumero });
     const tasa = Number(venta.tasaIgv);
     const regimenTributario = emisor.regimenTributario;
-    const items = seleccionadas.map(({ detalle, monto: importe }) => {
+    const items = seleccionadas.map(({ detalle, monto: importe, cantidadDevuelta }) => {
+      const cantidadItem = cantidadDevuelta ?? Number(detalle.cantidad);
       const gravada = regimenTributario !== "NRUS" && detalle.afectacionIgv === "GRAVADO";
       const baseItem = gravada ? redondear(importe / (1 + tasa / 100)) : importe;
       const igvItem = redondear(importe - baseItem);
       return { unidad_de_medida: detalle.unidadMedidaCodigo || (detalle.tipo === "PRODUCTO" ? "NIU" : "ZZ"), codigo: detalle.codigoProducto || "AJUSTE",
-        descripcion: detalle.descripcion, cantidad: Number(detalle.cantidad), valor_unitario: Number((baseItem / Number(detalle.cantidad)).toFixed(10)), precio_unitario: Number((importe / Number(detalle.cantidad)).toFixed(10)), descuento: "",
+        descripcion: detalle.descripcion, cantidad: cantidadItem, valor_unitario: Number((baseItem / cantidadItem).toFixed(10)), precio_unitario: Number((importe / cantidadItem).toFixed(10)), descuento: "",
         subtotal: baseItem, tipo_de_igv: gravada ? 1 : regimenTributario !== "NRUS" && detalle.afectacionIgv === "EXONERADO" ? 8 : 9, igv: igvItem, total: importe,
         anticipo_regularizacion: false, anticipo_documento_serie: "", anticipo_documento_numero: "" };
     });
@@ -1063,9 +1091,9 @@ export class ServicioIngresos {
       enviar_automaticamente_a_la_sunat: true, enviar_automaticamente_al_cliente: false, formato_de_pdf: "A4",
       condiciones_de_pago: "", medio_de_pago: "", cancelado: true, observaciones: texto(datos.observacion, "La observación", 240) ?? "",
       items };
-    const lineasOrigen = seleccionadas.map(({ detalle, monto: montoAjuste }) => ({ ingresoDetalleId: detalle.id, montoAjuste, cantidad: detalle.cantidad }));
+    const lineasOrigen = seleccionadas.map(({ detalle, monto: montoAjuste, cantidadDevuelta }) => ({ ingresoDetalleId: detalle.id, montoAjuste, cantidad: detalle.cantidad, ...(cantidadDevuelta === null ? {} : { cantidadDevuelta: cantidadDevuelta.toFixed(3) }) }));
     await registrarNotaAjuste({ id, ventaId: venta.id, tipo, codigoMotivo: motivoCodigo, motivo, fecha, serie: serieNota, numero: correlativo.numero, subtotal: base, igv, total: monto,
-      cuentaFinancieraId, datosNubefact: { solicitud, lineasOrigen, cuentaFinancieraId }, usuarioId, detalles: seleccionadas.map(({ detalle }) => ({ ingresoDetalleId: detalle.id, cantidad: detalle.cantidad })) });
+      cuentaFinancieraId, datosNubefact: { solicitud, lineasOrigen, cuentaFinancieraId }, usuarioId, detalles: seleccionadas.map(({ detalle, cantidadDevuelta }) => ({ ingresoDetalleId: detalle.id, cantidad: detalle.cantidad, cantidadDevuelta: cantidadDevuelta === null ? null : cantidadDevuelta.toFixed(3) })) });
     let respuesta: Response;
     try { respuesta = await fetch(process.env.NUBEFACT_RUTA!.trim(), { method: "POST", headers: { Authorization: process.env.NUBEFACT_TOKEN!.trim(), "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(solicitud), signal: AbortSignal.timeout(validarConfiguracionEntorno().timeoutNubefactMs) }); }
     catch { await db.update(comprobantesRelacionados).set({ estado: "ERROR_NUBEFACT", datosNubefact: { solicitud, lineasOrigen, cuentaFinancieraId, mensaje: "Sin respuesta del proveedor; confirma su estado en NubeFact antes de reintentar." } }).where(eq(comprobantesRelacionados.id, id)); throw new BadRequestException("No hubo respuesta de NubeFact. Revisa el estado antes de volver a emitir."); }
@@ -1074,8 +1102,12 @@ export class ServicioIngresos {
     const errores = cuerpo.errors;
     const hayErrores = typeof errores === "string" ? errores.trim().length > 0 : Array.isArray(errores) ? errores.length > 0 : Boolean(errores);
     const aceptada = respuesta.ok && !hayErrores && (cuerpo.aceptada_por_sunat === true || (typeof cuerpo.enlace_del_pdf === "string" && !!cuerpo.enlace_del_pdf));
-    await db.update(comprobantesRelacionados).set({ estado: aceptada ? "EMITIDO" : "ERROR_NUBEFACT",
-      datosNubefact: { solicitud, respuesta: cuerpo, lineasOrigen, cuentaFinancieraId } }).where(eq(comprobantesRelacionados.id, id));
+    await db.transaction(async (tx) => {
+      await tx.update(comprobantesRelacionados).set({ estado: aceptada ? "EMITIDO" : "ERROR_NUBEFACT",
+        datosNubefact: { solicitud, respuesta: cuerpo, lineasOrigen, cuentaFinancieraId } }).where(eq(comprobantesRelacionados.id, id));
+      // Nota aceptada por devolución: lo devuelto vuelve al stock en la misma transacción.
+      if (aceptada && esDevolucion) await aplicarDevolucionStock(tx, id, usuarioId);
+    });
     if (!aceptada) throw new BadRequestException(typeof errores === "string" ? errores : "NubeFact no confirmó la emisión de la nota.");
     const codigoComprobante = `${serieNota}-${String(correlativo.numero).padStart(6, "0")}`;
     const archivos = await this.archivarNubeFact("COMPROBANTE_RELACIONADO", id, tipo, codigoComprobante, cuerpo);
@@ -1788,7 +1820,7 @@ export class ServicioIngresos {
     if (datos.ordenServicioId !== undefined) {
       if (!uuidValido(datos.ordenServicioId)) throw new BadRequestException("La orden de servicio asociada no es válida.");
       const [orden] = await db.select().from(ordenesServicio).where(and(eq(ordenesServicio.id, datos.ordenServicioId as string), inArray(ordenesServicio.estado, ["ABIERTA", "EN_PROCESO", "ESPERANDO_REPUESTOS", "COMPLETADA"]))).limit(1);
-      if (!orden || orden.clienteId !== clienteId) throw new ConflictException("La orden ya no está disponible o no corresponde al cliente de la venta.");
+      if (!orden || (orden.clienteId !== null && orden.clienteId !== clienteId)) throw new ConflictException("La orden ya no está disponible o no corresponde al cliente de la venta.");
       if (!Array.isArray(datos.detalles) || datos.detalles.length !== orden.detalles.length) throw new BadRequestException("Los artículos de la venta deben corresponder a las líneas de la orden.");
       ordenServicioVinculada = orden;
     }
@@ -1938,9 +1970,10 @@ export class ServicioIngresos {
           continue;
         }
          if (detalle.tipo !== "PRODUCTO" || !detalle.productoId || !detalle.cantidadBase) continue;
-        const [saldo] = await tx.update(saldosStock).set({ cantidad: sql`${saldosStock.cantidad} - ${detalle.cantidadBase}`, actualizadoEn: new Date() })
-          .where(and(eq(saldosStock.productoId, detalle.productoId), gte(saldosStock.cantidad, detalle.cantidadBase))).returning({ cantidad: saldosStock.cantidad });
-        if (!saldo) throw new BadRequestException(`Stock insuficiente para ${detalle.descripcion} (${detalle.presentacion}). No se registró ningún ingreso.`);
+        // Se vende aunque no haya existencias: el saldo puede quedar negativo hasta registrar la compra.
+        await tx.insert(saldosStock).values({ productoId: detalle.productoId, cantidad: "0" }).onConflictDoNothing();
+        await tx.update(saldosStock).set({ cantidad: sql`${saldosStock.cantidad} - ${detalle.cantidadBase}`, actualizadoEn: new Date() })
+          .where(eq(saldosStock.productoId, detalle.productoId));
         const [costo] = await tx.select({ valor: sql<string>`coalesce(sum(${entradasStockDetalle.cantidadBase} * ${entradasStockDetalle.costoUnitario} / nullif(${entradasStockDetalle.factorAUnidadBase}, 0)) / nullif(sum(${entradasStockDetalle.cantidadBase}), 0), 0)::numeric(14,6)` })
           .from(entradasStockDetalle).where(and(eq(entradasStockDetalle.productoId, detalle.productoId), lineaRepuestoVigente));
         await tx.insert(movimientosStock).values({ productoId: detalle.productoId, tipo: "SALIDA", origenTipo: "INGRESO", origenId: id,

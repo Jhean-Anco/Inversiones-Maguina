@@ -240,7 +240,7 @@ describe("productos", () => {
     const { productoId, presentacionId } = await contexto.crearProducto({ categoriaId, marcaId });
     const base = { presentacionId, tipoListaPrecioId: listaGeneralId, precio: "10.00" };
     for (const [id, entrada, patron, precioId] of [
-      ["x", base, /producto no es válido/, undefined], [productoId, null, /precio válido/, undefined], [productoId, { ...base, precio: "10.05" }, /múltiplos/, undefined],
+      ["x", base, /producto no es válido/, undefined], [productoId, null, /precio válido/, undefined], [productoId, { ...base, precio: "10.00005" }, /precio no es válido/, undefined], [productoId, { ...base, precio: "0" }, /precio no es válido/, undefined],
       [productoId, { ...base, vigenteDesde: "x" }, /fecha de vigencia/, undefined], [productoId, { ...base, vigenteDesde: "2026-02-30" }, /no es válida/, undefined],
       [productoId, { ...base, presentacionId: randomUUID() }, /presentación habilitada/, undefined], [productoId, { ...base, tipoListaPrecioId: randomUUID() }, /lista de precios activa/, undefined],
       [productoId, { ...base, cantidadMinima: 100_000_000_000 }, /cantidad mínima/, undefined], [productoId, { ...base, vigenteDesde: "2020-01-01" }, /vigencia futura/, undefined],

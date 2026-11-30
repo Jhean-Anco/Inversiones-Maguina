@@ -5,6 +5,7 @@ import { AlertasProvider } from "../../components/ui/notificacion-flotante/notif
 import type { ClienteRegistrado, OrdenServicio, ProductoParaIngreso } from "../../services/ingresos.service";
 import { OrdenServicioEditor } from "./orden-servicio-editor";
 import type { LineaOrden } from "./types";
+vi.mock("../../components/servicios/use-selector-servicio", () => ({ BotonAgregarServicio: ({ className, alAgregar, children }: { className: string; alAgregar: () => void; children: React.ReactNode }) => <button type="button" className={className} onClick={() => alAgregar()}>{children}</button> }));
 
 const cliente = {
   id: "cliente-1", tipoDocumento: "01", numeroDocumento: "12345678", tipoPersona: "NATURAL", nombres: "Ana", apellidoPaterno: "Prueba", apellidoMaterno: null,

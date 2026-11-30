@@ -188,7 +188,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
     setOrdenActiva(orden);
     setFechaRecepcion(orden.fechaRecepcion);
     setFechaAcabado(fechaAcabadoInicial);
-    clientesForm.prepararEdicion(orden.clienteNombre);
+    clientesForm.prepararEdicion(orden.clienteNombre ?? "");
     setVehiculo(vehiculoInicial);
     setMotivo(motivoInicial); setAdelanto(adelantoInicial); setAdelantoMedioPago(adelantoMedioInicial); setAdelantoCuentaId(cuentaInicial);
     setLineas(lineasIniciales); setEstado(orden.estado); setError(""); setErrorServicio("");
@@ -197,7 +197,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
       fechaRecepcion: orden.fechaRecepcion,
       fechaAcabado: fechaAcabadoInicial,
       clienteId: null,
-      clienteBusqueda: orden.clienteNombre,
+      clienteBusqueda: orden.clienteNombre ?? "",
       tipoDocumentoBusqueda,
       vehiculo: vehiculoInicial,
       trabajadorResponsableId: orden.trabajadorResponsableId ?? "", condicionRecepcion: orden.condicionRecepcion ?? "",
@@ -230,7 +230,6 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
 
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    if (!ordenActiva && !cliente) { setError("Selecciona un cliente para registrar la orden."); return; }
     if (!vehiculo.placa.trim()) { setError("Ingresa la placa o el identificador del vehículo."); return; }
     if (!trabajadorResponsableId) { setError("Selecciona a la persona responsable de revisar el móvil."); return; }
     if (lineas.some(lineaServicioIncompleta)) { setErrorServicio("Completa la descripción, cantidad y precio del servicio antes de guardar."); return; }
@@ -247,7 +246,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
       if (ordenActiva) {
         guardada = await servicioIngresos.actualizarOrdenServicio(ordenActiva.id, { trabajadorResponsableId, condicionRecepcion, motivo, adelanto: Number(adelanto || 0), adelantoMedioPago, adelantoCuentaFinancieraId: adelantoCuentaId, diagnostico: vehiculo.diagnostico, detalles: lineas, estado, fechaAcabado });
       } else {
-        guardada = await servicioIngresos.crearOrdenServicio({ clienteId: cliente!.id, trabajadorResponsableId, condicionRecepcion, vehiculoPlaca: vehiculo.placa.trim().toLocaleUpperCase("es-PE"), motivo, adelanto: Number(adelanto || 0), adelantoMedioPago, adelantoCuentaFinancieraId: adelantoCuentaId, diagnostico: vehiculo.diagnostico.trim() || null, fechaRecepcion, fechaAcabado, detalles: lineas });
+        guardada = await servicioIngresos.crearOrdenServicio({ clienteId: cliente?.id ?? null, trabajadorResponsableId, condicionRecepcion, vehiculoPlaca: vehiculo.placa.trim().toLocaleUpperCase("es-PE"), motivo, adelanto: Number(adelanto || 0), adelantoMedioPago, adelantoCuentaFinancieraId: adelantoCuentaId, diagnostico: vehiculo.diagnostico.trim() || null, fechaRecepcion, fechaAcabado, detalles: lineas });
       }
       claveFormularioInicial.current = null;
       const impresa = { ...guardada, clienteNombre: guardada.clienteNombre || ordenActiva?.clienteNombre || (cliente ? cliente.razonSocial || [cliente.nombres, cliente.apellidoPaterno, cliente.apellidoMaterno].filter(Boolean).join(" ") : ""), responsableNombre: guardada.responsableNombre ?? (() => { const p = personal.find((persona) => persona.id === trabajadorResponsableId); return p ? [p.nombres, p.apellidoPaterno, p.apellidoMaterno].filter(Boolean).join(" ") : null; })() };

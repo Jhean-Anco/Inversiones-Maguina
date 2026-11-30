@@ -58,6 +58,7 @@ function App() {
             <Route path="/personas/personal" element={<InicioPage />} />
             <Route path="/inventario/categorias" element={<InicioPage />} />
             <Route path="/inventario/marcas" element={<InicioPage />} />
+            <Route path="/inventario/servicios" element={<InicioPage />} />
             <Route path="/inventario/productos" element={<InicioPage />} />
             <Route path="/inventario/precios" element={<Navigate to="/inventario/productos" replace />} />
             <Route path="/inventario/mototaxis" element={<InicioPage />} />
