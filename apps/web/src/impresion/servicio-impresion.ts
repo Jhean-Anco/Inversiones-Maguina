@@ -79,6 +79,8 @@ export async function imprimirDocumento(documento: DocumentoImprimible, preparad
       const resultado = await imprimirPdf(propio ? urlApi(documento.enlacePdf) : documento.enlacePdf, propio);
       return { modo: resultado === "impreso" ? "dialogo" : "pestana" };
     }
+    // El A4 de un comprobante electrónico es exclusivamente el PDF oficial de NubeFact.
+    if (documento.electronico) throw new Error(`El PDF A4 de ${documento.serieNumero} aún no está disponible en NubeFact. Consulta el estado SUNAT o imprime el ticket.`);
     await imprimirHtml(a4Html(documento, await cargarLogoTicket()));
     return { modo: "dialogo" };
   }
