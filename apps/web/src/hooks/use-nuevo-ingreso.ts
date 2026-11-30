@@ -157,11 +157,17 @@ export function useNuevoIngreso(tipoVenta: TipoVenta = "REPUESTOS") {
     setObservacion([`Cotización ${datos.codigo}`, datos.observacion].filter(Boolean).join(" · "));
     setBusqueda(""); setResultados([]);
   }
+  /** Condición de pago a enviar: el crédito solo aplica a boleta o factura fuera de una orden de servicio. */
+  function datosCondicionPago(): Pick<DatosNuevoIngreso, "condicionPago" | "importePagoInicial" | "fechaVencimientoPago" | "cuotasPago"> {
+    if (condicionPago !== "CREDITO" || tipoComprobante === "NOTA_VENTA" || ordenServicioId) return { condicionPago: "CONTADO", importePagoInicial: "0.00", cuotasPago: [] };
+    const cuotasPago = cuotasNubefact.map((cuota, indice) => ({ cuota: indice + 1, fechaDePago: cuota.fecha_de_pago, importe: Number(cuota.importe || 0).toFixed(2) }));
+    return { condicionPago: "CREDITO", importePagoInicial: Number(importePagoInicial || 0).toFixed(2), fechaVencimientoPago: cuotasPago.at(-1)?.fechaDePago, cuotasPago };
+  }
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault(); setError(""); setExito(null);
     const validacion = validarNuevoIngreso({ tipoVenta, tipoComprobante, estadoNubefact, fecha, hoy: fechaHoy(), clienteSeleccionado: Boolean(clientes.clienteSeleccionado), camposNubefact, total: totales.total, ordenServicioId, lineas });
     if (!validacion.valida) { setError(validacion.error); return null; }
-    const datos: DatosNuevoIngreso = { idempotencyKey: claveIdempotencia.current, fecha, tipoComprobante, ordenServicioId: ordenServicioId ?? undefined, cotizacionId: cotizacionId ?? undefined, clienteId: clientes.clienteSeleccionado?.id, clienteDireccion: String(camposNubefact.cliente_direccion || "") || undefined, clienteTipoDocumento: validacion.tipoDocInterno, clienteNumeroDocumento: String(camposNubefact.cliente_numero_de_documento || "") || undefined, clienteNombre: clientes.clienteSeleccionado ? String(camposNubefact.cliente_denominacion || "") || undefined : tipoComprobante === "BOLETA" ? "CLIENTES VARIOS" : undefined, medioPago, condicionPago: "CONTADO", importePagoInicial: "0.00", cuotasPago: [], observacion: observacion.trim() || undefined, detalles: validacion.detalles };
+    const datos: DatosNuevoIngreso = { idempotencyKey: claveIdempotencia.current, fecha, tipoComprobante, ordenServicioId: ordenServicioId ?? undefined, cotizacionId: cotizacionId ?? undefined, clienteId: clientes.clienteSeleccionado?.id, clienteDireccion: String(camposNubefact.cliente_direccion || "") || undefined, clienteTipoDocumento: validacion.tipoDocInterno, clienteNumeroDocumento: String(camposNubefact.cliente_numero_de_documento || "") || undefined, clienteNombre: clientes.clienteSeleccionado ? String(camposNubefact.cliente_denominacion || "") || undefined : tipoComprobante === "BOLETA" ? "CLIENTES VARIOS" : undefined, medioPago, ...datosCondicionPago(), observacion: observacion.trim() || undefined, detalles: validacion.detalles };
     setGuardando(true);
     try { const creado = await servicioIngresos.crear(datos); setExito(creado); return creado; }
     catch (problema) { if (problema instanceof ErrorApi && problema.estado === 401) navegar("/login", { replace: true }); else setError(problema instanceof Error ? problema.message : "No se pudo guardar el ingreso."); }
@@ -192,6 +198,14 @@ export function useNuevoIngreso(tipoVenta: TipoVenta = "REPUESTOS") {
     setCuotasNubefact(siguiente);
     setFechaVencimientoPago(siguiente.at(-1)!.fecha_de_pago);
   }
+  /** Reparte el saldo en `cantidad` cuotas mensuales; los céntimos sobrantes van a las primeras. */
+  function repartirCuotasCredito(cantidad: number, saldo: number) {
+    const centimos = Math.max(0, Math.round(saldo * 100));
+    const base = Math.floor(centimos / cantidad);
+    const siguiente = Array.from({ length: cantidad }, (_, indice) => ({ cuota: String(indice + 1), fecha_de_pago: sumarDiasFecha(fecha, 30 * (indice + 1)), importe: ((base + (indice < centimos % cantidad ? 1 : 0)) / 100).toFixed(2) }));
+    setCuotasNubefact(siguiente);
+    setFechaVencimientoPago(siguiente.at(-1)!.fecha_de_pago);
+  }
   function quitarCuotaCredito(indice: number) {
     const siguiente = cuotasNubefact.filter((_, i) => i !== indice).map((cuota, i) => ({ ...cuota, cuota: String(i + 1) }));
     if (!siguiente.length) return;
@@ -199,5 +213,5 @@ export function useNuevoIngreso(tipoVenta: TipoVenta = "REPUESTOS") {
     setFechaVencimientoPago(siguiente.at(-1)!.fecha_de_pago);
   }
   const fechaMinimaComprobante = sumarDiasFecha(fechaHoy(), tipoComprobante === "FACTURA" ? -3 : -5);
-  return { busqueda, setBusqueda, resultados, buscando, productosRecientes: catalogoRecienteRepuestos.recientes, agregarProductoReciente, lineas, agregarProducto, busquedaMototaxi, setBusquedaMototaxi, resultadosMototaxi, buscandoMototaxis, mototaxisRecientes: catalogoRecienteMototaxis.recientes, agregarMototaxi, agregarMototaxiReciente, agregarServicio, actualizarLinea, quitarLinea, cargarOrdenServicio, cargarCotizacion, tipoComprobante, setTipoComprobante, medioPago, setMedioPago, condicionPago, setCondicionPago, importePagoInicial, setImportePagoInicial, fechaVencimientoPago, setFechaVencimientoPago, fecha, setFecha, fechaMinimaComprobante, observacion, setObservacion, guardando, error, setError, exito, setExito, guardar, totales, camposNubefact, actualizarCampoNubefact, reiniciarIdempotencia, cuotasNubefact, setCuotasNubefact, actualizarCuotaCredito, agregarCuotaCredito, quitarCuotaCredito, ...clientes, estadoNubefact };
+  return { busqueda, setBusqueda, resultados, buscando, productosRecientes: catalogoRecienteRepuestos.recientes, agregarProductoReciente, lineas, agregarProducto, busquedaMototaxi, setBusquedaMototaxi, resultadosMototaxi, buscandoMototaxis, mototaxisRecientes: catalogoRecienteMototaxis.recientes, agregarMototaxi, agregarMototaxiReciente, agregarServicio, actualizarLinea, quitarLinea, cargarOrdenServicio, cargarCotizacion, tipoComprobante, setTipoComprobante, medioPago, setMedioPago, condicionPago, setCondicionPago, importePagoInicial, setImportePagoInicial, fechaVencimientoPago, setFechaVencimientoPago, fecha, setFecha, fechaMinimaComprobante, observacion, setObservacion, guardando, error, setError, exito, setExito, guardar, totales, camposNubefact, actualizarCampoNubefact, reiniciarIdempotencia, cuotasNubefact, setCuotasNubefact, actualizarCuotaCredito, agregarCuotaCredito, quitarCuotaCredito, repartirCuotasCredito, ...clientes, estadoNubefact };
 }

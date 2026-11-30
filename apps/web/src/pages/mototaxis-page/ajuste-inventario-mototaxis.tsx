@@ -9,7 +9,8 @@ import { ListadoMaestro } from "../../components/ui/listado-maestro/listado-maes
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { useConfirmarCancelacionFormulario } from "../../hooks/use-confirmar-cancelacion-formulario";
 import { ErrorApi } from "../../services/api-cliente";
-import { servicioMototaxis, type AjusteInventarioMototaxi, type ModeloMototaxi, type ReconteoModeloMototaxi } from "../../services/mototaxis.service";
+import { servicioMototaxis, type AjusteInventarioMototaxi, type ModeloMototaxi } from "../../services/mototaxis.service";
+import { TablaLineasAjuste, saldoFinal, validarLineas, type LineaAjuste } from "../../components/inventario/lineas-ajuste";
 import { useViewportProfile } from "../../utilidades/use-viewport-profile";
 import { ventasClasses as c } from "../ventas-page/ventas-classes";
 import "./mototaxis-listado.css";
@@ -63,25 +64,19 @@ function Tarjeta({ paso, id, titulo, children }: { paso: number; id: string; tit
   </section>;
 }
 
-const tipos = { CONTEO: "Por conteo", INGRESO: "Aumentar stock", RETIRO: "Disminuir stock" } as const;
-const iniciales = (texto: string) => texto.split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
-const normalizar = (texto: string) => texto.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const normalizar = (texto: string) => texto.toLocaleLowerCase("es").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-/** Ajuste de inventario de mototaxis con la misma estructura e información que el de repuestos. */
+/** Ajuste de inventario de uno o varios modelos de mototaxi: cada línea aumenta, disminuye o fija el stock por conteo. */
 function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: ModeloMototaxi[]; alCerrar: () => void; alGuardar: (mensaje: string) => void }) {
   const formulario = useRef<HTMLFormElement>(null);
   const recientes = useCatalogoRecientes("mototaxis-modelos");
   const [busqueda, setBusqueda] = useState("");
-  const [modeloId, setModeloId] = useState("");
-  const [reconteo, setReconteo] = useState<ReconteoModeloMototaxi | null>(null);
-  const [sentido, setSentido] = useState<keyof typeof tipos>("CONTEO");
-  const [cantidad, setCantidad] = useState("");
+  const [lineas, setLineas] = useState<LineaAjuste[]>([]);
   const [motivo, setMotivo] = useState<string>(MOTIVOS_AJUSTE[0].nombre);
   const [observacion, setObservacion] = useState("");
-  const [cargandoReconteo, setCargandoReconteo] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
-  const firma = JSON.stringify({ modeloId, sentido, cantidad, motivo, observacion });
+  const firma = JSON.stringify({ lineas: lineas.map(({ id, tipo, cantidad }) => ({ id, tipo, cantidad })), motivo, observacion });
   const cancelar = useConfirmarCancelacionFormulario(formulario, alCerrar, "el ajuste de inventario", firma);
   const consulta = busqueda.trim();
   const encontrados = useMemo(() => {
@@ -89,7 +84,10 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
     if (!termino) return [];
     return modelos.filter((modelo) => normalizar([modelo.marca, modelo.nombre, modelo.version, modelo.codigo].filter(Boolean).join(" ")).includes(termino)).slice(0, MAX_RESULTADOS_CATALOGO);
   }, [consulta, modelos]);
-  const elegido = modelos.find((modelo) => modelo.id === modeloId);
+  const completas = lineas.filter((linea) => linea.cantidad.trim());
+  const aumentos = completas.filter((linea) => saldoFinal(linea) > linea.actual).length;
+  const disminuciones = completas.filter((linea) => saldoFinal(linea) < linea.actual).length;
+  const negativas = lineas.some((linea) => saldoFinal(linea) < 0);
   // Celular y tablet: datos y resumen en dos pantallas.
   const enPasos = useViewportProfile() !== "laptop";
   const [paso, setPaso] = useState<1 | 2>(1);
@@ -97,47 +95,36 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
   const verResumen = !enPasos || paso === 2;
   const cambiarPaso = (evento: MouseEvent<HTMLButtonElement>, destino: 1 | 2) => {
     if (destino === 2) {
-      if (!reconteo) { setError("Elige el modelo que vas a ajustar."); return; }
+      if (!lineas.length) { setError("Agrega al menos un modelo al ajuste."); return; }
       if (!evento.currentTarget.form?.reportValidity()) return;
     }
     evento.currentTarget.closest(".os-editor")?.scrollTo?.({ top: 0 });
     setPaso(destino);
   };
 
-  useEffect(() => {
-    setReconteo(null);
-    if (!modeloId) return;
-    let vigente = true;
-    setCargandoReconteo(true); setError("");
-    void servicioMototaxis.reconteoModelo(modeloId).then((resultado) => { if (vigente) setReconteo(resultado); })
-      .catch((problema: unknown) => { if (vigente) setError(problema instanceof Error ? problema.message : "No se pudo consultar el inventario del modelo."); })
-      .finally(() => { if (vigente) setCargandoReconteo(false); });
-    return () => { vigente = false; };
-  }, [modeloId]);
-
   function elegir(modelo: ModeloMototaxi) {
-    setModeloId(modelo.id); setCantidad(""); setBusqueda(""); setError("");
+    setBusqueda(""); setError("");
+    setLineas((actuales) => actuales.some((linea) => linea.id === modelo.id) ? actuales : [...actuales, {
+      id: modelo.id, nombre: nombreModelo(modelo.marca, modelo.nombre, modelo.version), detalle: modelo.codigo, unidad: "und.",
+      actual: modelo.stockDisponible, saldoReferencia: String(modelo.stockDisponible), tipo: "INGRESO", cantidad: "",
+    }]);
     recientes.registrar({ id: modelo.id, nombre: nombreModelo(modelo.marca, modelo.nombre, modelo.version), codigo: modelo.codigo, detalle: modelo.categoriaVehicular });
   }
-  function limpiar() { setModeloId(""); setCantidad(""); }
-
-  const actual = reconteo?.cantidadSistema ?? 0;
-  const valor = Number(cantidad) || 0;
-  const porConteo = sentido === "CONTEO";
-  const proyectada = porConteo ? valor : sentido === "INGRESO" ? actual + valor : actual - valor;
-  const variacion = proyectada - actual;
+  const cambiarLinea = (id: string, cambios: Partial<Pick<LineaAjuste, "tipo" | "cantidad">>) => setLineas((actuales) => actuales.map((linea) => linea.id === id ? { ...linea, ...cambios } : linea));
+  const quitarLinea = (id: string) => setLineas((actuales) => actuales.filter((linea) => linea.id !== id));
 
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const numero = Number(cantidad);
-    if (!reconteo || reconteo.modelo.id !== modeloId) { setError("Elige el modelo que vas a ajustar."); return; }
-    if (!cantidad.trim() || !Number.isInteger(numero) || numero < 0 || (!porConteo && numero === 0)) { setError(porConteo ? "Ingresa una cantidad entera igual o mayor que cero." : "Ingresa una cantidad entera mayor que cero."); return; }
-    if (proyectada < 0) { setError("No se puede retirar más stock del disponible."); return; }
-    if (proyectada > 2_147_483_647) { setError("La cantidad es demasiado grande."); return; }
+    const problema = validarLineas(lineas, { enteros: true });
+    if (problema) { setError(problema); return; }
+    if (lineas.some((linea) => saldoFinal(linea) > 2_147_483_647)) { setError("La cantidad es demasiado grande."); return; }
     setGuardando(true); setError("");
     try {
-      const resultado = await servicioMototaxis.crearAjusteInventario({ modeloId, cantidadSistema: reconteo.cantidadSistema, cantidadContada: proyectada, motivo, observacion });
-      alGuardar(`Ajuste ${resultado.codigo} aplicado. Saldo final: ${resultado.cantidadContada} mototaxis.`);
+      const resultado = await servicioMototaxis.crearAjustesInventarioLote({
+        lineas: lineas.map((linea) => ({ modeloId: linea.id, cantidadSistema: linea.actual, cantidadContada: saldoFinal(linea) })), motivo, observacion,
+      });
+      const [primero] = resultado.ajustes;
+      alGuardar(resultado.ajustes.length === 1 ? `Ajuste ${primero.codigo} aplicado. Saldo final: ${primero.cantidadContada} mototaxis.` : `Ajuste aplicado a ${resultado.ajustes.length} modelos de mototaxi.`);
     } catch (problema) { setError(problema instanceof ErrorApi || problema instanceof Error ? problema.message : "No se pudo registrar el ajuste."); }
     finally { setGuardando(false); }
   }
@@ -147,20 +134,13 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
     <form ref={formulario} className="os-formulario" onSubmit={(evento) => void guardar(evento)} aria-busy={guardando}>
       <div className="os-indicadores">
         <span className="os-chip border-[#c8deed] bg-[#eef6fb] text-[#17628b]"><i className="bg-[#2a8bbd]" aria-hidden="true" />Quedará en el historial</span>
-        <div className="os-numero"><span>TIPO DE AJUSTE</span><strong>{tipos[sentido]}</strong></div>
+        <div className="os-numero"><span>MODELOS</span><strong>{lineas.length}</strong></div>
       </div>
 
       <div className={`os-disposicion${enPasos ? " es-pasos" : ""}`}>
         {verDatos && <fieldset className="os-columna ajuste-rep-columna" disabled={guardando}>
-          <Tarjeta paso={1} id="ajuste-moto-titulo-modelo" titulo="Modelo de mototaxi *">
-            {elegido ? <div className="os-cliente-fijo es-editable">
-              <span className="os-avatar" aria-hidden="true">{iniciales(`${elegido.marca} ${elegido.nombre}`)}</span>
-              <div className="os-cliente-datos">
-                <strong>{nombreModelo(elegido.marca, elegido.nombre, elegido.version)}</strong>
-                <span>{cargandoReconteo ? "Consultando existencias…" : `Stock actual: ${actual} und.`}</span>
-              </div>
-              <button className="os-cancelar" type="button" onClick={limpiar}>Cambiar</button>
-            </div> : <div className="os-buscador">
+          <Tarjeta paso={1} id="ajuste-moto-titulo-modelo" titulo="Modelos a ajustar *">
+            <div className="os-buscador">
               <label className="os-buscador-campo">
                 <Search aria-hidden="true" size={18} strokeWidth={2} />
                 <input type="search" autoFocus value={busqueda} autoComplete="off" placeholder="Buscar modelo por marca, nombre o código…" aria-label="Buscar modelo para ajustar"
@@ -168,7 +148,7 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
               </label>
               {consulta ? <div className="os-resultados" aria-live="polite">
                 {encontrados.length ? encontrados.map((modelo) => <button className="os-resultado" key={modelo.id} type="button" onClick={() => elegir(modelo)}>
-                  <span className="os-resultado-datos"><strong>{nombreModelo(modelo.marca, modelo.nombre, modelo.version)}</strong><small>{modelo.categoriaVehicular}</small></span>
+                  <span className="os-resultado-datos"><strong>{nombreModelo(modelo.marca, modelo.nombre, modelo.version)}</strong><small>{modelo.categoriaVehicular} · Stock: {modelo.stockDisponible}</small></span>
                   <Plus aria-hidden="true" size={16} />
                 </button>)
                   : <div className="os-resultados-estado"><strong>No hay modelos para mostrar</strong><span>No encontramos «{consulta}» en inventario.</span></div>}
@@ -179,23 +159,12 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
                     onClick={() => elegir(modelo)}><Plus aria-hidden="true" size={13} strokeWidth={2.4} />{item.nombre}</button>; })
                   : <span className="os-recientes-vacio">Aún no has seleccionado modelos.</span>}
               </div>}
-            </div>}
+            </div>
+            <TablaLineasAjuste lineas={lineas} enteros alCambiar={cambiarLinea} alQuitar={quitarLinea} />
           </Tarjeta>
 
-          <Tarjeta paso={2} id="ajuste-moto-titulo-detalle" titulo="Detalle del ajuste">
+          <Tarjeta paso={2} id="ajuste-moto-titulo-detalle" titulo="Motivo del ajuste">
             <div className="os-campos ajuste-rep-datos">
-              <label className="os-campo">Tipo de ajuste *
-                <span className="os-select">
-                  <select value={sentido} onChange={(evento) => setSentido(evento.target.value as keyof typeof tipos)}>
-                    {Object.entries(tipos).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
-                  </select>
-                  <ChevronDown aria-hidden="true" size={16} />
-                </span>
-              </label>
-              <label className="os-campo">{porConteo ? "Cantidad contada" : "Cantidad a ajustar"} *
-                <input type="number" min={porConteo ? "0" : "1"} step="1" inputMode="numeric" value={cantidad} onChange={(evento) => setCantidad(evento.target.value)}
-                  placeholder="En unidades" required />
-              </label>
               <label className="os-campo">Motivo *
                 <span className="os-select">
                   <select value={motivo} onChange={(evento) => setMotivo(evento.target.value)} required>
@@ -218,7 +187,7 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
             </div>
           </Tarjeta>
           {enPasos && <div className="os-acciones os-acciones-paso">
-            <button className="os-guardar" type="button" disabled={cargandoReconteo || !reconteo} onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
+            <button className="os-guardar" type="button" disabled={!lineas.length} onClick={(evento) => cambiarPaso(evento, 2)}>Continuar al resumen<ArrowRight aria-hidden="true" size={18} /></button>
             <button className="os-cancelar" type="button" onClick={cancelar.solicitarCancelacion}>Cancelar</button>
           </div>}
         </fieldset>}
@@ -227,14 +196,14 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
           {enPasos && <button className="os-volver" type="button" disabled={guardando} onClick={(evento) => cambiarPaso(evento, 1)}><ArrowLeft aria-hidden="true" size={16} />Volver a los datos</button>}
           <h3>Resumen del ajuste</h3>
           <dl className="os-importes">
-            <div><dt>Modelo</dt><dd className="ajuste-resumen-texto">{elegido ? nombreModelo(elegido.marca, elegido.nombre, elegido.version) : "Pendiente"}</dd></div>
-            <div><dt>Stock actual</dt><dd>{reconteo ? `${actual} und.` : "—"}</dd></div>
-            <div><dt>Variación</dt><dd className={variacion < 0 ? "ajuste-baja" : variacion > 0 ? "ajuste-alza" : undefined}>{reconteo && cantidad.trim() ? conSigno(variacion) : "—"}</dd></div>
-            <div className="es-total"><dt>Saldo final</dt><dd aria-live="polite" className={proyectada < 0 ? "ajuste-baja" : undefined}>{reconteo ? `${proyectada} und.` : "—"}</dd></div>
+            <div><dt>Modelos</dt><dd>{lineas.length || "Pendiente"}</dd></div>
+            <div><dt>Aumentan</dt><dd className={aumentos ? "ajuste-alza" : undefined}>{aumentos}</dd></div>
+            <div><dt>Disminuyen</dt><dd className={disminuciones ? "ajuste-baja" : undefined}>{disminuciones}</dd></div>
+            <div className="es-total"><dt>Líneas completas</dt><dd aria-live="polite" className={negativas ? "ajuste-baja" : undefined}>{completas.length}/{lineas.length}</dd></div>
           </dl>
-          <p className="ajuste-nota">Se registra con tu usuario, el motivo y la fecha. No se puede retirar más stock del disponible.</p>
+          <p className="ajuste-nota">Todas las líneas se registran juntas con tu usuario, el motivo y la fecha; si una falla, no se aplica ninguna. No se puede retirar más stock del disponible.</p>
           <div className="os-acciones">
-            <button className="os-guardar" type="submit" disabled={guardando || cargandoReconteo || !reconteo}><Save aria-hidden="true" size={18} />{guardando ? "Registrando ajuste…" : "Registrar ajuste"}</button>
+            <button className="os-guardar" type="submit" disabled={guardando || !lineas.length}><Save aria-hidden="true" size={18} />{guardando ? "Registrando ajuste…" : "Registrar ajuste"}</button>
             <button className="os-cancelar" type="button" disabled={guardando} onClick={cancelar.solicitarCancelacion}>Cancelar</button>
           </div>
         </aside>}

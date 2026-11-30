@@ -6,9 +6,7 @@ import { servicioPersonal, type PersonaPersonal } from "../../services/personal.
 import { documentoDeOrden } from "./documento-orden";
 import { useAltaRapidaRepuesto } from "../../components/productos/use-alta-rapida-repuesto";
 import { useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
-import { useImprimirAlEmitir } from "../../impresion/use-imprimir-al-emitir";
 import { useViewportProfile } from "../../utilidades/use-viewport-profile";
-import { mensajeErrorImpresion } from "../../impresion/use-impresion";
 import { FormularioCliente } from "../clientes-page/clientes-page";
 import { useOrdenesServicioListado } from "./use-ordenes-servicio-listado";
 import { OrdenServicioEditor } from "./orden-servicio-editor";
@@ -49,8 +47,7 @@ type EstadoFormularioOrden = {
 const claveEstadoFormulario = (datos: EstadoFormularioOrden) => JSON.stringify(datos);
 export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
   const alertas = useAlertas();
-  const imprimirAlGuardar = useImprimirAlEmitir(alertas);
-  // En celular y tablet la orden solo se emite; se imprime después desde el listado.
+  // En celular y tablet el formulario va en dos pantallas.
   const soloEmitir = useViewportProfile() !== "laptop";
   const navegar = useNavigate();
   const listado = useOrdenesServicioListado();
@@ -234,12 +231,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
     if (!trabajadorResponsableId) { setError("Selecciona a la persona responsable de revisar el móvil."); return; }
     if (lineas.some(lineaServicioIncompleta)) { setErrorServicio("Completa la descripción, cantidad y precio del servicio antes de guardar."); return; }
     if (Number(adelanto) > 0 && !adelantoCuentaId) { setError("Selecciona la cuenta donde se recibió el adelanto."); return; }
-    // Imprimir es la acción principal: la impresora se pide en el clic (gesto del usuario) y la orden se guarda antes de imprimir.
-    let preparada;
-    if (!soloEmitir) {
-      try { preparada = await imprimirAlGuardar.preparar("TICKET"); }
-      catch (problema) { setError(mensajeErrorImpresion(problema)); return; }
-    }
+    // El formulario solo guarda; la orden se imprime desde el listado.
     setGuardando(true); setError("");
     try {
       let guardada: OrdenServicio;
@@ -249,10 +241,9 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
         guardada = await servicioIngresos.crearOrdenServicio({ clienteId: cliente?.id ?? null, trabajadorResponsableId, condicionRecepcion, vehiculoPlaca: vehiculo.placa.trim().toLocaleUpperCase("es-PE"), motivo, adelanto: Number(adelanto || 0), adelantoMedioPago, adelantoCuentaFinancieraId: adelantoCuentaId, diagnostico: vehiculo.diagnostico.trim() || null, fechaRecepcion, fechaAcabado, detalles: lineas });
       }
       claveFormularioInicial.current = null;
-      const impresa = { ...guardada, clienteNombre: guardada.clienteNombre || ordenActiva?.clienteNombre || (cliente ? cliente.razonSocial || [cliente.nombres, cliente.apellidoPaterno, cliente.apellidoMaterno].filter(Boolean).join(" ") : ""), responsableNombre: guardada.responsableNombre ?? (() => { const p = personal.find((persona) => persona.id === trabajadorResponsableId); return p ? [p.nombres, p.apellidoPaterno, p.apellidoMaterno].filter(Boolean).join(" ") : null; })() };
       setEnFormulario(false); setOrdenActiva(null);
-      if (soloEmitir || !preparada) { await cargarOrdenes(); alertas.exito(`Orden ${guardada.codigo} emitida. Puedes imprimirla desde el listado.`); }
-      else await Promise.all([cargarOrdenes(), imprimirAlGuardar.imprimir(() => documentoDeOrden(impresa), preparada)]);
+      await cargarOrdenes();
+      alertas.exito(`Orden ${guardada.codigo} guardada. Puedes imprimirla desde el listado.`);
     } catch (problema) { setError(problema instanceof Error ? problema.message : "No se pudo guardar la orden."); }
     finally { setGuardando(false); }
   }
@@ -325,7 +316,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
         onCuenta: (id, medio) => { setAdelantoCuentaId(id); setAdelantoMedioPago(medio); },
         guardando,
         guardarDeshabilitado: guardando || (!ordenActiva && (!codigoOrdenPrevisualizado || consultandoNumeroOrden || errorConsultaNumeroOrden)),
-        etiquetaGuardar: soloEmitir ? (guardando ? "Emitiendo…" : "Emitir orden") : (guardando ? "Imprimiendo…" : "Imprimir orden"),
+        etiquetaGuardar: guardando ? "Guardando…" : "Guardar orden",
           soloEmitir,
         onCancelar: cancelarFormulario,
       }}

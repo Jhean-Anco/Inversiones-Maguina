@@ -5,7 +5,7 @@
   border: 0;
 }
 .ajuste-repuestos-editor .os-campos.ajuste-rep-datos {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 .ajuste-resumen-texto {
   max-width: 60%;

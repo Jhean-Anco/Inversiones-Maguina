@@ -465,10 +465,10 @@ describe("búsquedas de catálogo", () => {
     const barras = `77${numeroAleatorio(11)}`;
     await db.insert(esquema.productosCodigos).values({ productoId: producto.productoId, tipo: "BARRAS", codigo: barras });
     const porTexto = await servicio.buscarProductos(producto.codigo);
-    assert.deepEqual([porTexto.length, porTexto[0].precio, porTexto[0].listaPrecioCodigo, Number(porTexto[0].stockBase)], [1, "15.00", "GENERAL", 20]);
+    assert.deepEqual([porTexto.length, porTexto[0].precio, porTexto[0].listaPrecioCodigo, Number(porTexto[0].stockBase)], [1, "15.0000", "GENERAL", 20]);
     assert.equal("tramos" in porTexto[0], false);
     const paraVenta = await servicio.buscarProductos(producto.codigo, false, "abc", false, true);
-    assert.deepEqual((paraVenta[0] as { tramos: unknown[] }).tramos, [{ precio: "15.00", cantidadMinima: "1.000", listaCodigo: "GENERAL", listaNombre: (paraVenta[0] as { tramos: { listaNombre: string }[] }).tramos[0].listaNombre }]);
+    assert.deepEqual((paraVenta[0] as { tramos: unknown[] }).tramos, [{ precio: "15.0000", cantidadMinima: "1.000", listaCodigo: "GENERAL", listaNombre: (paraVenta[0] as { tramos: { listaNombre: string }[] }).tramos[0].listaNombre }]);
     assert.ok((await servicio.buscarProductos("", true, "3")).length <= 3);
     assert.equal((await servicio.buscarProductos(`descripción técnica ${sufijo}`.toUpperCase())).length >= 1, true);
     assert.equal((await servicio.buscarProductos(barras, false, undefined, true))[0]?.productoId, producto.productoId);

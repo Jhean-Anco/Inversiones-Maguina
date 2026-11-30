@@ -675,7 +675,7 @@ test("el repuesto existe sin precio y conserva su presentación al editar los da
   const actualizado = await productos.guardar({ ...datos, nombre: `${datos.nombre} editado` }, nuevo.id);
   assert.equal(Number(actualizado.stockActual), 4);
   assert.equal(actualizado.presentaciones.find((item) => item.esBase)?.id, base.id);
-  assert.equal(actualizado.precioGeneral, "15.00");
+  assert.equal(actualizado.precioGeneral, "15.0000");
   assert.equal(actualizado.precios.length, 3);
   assert.equal((await productos.historial(nuevo.id)).venta?.importe, "12.0000");
 });

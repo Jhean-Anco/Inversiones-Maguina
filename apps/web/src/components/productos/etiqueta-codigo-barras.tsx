@@ -68,24 +68,20 @@ export function EtiquetaCodigoBarras({ producto, alCerrar }: { producto: Product
     </style></head><body>${etiquetaImprimible.outerHTML}</body></html>`);
     documentoImpresion.close();
 
-    let impresionIniciada = false;
+    // El contenido es HTML/SVG en línea (sin recursos externos), así que está listo
+    // tras close(): se imprime una sola vez, sin esperar "load" ni un temporizador
+    // que podían disparar dos diálogos de impresión.
     let impresionLimpia = false;
     const limpiarImpresion = () => {
       if (impresionLimpia) return;
       impresionLimpia = true;
-      marcoImpresion.remove();
-      window.removeEventListener("focus", limpiarImpresion);
+      window.setTimeout(() => marcoImpresion.remove(), 0);
     };
-    const iniciarImpresion = () => {
-      if (impresionIniciada || !marcoImpresion.isConnected) return;
-      impresionIniciada = true;
-      window.addEventListener("focus", limpiarImpresion, { once: true });
-      ventanaImpresion.addEventListener("afterprint", limpiarImpresion, { once: true });
-      ventanaImpresion.focus();
-      ventanaImpresion.print();
-    };
-    marcoImpresion.addEventListener("load", iniciarImpresion, { once: true });
-    window.setTimeout(iniciarImpresion, 150);
+    ventanaImpresion.addEventListener("afterprint", limpiarImpresion, { once: true });
+    ventanaImpresion.focus();
+    ventanaImpresion.print();
+    // Respaldo por si el navegador no emite "afterprint".
+    window.setTimeout(limpiarImpresion, 60_000);
   }
 
   return (

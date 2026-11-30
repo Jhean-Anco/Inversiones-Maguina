@@ -84,6 +84,7 @@ export const servicioMototaxis = {
   cambiarEstado: (id: string, datos: { estado: string; motivo: string; observacion?: string }) => solicitarApi<UnidadMototaxi>(`/mototaxis/unidades/${id}/estado`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
   ajustesInventario: () => solicitarApi<AjusteInventarioMototaxi[]>("/mototaxis/ajustes-inventario"),
   reconteoModelo: (modeloId: string) => solicitarApi<ReconteoModeloMototaxi>(`/mototaxis/ajustes-inventario/${encodeURIComponent(modeloId)}/reconteo`),
+  crearAjustesInventarioLote: (datos: { lineas: Array<{ modeloId: string; cantidadSistema: number; cantidadContada: number }>; motivo: string; observacion: string }) => solicitarApi<{ ajustes: Array<{ id: string; codigo: string; modeloId: string; cantidadSistema: number; cantidadContada: number }> }>("/mototaxis/ajustes-inventario/lote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
   crearAjusteInventario: (datos: Record<string, unknown>) => solicitarApi<{ id: string; codigo: string; cantidadSistema: number; cantidadContada: number }>("/mototaxis/ajustes-inventario", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
   garantias: () => solicitarApi<GarantiaMototaxi[]>("/mototaxis/garantias"),
   reclamos: () => solicitarApi<ReclamoGarantia[]>("/mototaxis/reclamos"),

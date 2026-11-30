@@ -239,17 +239,17 @@ describe("ÃƒÂ³rdenes de servicio", () => {
     expect(await screen.findByText("No se pudo consultar la serie")).toBeTruthy();
   });
 
-  it("muestra el error de la preparaciÃƒÂ³n de impresiÃƒÂ³n y no guarda la orden", async () => {
+  it("guarda la orden sin imprimir desde el formulario", async () => {
     const user = userEvent.setup();
-    fixtures.prepararImpresion.mockRejectedValue(new Error("Impresora desconectada"));
+    fixtures.crearOrden.mockResolvedValue(ordenGuardada);
     renderPagina();
     await user.click(screen.getByRole("button", { name: "Nueva orden" }));
     await user.click(screen.getByRole("button", { name: "Seleccionar cliente" }));
     await user.click(screen.getByRole("button", { name: /Completar vehÃƒÂ­culo/ }));
     await user.click(screen.getByRole("button", { name: "Asignar responsable" }));
     await user.click(screen.getByRole("button", { name: "Guardar e imprimir" }));
-    expect(await screen.findByText("Impresora desconectada")).toBeTruthy();
-    expect(fixtures.crearOrden).not.toHaveBeenCalled();
+    await waitFor(() => expect(fixtures.crearOrden).toHaveBeenCalledTimes(1));
+    expect(fixtures.prepararImpresion).not.toHaveBeenCalled();
   });
 
   it("presenta errores devueltos al guardar y permite reintentar", async () => {
@@ -453,7 +453,7 @@ describe("ÃƒÂ³rdenes de servicio", () => {
     await user.click(screen.getByRole("button", { name: "Asignar responsable" }));
     await user.click(screen.getByRole("button", { name: "Guardar e imprimir" }));
     await waitFor(() => expect(fixtures.crearOrden).toHaveBeenCalledTimes(1));
-    expect(screen.getByText(/Imprimiendo/)).toBeTruthy();
+    expect(screen.getByText(/Guardando/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancelar orden" }));
     expect(fixtures.crearOrden).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("region", { name: "Editor de orden" })).toBeTruthy();

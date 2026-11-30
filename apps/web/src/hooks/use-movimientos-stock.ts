@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ErrorApi } from "../services/api-cliente";
 import { tamanioTablaInicial } from "../components/ui/listado-maestro/paginacion-responsive";
 import { useCatalogoRecientes, type CatalogoReciente, MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../components/catalogo/use-catalogo-recientes";
-import { servicioMovimientosStock, type DatosAjusteStock, type PaginaMovimientosStock, type ProductoParaAjuste } from "../services/inventario/movimientos-stock.service";
+import { servicioMovimientosStock, type PaginaMovimientosStock, type ProductoParaAjuste } from "../services/inventario/movimientos-stock.service";
+import { validarLineas, type LineaAjuste, type TipoAjuste } from "../components/inventario/lineas-ajuste";
 
 export const MOTIVOS_AJUSTE = [
   { codigo: "INVENTARIO_FISICO", nombre: "Conteo de inventario" },
@@ -31,9 +32,7 @@ export function useMovimientosStock() {
   const [productoBusqueda, setProductoBusqueda] = useState("");
   const [productosEncontrados, setProductosEncontrados] = useState<ProductoParaAjuste[]>([]);
   const [buscandoProductos, setBuscandoProductos] = useState(false);
-  const [productoElegido, setProductoElegido] = useState<ProductoParaAjuste | null>(null);
-  const [sentido, setSentido] = useState<"INGRESO" | "RETIRO" | "CONTEO">("CONTEO");
-  const [cantidad, setCantidad] = useState("1");
+  const [lineas, setLineas] = useState<LineaAjuste[]>([]);
   const [motivo, setMotivo] = useState<string>(MOTIVOS_AJUSTE[0].codigo);
   const [observacion, setObservacion] = useState("");
   const consultaActual = useRef(0);
@@ -64,7 +63,6 @@ export function useMovimientosStock() {
 
   useEffect(() => {
     const texto = productoBusqueda.trim();
-    if (productoElegido) { setBuscandoProductos(false); setProductosEncontrados([]); return; }
     if (texto.length < MIN_CARACTERES_BUSQUEDA_CATALOGO) { setProductosEncontrados([]); setBuscandoProductos(false); return; }
     let vigente = true;
     setBuscandoProductos(true);
@@ -74,15 +72,19 @@ export function useMovimientosStock() {
         .finally(() => { if (vigente) setBuscandoProductos(false); });
     }, 200);
     return () => { vigente = false; window.clearTimeout(temporizador); };
-  }, [productoBusqueda, productoElegido, manejarError]);
+  }, [productoBusqueda, manejarError]);
 
   function abrirNuevo() {
-    setError(""); setProductoBusqueda(""); setProductosEncontrados([]); setProductoElegido(null);
-    setSentido("CONTEO"); setCantidad(""); setMotivo(MOTIVOS_AJUSTE[0].codigo); setObservacion(""); setModalAbierto(true);
+    setError(""); setProductoBusqueda(""); setProductosEncontrados([]); setLineas([]);
+    setMotivo(MOTIVOS_AJUSTE[0].codigo); setObservacion(""); setModalAbierto(true);
   }
   function cerrarModal() { if (!guardando) { setModalAbierto(false); setError(""); } }
   function elegirProducto(producto: ProductoParaAjuste) {
-    setProductoElegido(producto); setCantidad(""); setProductoBusqueda(""); setProductosEncontrados([]); setError("");
+    setProductoBusqueda(""); setProductosEncontrados([]); setError("");
+    setLineas((actuales) => actuales.some((linea) => linea.id === producto.id) ? actuales : [...actuales, {
+      id: producto.id, nombre: producto.nombre, detalle: producto.marca, unidad: producto.unidad,
+      actual: Number(producto.cantidadActual), saldoReferencia: producto.cantidadActual, tipo: "INGRESO", cantidad: "",
+    }]);
     catalogoRecienteRepuestos.registrar({ id: producto.id, nombre: producto.nombre, codigo: producto.codigo, detalle: producto.marca });
   }
   async function elegirProductoReciente(reciente: CatalogoReciente) {
@@ -93,26 +95,27 @@ export function useMovimientosStock() {
       elegirProducto(producto);
     } catch (problema) { manejarError(problema, "No se pudo volver a cargar el producto."); }
   }
-  function limpiarProducto() { setProductoElegido(null); setProductoBusqueda(""); setCantidad(""); }
+  function cambiarLinea(id: string, cambios: Partial<Pick<LineaAjuste, "tipo" | "cantidad">>) {
+    setLineas((actuales) => actuales.map((linea) => linea.id === id ? { ...linea, ...cambios } : linea));
+  }
+  function quitarLinea(id: string) { setLineas((actuales) => actuales.filter((linea) => linea.id !== id)); }
 
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault(); setError("");
-    if (!productoElegido) { setError("Busca y selecciona el producto que vas a ajustar."); return; }
-    const unidades = Number(cantidad);
-    const porConteo = sentido === "CONTEO";
-    if (!cantidad.trim() || !Number.isFinite(unidades) || unidades < (porConteo ? 0 : 0.001) || Number(unidades.toFixed(3)) !== unidades) {
-      setError(porConteo ? "Ingresa el total contado con hasta 3 decimales." : "Ingresa una cantidad mayor que cero con hasta 3 decimales."); return;
-    }
-    if (sentido === "RETIRO" && unidades > Number(productoElegido.cantidadActual)) { setError("La cantidad supera el stock disponible."); return; }
-    const datos: DatosAjusteStock = {
-      productoId: productoElegido.id, saldoEsperado: productoElegido.cantidadActual,
-      ...(porConteo ? { cantidadContada: cantidad.trim() } : { sentido, cantidad: cantidad.trim() }),
+    const problema = validarLineas(lineas, { enteros: false });
+    if (problema) { setError(problema); return; }
+    const datos = {
+      lineas: lineas.map((linea) => ({
+        productoId: linea.id, saldoEsperado: linea.saldoReferencia,
+        ...(linea.tipo === "CONTEO" ? { cantidadContada: linea.cantidad.trim() } : { sentido: linea.tipo as Exclude<TipoAjuste, "CONTEO">, cantidad: linea.cantidad.trim() }),
+      })),
       motivo, observacion: observacion.trim(),
     };
     setGuardando(true); setMensaje("");
     try {
-      const resultado = await servicioMovimientosStock.crearAjuste(datos);
-      setMensaje(`Ajuste registrado. Saldo final: ${Number(resultado.saldoFinal).toLocaleString("es-PE")} ${productoElegido.unidad}.`);
+      const resultado = await servicioMovimientosStock.crearAjustesLote(datos);
+      const cantidadAjustes = resultado.ajustes.length;
+      setMensaje(cantidadAjustes === 1 ? `Ajuste registrado. Saldo final: ${Number(resultado.ajustes[0].saldoFinal).toLocaleString("es-PE")} ${lineas[0].unidad}.` : `Ajuste registrado para ${cantidadAjustes} repuestos.`);
       setModalAbierto(false);
       if (pagina === 1) await cargarPagina();
       else setPagina(1);
@@ -120,18 +123,14 @@ export function useMovimientosStock() {
     finally { setGuardando(false); }
   }
 
-  const cantidadActual = Number(productoElegido?.cantidadActual ?? 0);
-  const cantidadAjustada = Number(cantidad || 0);
-  const cantidadProyectada = !cantidad.trim() ? cantidadActual : sentido === "CONTEO" ? cantidadAjustada : cantidadActual + (sentido === "INGRESO" ? cantidadAjustada : -cantidadAjustada);
   return {
     movimientos: paginaDatos.items, total: paginaDatos.total, pagina, porPagina, totalPaginas: paginaDatos.totalPaginas,
     desde: paginaDatos.total ? (pagina - 1) * porPagina + 1 : 0, hasta: Math.min(pagina * porPagina, paginaDatos.total),
     cargando, guardando, error, setError, mensaje, setMensaje, busqueda, setBusqueda,
     cambiarPagina: setPagina, cambiarPorPagina: (valor: number) => { if ([4, 6, 8, 10].includes(valor)) { setPorPagina(valor); setPagina(1); } },
     modalAbierto, abrirNuevo, cerrarModal, guardar, productoBusqueda, setProductoBusqueda,
-    productosEncontrados, buscandoProductos, productoElegido, elegirProducto, productosRecientes: catalogoRecienteRepuestos.recientes, elegirProductoReciente, limpiarProducto,
-    sentido, setSentido, cantidad, setCantidad, motivo, setMotivo, observacion, setObservacion,
-    cantidadProyectada, motivoVisible,
+    productosEncontrados, buscandoProductos, elegirProducto, productosRecientes: catalogoRecienteRepuestos.recientes, elegirProductoReciente,
+    lineas, cambiarLinea, quitarLinea, motivo, setMotivo, observacion, setObservacion, motivoVisible,
   };
 }
 

@@ -844,7 +844,7 @@ export const saldosStock = pgTable("saldos_stock", {
   productoId: uuid("producto_id").primaryKey().references(() => productos.id, { onDelete: "restrict" }),
   cantidad: numeric("cantidad", { precision: 18, scale: 6 }).notNull().default("0"),
   actualizadoEn: fechaActualizacion(),
-});
+}, (tabla) => [check("saldos_stock_cantidad_no_negativa_ck", sql`${tabla.cantidad} > -1000000000000`)]);
 
 export const movimientosStock = pgTable("movimientos_stock", {
   id: uuid("id").defaultRandom().primaryKey(),

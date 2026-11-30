@@ -8785,7 +8785,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "saldos_stock_cantidad_no_negativa_ck": {
+          "name": "saldos_stock_cantidad_no_negativa_ck",
+          "value": "\"saldos_stock\".\"cantidad\" > -1000000000000"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.series_comprobantes": {

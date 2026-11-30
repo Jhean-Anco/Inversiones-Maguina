@@ -38,6 +38,7 @@ const estadoListadoVenta = sql<string>`case
   when ${respuestaEstadoVenta}->>'aceptada_por_sunat' = 'true' then 'EMITIDAS'
   when ${respuestaEstadoVenta}->>'sunat_ticket_numero' is not null or ${ingresos.estado} like 'ERROR%' then 'PENDIENTES'
   else 'EMITIDAS' end`;
+export const MAXIMO_CUOTAS_CREDITO = 12;
 export const mediosPago = ["EFECTIVO", "TARJETA", "TRANSFERENCIA", "BILLETERA_DIGITAL", "OTRO"] as const;
 const mediosPagoPorCuenta = { EFECTIVO: "EFECTIVO", BANCO: "TRANSFERENCIA", BILLETERA: "BILLETERA_DIGITAL", TARJETA: "TARJETA" } as const;
 const nombreMedioPago = { EFECTIVO: "Efectivo", TARJETA: "Tarjeta", TRANSFERENCIA: "Transferencia", BILLETERA_DIGITAL: "Billetera digital", OTRO: "Otro" } as const;
@@ -1343,6 +1344,49 @@ export class ServicioIngresos {
     return { estado: pendienteDeConfirmacion ? "PENDIENTE" : rechazado ? "ERROR" : "EMITIDO", serie, numero: correlativo.numero, codigo: `${serie}-${String(correlativo.numero).padStart(6, "0")}`, ...(rechazado ? { mensaje: detalleProveedor || mensajeProveedor || (!respuesta.ok ? `NubeFact respondió con estado HTTP ${respuesta.status}.` : "NubeFact no confirmó la emisión del comprobante.") } : { enlace: cuerpo.enlace, enlacePdf, archivos }) };
   }
 
+  /**
+   * Cuotas pendientes de las ventas al crédito. Lo cobrado y las notas de crédito cubren primero las cuotas más antiguas,
+   * así que el saldo de la venta se reparte desde la última cuota hacia atrás.
+   */
+  async listarCuotasPorCobrar(filtros: { estado?: string; busqueda?: string }) {
+    const estado = filtros.estado ?? "VENCIDAS";
+    if (!["VENCIDAS", "POR_VENCER", "TODAS"].includes(estado)) throw new BadRequestException("Selecciona un estado de cuota válido.");
+    const busqueda = texto(filtros.busqueda, "La búsqueda", 120);
+    const coincidencia = `%${busqueda ?? ""}%`;
+    const pagosPorVenta = db.select({ ingresoId: ingresosPagos.ingresoId, importeAplicado: sql<string>`coalesce(sum(${ingresosPagos.importeAplicado}), 0)::numeric(14,2)`.as("importe_aplicado") })
+      .from(ingresosPagos).groupBy(ingresosPagos.ingresoId).as("pagos_por_venta");
+    const saldoPendiente = sql<string>`greatest(${ingresos.total} - ${creditoAplicadoASaldo()} - coalesce(${pagosPorVenta.importeAplicado}, 0), 0)::numeric(14,2)::text`;
+    const filas = await db.select({ id: ingresos.id, codigo: ingresos.codigo, fecha: ingresos.fecha, tipoComprobante: ingresos.tipoComprobante, clienteNombre: ingresos.clienteNombre,
+      clienteNumeroDocumento: ingresos.clienteNumeroDocumento, clienteTelefono: clientes.telefono, total: ingresos.total, cuotasPago: ingresos.cuotasPago, saldoPendiente, datosNubefact: ingresos.datosNubefact })
+      .from(ingresos).leftJoin(pagosPorVenta, eq(pagosPorVenta.ingresoId, ingresos.id)).leftJoin(clientes, eq(clientes.personaId, ingresos.clienteId))
+      .where(and(inArray(ingresos.tipoComprobante, ["BOLETA", "FACTURA"]), eq(ingresos.condicionPago, "CREDITO"), eq(ingresos.estado, "EMITIDO"),
+        sql`${ingresos.datosNubefact}->'anulacion'->>'estado' IS DISTINCT FROM 'ANULADO'`, sql`${saldoPendiente}::numeric > 0`,
+        busqueda ? or(ilike(ingresos.codigo, coincidencia), ilike(ingresos.clienteNombre, coincidencia), ilike(ingresos.clienteNumeroDocumento, coincidencia)) : undefined));
+    const hoy = fechaActualPeru();
+    const cuotas = filas.flatMap((fila) => {
+      const solicitud = (fila.datosNubefact as { solicitud?: { serie?: unknown; numero?: unknown } } | null)?.solicitud;
+      const codigoComprobante = typeof solicitud?.serie === "string" && Number(solicitud.numero) ? `${solicitud.serie}-${String(Number(solicitud.numero)).padStart(6, "0")}` : fila.codigo;
+      let porRepartir = Number(fila.saldoPendiente);
+      const pendientes: { cuota: number; fechaDePago: string; importe: string; pendiente: string }[] = [];
+      for (const cuota of [...fila.cuotasPago].reverse()) {
+        if (porRepartir <= 0) break;
+        const pendiente = Math.min(Number(cuota.importe), porRepartir);
+        porRepartir = redondear(porRepartir - pendiente);
+        pendientes.unshift({ ...cuota, pendiente: pendiente.toFixed(2) });
+      }
+      return pendientes.map((cuota) => ({ ingresoId: fila.id, codigoComprobante, tipoComprobante: fila.tipoComprobante, fechaEmision: fila.fecha,
+        clienteNombre: fila.clienteNombre, clienteNumeroDocumento: fila.clienteNumeroDocumento, clienteTelefono: fila.clienteTelefono,
+        totalVenta: fila.total, saldoVenta: fila.saldoPendiente, cuota: cuota.cuota, totalCuotas: fila.cuotasPago.length, fechaVencimiento: cuota.fechaDePago,
+        importeCuota: cuota.importe, pendiente: cuota.pendiente, diasVencida: cuota.fechaDePago < hoy ? diasEntreFechas(cuota.fechaDePago, hoy) : 0 }));
+    }).sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento) || a.codigoComprobante.localeCompare(b.codigoComprobante));
+    const vencidas = cuotas.filter((cuota) => cuota.diasVencida > 0);
+    const porVencer = cuotas.filter((cuota) => cuota.diasVencida === 0);
+    const suma = (lista: typeof cuotas) => redondear(lista.reduce((total, cuota) => total + Number(cuota.pendiente), 0)).toFixed(2);
+    return { items: estado === "VENCIDAS" ? vencidas : estado === "POR_VENCER" ? porVencer : cuotas,
+      conteos: { VENCIDAS: vencidas.length, POR_VENCER: porVencer.length, TODAS: cuotas.length },
+      totales: { VENCIDAS: suma(vencidas), POR_VENCER: suma(porVencer), TODAS: suma(cuotas) } };
+  }
+
   async listarPagos(ingresoIdEntrada: string) {
     if (!uuidValido(ingresoIdEntrada)) throw new BadRequestException("El comprobante no es válido.");
     const filas = await db.select({ id: ingresosPagos.id, ingresoId: ingresosPagos.ingresoId, fechaPago: ingresosPagos.fechaPago,
@@ -1758,12 +1802,29 @@ export class ServicioIngresos {
     if (typeof datos.medioPago !== "string" || !mediosPago.includes(datos.medioPago as typeof mediosPago[number])) throw new BadRequestException("Selecciona un medio de pago.");
     const medioPago = datos.medioPago as string;
     const condicionPago = datos.condicionPago === undefined ? "CONTADO" : datos.condicionPago;
-    if (condicionPago !== "CONTADO") throw new BadRequestException("Las ventas de productos, mototaxis y servicios se pagan al contado. Solo las órdenes de servicio admiten adelantos y saldos.");
+    if (condicionPago !== "CONTADO" && condicionPago !== "CREDITO") throw new BadRequestException("Selecciona una condición de pago válida.");
+    if (condicionPago === "CREDITO" && tipoComprobante === "NOTA_VENTA") throw new BadRequestException("La venta al crédito solo se emite con boleta o factura.");
     const importePagoInicial = datos.importePagoInicial === undefined || datos.importePagoInicial === null || datos.importePagoInicial === "" ? 0 : numero(datos.importePagoInicial, "El pago inicial", 2, 0);
     const vencimientoEnviado = texto(datos.fechaVencimientoPago, "La fecha de vencimiento", 10);
-    if (vencimientoEnviado || (Array.isArray(datos.cuotasPago) && datos.cuotasPago.length > 0) || importePagoInicial > 0) throw new BadRequestException("La venta debe pagarse completa al contado; el adelanto y el saldo pendiente se registran solo desde una orden de servicio.");
     const cuotasPago: { cuota: number; fechaDePago: string; importe: string }[] = [];
-    const fechaVencimientoPago: string | null = null;
+    let fechaVencimientoPago: string | null = null;
+    if (condicionPago === "CONTADO") {
+      if (vencimientoEnviado || (Array.isArray(datos.cuotasPago) && datos.cuotasPago.length > 0) || importePagoInicial > 0) throw new BadRequestException("La venta al contado no lleva pago inicial, cuotas ni fecha de vencimiento.");
+    } else {
+      // SUNAT (RS 193-2020): cada cuota con importe y vencimiento posterior a la emisión; la suma se valida contra el total más abajo.
+      if (!Array.isArray(datos.cuotasPago) || datos.cuotasPago.length < 1 || datos.cuotasPago.length > MAXIMO_CUOTAS_CREDITO) throw new BadRequestException(`Indica entre 1 y ${MAXIMO_CUOTAS_CREDITO} cuotas para la venta al crédito.`);
+      for (const [indice, entrada] of datos.cuotasPago.entries()) {
+        if (typeof entrada !== "object" || entrada === null || Array.isArray(entrada)) throw new BadRequestException("Las cuotas no son válidas.");
+        const cuota = entrada as Record<string, unknown>;
+        const fechaDePago = texto(cuota.fechaDePago, `La fecha de la cuota ${indice + 1}`, 10, true)!;
+        const parseada = new Date(`${fechaDePago}T00:00:00.000Z`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaDePago) || Number.isNaN(parseada.getTime()) || parseada.toISOString().slice(0, 10) !== fechaDePago) throw new BadRequestException(`La fecha de la cuota ${indice + 1} no es una fecha real.`);
+        if (fechaDePago <= fecha) throw new BadRequestException(`La cuota ${indice + 1} debe vencer después de la fecha de emisión.`);
+        if (indice > 0 && fechaDePago <= cuotasPago[indice - 1].fechaDePago) throw new BadRequestException("Las fechas de las cuotas deben ir en orden creciente.");
+        cuotasPago.push({ cuota: indice + 1, fechaDePago, importe: numero(cuota.importe, `El importe de la cuota ${indice + 1}`, 2, 0.01).toFixed(2) });
+      }
+      fechaVencimientoPago = cuotasPago.at(-1)!.fechaDePago;
+    }
     if (!Array.isArray(datos.detalles) || datos.detalles.length < 1 || datos.detalles.length > 100) throw new BadRequestException("Agrega entre 1 y 100 productos o servicios.");
     const estadoIntegracion = tipoComprobante === "NOTA_VENTA" ? null : await this.estadoNubefact();
     if (tipoComprobante === "BOLETA" && !estadoIntegracion?.emisionHabilitada) throw new BadRequestException("Configura en el servidor la ruta, el token y la serie de boletas de NubeFact antes de emitir.");
@@ -1959,6 +2020,13 @@ export class ServicioIngresos {
 
       if (tipoComprobante === "BOLETA" && totalHeader > 700 && (!clienteTipoDocumento || !clienteNumeroDocumento || !clienteNombre.trim() || clienteNombre === "CLIENTES VARIOS")) {
         throw new BadRequestException("Para una boleta cuyo importe supera S/ 700.00, SUNAT requiere el tipo y número de documento del comprador.");
+      }
+      if (condicionPago === "CREDITO") {
+        if (!clienteId || !clienteNumeroDocumento) throw new BadRequestException("Selecciona un cliente identificado con DNI o RUC para venderle al crédito.");
+        if (importePagoInicial >= totalHeader) throw new BadRequestException("El pago inicial debe ser menor que el total; si se paga todo, registra la venta al contado.");
+        const pendiente = redondear(totalHeader - importePagoInicial);
+        const sumaCuotas = redondear(cuotasPago.reduce((suma, cuota) => suma + Number(cuota.importe), 0));
+        if (Math.round(sumaCuotas * 100) !== Math.round(pendiente * 100)) throw new BadRequestException(`Las cuotas suman S/ ${sumaCuotas.toFixed(2)} y deben sumar el saldo pendiente de S/ ${pendiente.toFixed(2)}.`);
       }
 
       await tx.insert(ingresos).values({ id, codigo, fecha, tipoComprobante, clienteId, clienteTipoDocumento, clienteNumeroDocumento, clienteNombre, clienteDireccion, medioPago, condicionPago: condicionPago as "CONTADO" | "CREDITO", fechaVencimientoPago, cuotasPago, importePagoInicial: importePagoInicial.toFixed(2), observacion, estado: "REGISTRADO",

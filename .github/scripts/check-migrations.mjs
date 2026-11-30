@@ -10,6 +10,13 @@ const riskyStatements = [
   /\bSET\s+NOT\s+NULL\b/gi,
 ];
 
+function isKnownNumericWidening(path, statement) {
+  // The main schema has precios_productos.precio as numeric(12,2). This exact
+  // change to numeric(16,4) retains ten integer digits and adds fractional precision.
+  return path === "packages/database/migrations/0201_precio_productos_cuatro_decimales.sql"
+    && /^ALTER\s+TABLE\s+"precios_productos"\s+ALTER\s+COLUMN\s+"precio"\s+SET\s+DATA\s+TYPE\s+numeric\(16,\s*4\);$/i.test(statement.trim());
+}
+
 const approvedMigrations = [
   {
     path: "packages/database/migrations/0189_retirar_fotografias.sql",
@@ -73,6 +80,7 @@ export function inspectMigrationChanges(nameStatus, addedLines) {
       pattern.lastIndex = 0;
       let match;
       while ((match = pattern.exec(sql)) !== null) {
+        if (pattern.source.includes("ALTER\\s+COLUMN") && pattern.source.includes("\\bTYPE\\b") && isKnownNumericWidening(entry.path, sql)) continue;
         const lineOffset = sql.slice(0, match.index).split("\n").length - 1;
         riskyLines.add(lines[lineOffset]?.line ?? lineOffset + 1);
       }

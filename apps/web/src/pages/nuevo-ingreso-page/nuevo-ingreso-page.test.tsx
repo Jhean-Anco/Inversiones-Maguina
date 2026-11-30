@@ -57,7 +57,7 @@ function crearVenta(overrides: Record<string, unknown> = {}) {
     condicionPago: "CONTADO", medioPago: "EFECTIVO", importePagoInicial: "", cuotasNubefact: [], camposNubefact: { fecha_de_emision: fechaHoyPeru(), cliente_tipo_de_documento: "0", cliente_numero_de_documento: "", cliente_denominacion: "", cliente_direccion: "" },
     estadoNubefact: { emisionFacturaHabilitada: true }, busqueda: "", busquedaMototaxi: "", busquedaCliente: "", clienteSeleccionado: null,
     guardando: false, error: "", exito: null, actualizarCampoNubefact: vi.fn(), setError: vi.fn(), setFecha: vi.fn(), setMedioPago: vi.fn(),
-    setTipoComprobante: vi.fn(), setBusqueda: vi.fn(), setObservacion: vi.fn(), quitarLinea: vi.fn(), quitarCliente: vi.fn(), reiniciarIdempotencia: vi.fn(), agregarProducto: vi.fn(),
+    setTipoComprobante: vi.fn(), setBusqueda: vi.fn(), setObservacion: vi.fn(), quitarLinea: vi.fn(), quitarCliente: vi.fn(), reiniciarIdempotencia: vi.fn(), setCondicionPago: vi.fn(), setImportePagoInicial: vi.fn(), repartirCuotasCredito: vi.fn(), actualizarCuotaCredito: vi.fn(), agregarProducto: vi.fn(),
     setExito: vi.fn(), actualizarClienteEnResultados: vi.fn(), guardar: vi.fn(),
     ...overrides,
   };

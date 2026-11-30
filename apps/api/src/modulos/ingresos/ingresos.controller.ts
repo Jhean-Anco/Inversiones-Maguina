@@ -17,6 +17,7 @@ export class ControladorIngresos {
     return this.ingresos.listarVentas({ tipoVenta, pagina, porPagina, busqueda, tipoDocumento, medioPago, estado, conSaldo });
   }
 
+  @Get("cuotas-por-cobrar") @RequierePermiso("INGRESOS.LEER") listarCuotasPorCobrar(@Query("estado") estado?: string, @Query("busqueda") busqueda?: string) { return this.ingresos.listarCuotasPorCobrar({ estado, busqueda }); }
   @Get("productos") @RequierePermiso("INGRESOS.LEER") buscarProductos(@Query("busqueda") busqueda?: string, @Query("catalogo") catalogo?: string, @Query("limite") limite?: string, @Query("escaneo") escaneo?: string, @Query("paraVenta") paraVenta?: string) { return this.ingresos.buscarProductos(busqueda, catalogo === "1", limite, escaneo === "1", paraVenta === "1"); }
   @Get("mototaxis") @RequierePermiso("INGRESOS.CREAR") buscarMototaxisVenta(@Query("busqueda") busqueda?: string) { return this.ingresos.buscarMototaxisVenta(busqueda); }
   @Get("series") @RequierePermiso("INGRESOS.CREAR") obtenerNumeraciones() { return this.ingresos.obtenerNumeraciones(); }

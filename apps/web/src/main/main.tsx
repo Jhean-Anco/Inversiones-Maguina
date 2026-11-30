@@ -49,6 +49,7 @@ function App() {
             <Route path="/ingresos/ordenes-servicio" element={<InicioPage />} />
             <Route path="/ingresos/cotizaciones" element={<InicioPage />} />
             <Route path="/ingresos/ventas/repuestos" element={<InicioPage />} />
+            <Route path="/ingresos/cuotas-por-cobrar" element={<InicioPage />} />
             <Route path="/ingresos/ventas/mototaxis" element={<InicioPage />} />
             <Route path="/reportes/inventario" element={<InicioPage />} />
             <Route path="/reportes/ingresos" element={<InicioPage />} />

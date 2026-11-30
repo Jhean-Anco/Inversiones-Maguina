@@ -11,6 +11,8 @@ export type MovimientoStock = {
 export type PaginaMovimientosStock = { items: MovimientoStock[]; total: number; pagina: number; porPagina: number; totalPaginas: number };
 export type DatosAjusteStock = { productoId: string; sentido?: "INGRESO" | "RETIRO"; cantidad?: string; cantidadContada?: string; saldoEsperado: string; motivo: string; observacion: string };
 
+export type DatosAjusteStockLote = { lineas: Array<Pick<DatosAjusteStock, "productoId" | "sentido" | "cantidad" | "cantidadContada" | "saldoEsperado">>; motivo: string; observacion: string };
+
 export const servicioMovimientosStock = {
   listar(pagina: number, porPagina: number, busqueda: string, tipo: string) {
     const parametros = new URLSearchParams({ pagina: String(pagina), porPagina: String(porPagina), busqueda, tipo });
@@ -18,6 +20,9 @@ export const servicioMovimientosStock = {
   },
   buscarProductos(busqueda: string) {
     return solicitarApi<ProductoParaAjuste[]>(`/inventario/movimientos-stock/productos?busqueda=${encodeURIComponent(busqueda)}`);
+  },
+  crearAjustesLote(datos: DatosAjusteStockLote) {
+    return solicitarApi<{ ajustes: Array<{ id: string; productoId: string; saldoFinal: string }> }>("/inventario/movimientos-stock/ajustes/lote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
   },
   crearAjuste(datos: DatosAjusteStock) {
     return solicitarApi<{ id: string; saldoFinal: string }>("/inventario/movimientos-stock/ajustes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
