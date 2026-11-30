@@ -317,7 +317,7 @@ test("el rol de almacén crea y edita una categoría sin archivo", async ({ page
       .from(categoriasProductos)
       .where(eq(categoriasProductos.id, categoriaPruebaId))
       .limit(1);
-    expect(categoriaEditada?.nombre).toBe(nombreEditado);
+    expect(categoriaEditada?.nombre).toBe(nombreEditado.toLocaleUpperCase("es-PE"));
   } finally {
     try {
       if (categoriaPruebaId) await limpiarCategoriaTemporal(categoriaPruebaId);
