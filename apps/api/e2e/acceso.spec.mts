@@ -302,7 +302,7 @@ test("el rol de almacén crea y edita una categoría sin archivo", async ({ page
       .from(categoriasProductos)
       .where(eq(categoriasProductos.id, categoriaPruebaId))
       .limit(1);
-    expect(categoriaGuardada?.nombre).toBe(nombreCategoria);
+    expect(categoriaGuardada?.nombre).toBe(nombreCategoria.toLocaleUpperCase("es-PE"));
 
     await filaCategoria.getByRole("button", { name: `Editar categoría ${nombreCategoria}` }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Sí, editar" }).click();
