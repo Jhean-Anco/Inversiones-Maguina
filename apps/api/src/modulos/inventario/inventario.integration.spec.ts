@@ -268,7 +268,7 @@ describe("productos", () => {
     await assert.rejects(productos.guardar(datos), esBadRequest(/una sola unidad/));
     const sinPresentaciones = { ...datos, presentaciones: [] };
     const producto = await productos.guardar(sinPresentaciones);
-    assert.deepEqual(producto.presentaciones.map((item) => [item.nombre, item.esBase, item.factorAUnidadBase]), [["Unidad base", true, "1.000000"]]);
+    assert.deepEqual(producto.presentaciones.map((item) => [item.nombre, item.esBase, item.factorAUnidadBase]), [["Unidad (bien)", true, "1.000000"]]);
     await assert.rejects(productos.guardar({ ...sinPresentaciones, nombre: "Otro" }), (error) => error instanceof ConflictException);
     await assert.rejects(productos.guardar({ ...sinPresentaciones, categoriaId: randomUUID() }), (error) => error instanceof BadRequestException);
     await assert.rejects(productos.guardar(sinPresentaciones, randomUUID()), NotFoundException);
