@@ -22,8 +22,8 @@ describe("useGestionListado", () => {
 
   it("espera en búsquedas, ordena cotizaciones y calcula emisión e inactividad", async () => {
     const registros = [
-      cotizacion("C-2", { fecha: "2026-11-25", vigenteHasta: "2026-12-01" }),
-      cotizacion("C-10", { fecha: "2026-11-25", vigenteHasta: "2026-12-01" }),
+      cotizacion("C-2", { fecha: "2026-11-25", vigenteHasta: "2027-12-01" }),
+      cotizacion("C-10", { fecha: "2026-11-25", vigenteHasta: "2027-12-01" }),
       cotizacion("sin-vigencia", { fecha: "2026-11-25", vigenteHasta: null }),
       cotizacion("vigencia-con-fecha", { codigo: "IGUAL", fecha: "2026-11-25", vigenteHasta: "2026-12-20" }),
       cotizacion("vigencia-sin-fecha", { codigo: "IGUAL", fecha: "2026-11-25", vigenteHasta: null }),

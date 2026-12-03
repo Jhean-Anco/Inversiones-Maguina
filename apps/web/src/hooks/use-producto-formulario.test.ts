@@ -25,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("useProductoFormulario", () => {
   it("inicia vacío en modo creación", () => {
     const { result } = montar();
-    expect(result.current).toMatchObject({ nombre: "", unidadBaseCodigo: "NIU", stockMinimo: "0", afectacionIgv: "GRAVADO", activo: true, modoEdicion: false, ficha: [], codigos: [], presentaciones: [] });
+    expect(result.current).toMatchObject({ nombre: "", unidadBaseCodigo: "NIU", stockMinimo: "0", afectacionIgv: "GRAVADO", activo: true, modoEdicion: false, ficha: [], codigos: [] });
   });
 
   it("carga los datos del producto a editar", () => {

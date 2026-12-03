@@ -72,7 +72,7 @@ test("rechaza códigos externos con un tipo no permitido", () => {
   assert.throws(() => validar({ codigos: [{ tipo: "DESCONOCIDO", codigo: "X-1" }] }), /solo se identifican con código de barras/i);
 });
 
-test("rechaza presentaciones duplicadas y presentaciones sin uso", () => {
-  assert.throws(() => validar({ presentaciones: [{ clave: "base", unidadMedidaCodigo: "NIU", nombre: "Duplicada", factorAUnidadBase: "1", seCompra: true, seVende: true }] }), /identificador diferente/i);
-  assert.throws(() => validar({ presentaciones: [{ clave: "caja", unidadMedidaCodigo: "NIU", nombre: "Caja", factorAUnidadBase: "12", seCompra: false, seVende: false }] }), /debe usarse para compra o venta/i);
+test("rechaza presentaciones adicionales porque cada repuesto usa una sola unidad", () => {
+  assert.throws(() => validar({ presentaciones: [{ clave: "base", unidadMedidaCodigo: "NIU", nombre: "Duplicada", factorAUnidadBase: "1", seCompra: true, seVende: true }] }), /una sola unidad/i);
+  assert.throws(() => validar({ presentaciones: [{ clave: "caja", unidadMedidaCodigo: "NIU", nombre: "Caja", factorAUnidadBase: "12", seCompra: false, seVende: false }] }), /una sola unidad/i);
 });

@@ -21,7 +21,7 @@ function Tarjeta({ paso, id, titulo, children }: { paso: number; id: string; tit
 /** Ajuste de inventario de uno o varios repuestos: cada línea aumenta, disminuye o fija el stock por conteo. */
 export function FormularioAjusteRepuestos({ modulo }: { modulo: ModuloMovimientosStock }) {
   const { cerrarModal, guardando, error, setError, guardar, productoBusqueda, setProductoBusqueda, productosEncontrados, buscandoProductos,
-    elegirProducto, lineas, cambiarLinea, quitarLinea,
+    elegirProducto, productosRecientes, elegirProductoReciente, lineas, cambiarLinea, quitarLinea,
     motivo, setMotivo, observacion, setObservacion } = modulo;
   const formulario = useRef<HTMLFormElement>(null);
   const firma = JSON.stringify({ lineas: lineas.map(({ id, tipo, cantidad }) => ({ id, tipo, cantidad })), motivo, observacion });
@@ -72,7 +72,12 @@ export function FormularioAjusteRepuestos({ modulo }: { modulo: ModuloMovimiento
                     <Plus aria-hidden="true" size={16} />
                   </button>)
                   : <div className="os-resultados-estado"><strong>No hay repuestos para mostrar</strong><span>No encontramos «{consulta}» en inventario.</span></div>}
-              </div> : null}
+              </div> : <div className="os-recientes" aria-live="polite">
+                <span className="os-recientes-titulo">Últimos repuestos seleccionados</span>
+                {productosRecientes.length ? productosRecientes.map((item) => <button className="os-reciente" key={item.id} type="button" aria-label={`Volver a elegir ${item.nombre}`} title={item.detalle ?? undefined}
+                  onClick={() => void elegirProductoReciente(item)}><Plus aria-hidden="true" size={13} strokeWidth={2.4} />{item.nombre}</button>)
+                  : <span className="os-recientes-vacio">Aún no has seleccionado repuestos.</span>}
+              </div>}
             </div>
             <TablaLineasAjuste lineas={lineas} enteros={false} alCambiar={cambiarLinea} alQuitar={quitarLinea} />
           </Tarjeta>

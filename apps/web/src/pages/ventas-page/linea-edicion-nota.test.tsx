@@ -15,7 +15,7 @@ describe("LineaEdicionNota", () => {
     render(<table><tbody><tr><td><LineaEdicionNota linea={crearLinea()} numero={1} onCambiar={onCambiar} onQuitar={onQuitar} /></td></tr></tbody></table>);
 
     fireEvent.change(screen.getByRole("textbox", { name: "Servicio" }), { target: { value: "Servicio actualizado" } });
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Cantidad" }), { target: { value: "2" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Cantidad" }), { target: { value: "2" } });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Precio unitario" }), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("button", { name: "Quitar línea 1" }));
 
@@ -30,7 +30,7 @@ describe("LineaEdicionNota", () => {
 
     expect(screen.getByText("Rojo")).toBeTruthy();
     expect(screen.getByText(/Vinculada a una garantía/)).toBeTruthy();
-    expect((screen.getByRole("spinbutton", { name: "Cantidad" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("textbox", { name: "Cantidad" }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("spinbutton", { name: "Precio unitario" }) as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Quitar línea 2" })).toBeNull();
   });

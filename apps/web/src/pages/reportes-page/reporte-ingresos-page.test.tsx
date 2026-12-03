@@ -65,14 +65,14 @@ describe("ReporteIngresosPage", () => {
     await screen.findByText("Ingresos del periodo");
     const llamadasIniciales = mocks.reporte.mock.calls.length;
     await user.clear(screen.getByLabelText("Desde"));
-    await user.type(screen.getByLabelText("Desde"), "2026-12-01");
+    await user.type(screen.getByLabelText("Desde"), "2026-12-10");
 
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Descargar PDF" }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocks.reporte).toHaveBeenCalledTimes(llamadasIniciales);
 
     await user.clear(screen.getByLabelText("Hasta"));
-    await user.type(screen.getByLabelText("Hasta"), "2026-12-05");
+    await user.type(screen.getByLabelText("Hasta"), "2026-12-12");
     expect(await screen.findByText("Ingresos del periodo")).toBeTruthy();
   });
 

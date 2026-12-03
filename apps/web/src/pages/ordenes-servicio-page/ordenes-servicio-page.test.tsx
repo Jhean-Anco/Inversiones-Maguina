@@ -410,7 +410,7 @@ describe("ÃƒÂ³rdenes de servicio", () => {
     await waitFor(() => expect(fixtures.actualizarOrden).toHaveBeenCalledWith("orden-1", expect.objectContaining({
       detalles: [
         expect.objectContaining({ descripcion: "Cambio de aceite", cantidad: "1" }),
-        expect.objectContaining({ descripcion: "Revisión", cantidad: "2" }),
+        expect.objectContaining({ descripcion: "Revisión", cantidad: "2.9" }),
       ],
       adelanto: 0,
       adelantoMedioPago: "EFECTIVO",

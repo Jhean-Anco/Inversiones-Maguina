@@ -9,8 +9,8 @@ type Props = { modulo: ReturnType<typeof useEntradasStock>; onCrearRepuesto: () 
 
 /** Buscador de repuestos y líneas `os-linea`: cantidad y total de la línea; el costo unitario se calcula solo. */
 export function RepuestosCompra({ modulo, onCrearRepuesto }: Props) {
-  const { productoBusqueda, cambiarBusquedaProducto, productosEncontrados, buscandoProductos, productoElegido,
-    seleccionarProductoCompra, limpiarProductoElegido, detalles, setDetalles, quitarDetalle } = modulo;
+  const { productoBusqueda, cambiarBusquedaProducto, productosEncontrados, buscandoProductos, productoElegido, productosRecientes,
+    seleccionarProductoReciente, seleccionarProductoCompra, limpiarProductoElegido, detalles, setDetalles, quitarDetalle } = modulo;
   const consulta = productoElegido ? "" : productoBusqueda.trim();
 
   function cambiarLinea(clave: string, cambios: { cantidad?: string; importeTotal?: string }) {
@@ -41,7 +41,13 @@ export function RepuestosCompra({ modulo, onCrearRepuesto }: Props) {
           : <div className="os-resultados-estado"><strong>No hay repuestos para mostrar</strong><span>No encontramos «{consulta}» en inventario.</span>
             <button className="os-crear-repuesto" type="button" onClick={onCrearRepuesto}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Crear repuesto «{consulta}»</button>
           </div>}
-      </div> : null}
+      </div> : <div className="os-recientes" aria-live="polite">
+        <span className="os-recientes-titulo">Últimos repuestos seleccionados</span>
+        {productosRecientes.length ? productosRecientes.map((item) => <button className="os-reciente" key={item.id} type="button" aria-label={`Volver a agregar ${item.nombre}`} title={item.detalle ?? undefined}
+          onClick={() => { void seleccionarProductoReciente(item).then(limpiarProductoElegido); }}>
+          <Plus aria-hidden="true" size={13} strokeWidth={2.4} />{item.nombre}
+        </button>) : <span className="os-recientes-vacio">Aún no has seleccionado repuestos.</span>}
+      </div>}
     </div>
 
     {detalles.length === 0 ? <div className="os-vacio">

@@ -27,9 +27,9 @@ describe("EtiquetaCodigoBarras", () => {
 
   it.each(["1234567890123", "123", ""]) ("bloquea la impresión si el código %s no es EAN-13 válido", (codigo) => {
     render(<EtiquetaCodigoBarras producto={producto(codigo || null, null)} alCerrar={vi.fn()} />);
-    expect(screen.getByText(/no tiene formato EAN-13/)).toBeTruthy();
+    expect(screen.getByText(/no tiene un c.digo de barras v.lido/)).toBeTruthy();
     expect(screen.getByText("Precio Sin precio")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Imprimir etiqueta" })).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: "Imprimir etiqueta" })).toBeNull();
   });
 
   it("clona la etiqueta a una página 40 x 20 mm e inicia impresión una sola vez", () => {

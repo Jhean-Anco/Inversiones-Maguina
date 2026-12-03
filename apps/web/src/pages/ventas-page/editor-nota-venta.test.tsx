@@ -91,7 +91,7 @@ describe("EditorNotaVenta", () => {
     await screen.findByDisplayValue("Filtro");
     await user.click(screen.getByRole("button", { name: "Agregar servicio" }));
     await user.type(screen.getByRole("textbox", { name: "Descripción del servicio" }), "Diagnóstico");
-    await user.type(screen.getByRole("spinbutton", { name: /Cantidad de DIAGNÓSTICO/ }), "1");
+    await user.type(screen.getByRole("spinbutton", { name: /Cantidad de DIAGN/ }), "1");
     await user.type(screen.getByRole("spinbutton", { name: /Precio unitario de DIAGNÓSTICO/ }), "10");
     await user.click(screen.getByRole("button", { name: "Imprimir nota de venta" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Impresora no disponible");

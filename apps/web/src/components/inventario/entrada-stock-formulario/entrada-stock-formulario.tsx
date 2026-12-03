@@ -2,6 +2,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { useEntradasStock } from "../../../hooks/use-entradas-stock";
 import { useConfirmarCancelacionFormulario } from "../../../hooks/use-confirmar-cancelacion-formulario";
+import { CatalogoRecientes } from "../../catalogo/catalogo-recientes";
 import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../../catalogo/use-catalogo-recientes";
 import { CompraCatalogo, CompraDocumento, CompraPie, CompraRevision } from "../../documentos/compra-documento";
 import { NotificacionFlotante } from "../../ui/notificacion-flotante/notificacion-flotante";
@@ -25,7 +26,7 @@ export function EntradaStockFormulario({ modulo, cerrar, alAgregarProducto }: {
     guardando, error, setError, fecha, setFecha, tipoDocumento, setTipoDocumento, numeroDocumento, setNumeroDocumento,
     proveedor, proveedorTipoDocumento, setProveedorTipoDocumento, proveedorNumeroDocumento,
     observacion, setObservacion, productoBusqueda, cambiarBusquedaProducto, productosEncontrados, buscandoProductos,
-    productoElegido, seleccionarProductoCompra, limpiarProductoElegido,
+    productoElegido, productosRecientes, seleccionarProductoReciente, seleccionarProductoCompra, limpiarProductoElegido,
     detalles, setDetalles, totalBorrador, pagosCompra, setPagosCompra, agregarPagoCompra, quitarPagoCompra, quitarDetalle, guardar,
   } = modulo;
   const [enRevision, setEnRevision] = useState(false);
@@ -58,7 +59,7 @@ export function EntradaStockFormulario({ modulo, cerrar, alAgregarProducto }: {
         <strong>Repuesto agregado al detalle</strong>
         <button className="compra-secundario" type="button" onClick={limpiarProductoElegido}>Buscar otro</button>
       </div>
-      : !productoBusqueda.trim() ? null
+      : !productoBusqueda.trim() ? <CatalogoRecientes items={productosRecientes} alSeleccionar={(item) => void seleccionarProductoReciente(item)} titulo="Últimos repuestos seleccionados" etiquetaAccion="Seleccionar" />
       : productoBusqueda.trim().length < MIN_CARACTERES_BUSQUEDA_CATALOGO ? <div className="venta-catalog-empty is-hint"><span>Escribe al menos cuatro caracteres para buscar.</span></div>
       : productosEncontrados.length ? productosEncontrados.slice(0, MAX_RESULTADOS_CATALOGO).map((producto) => <article className="venta-catalog-product" key={producto.presentacionId}>
         <div className="venta-catalog-product-title"><strong>{producto.nombre}</strong><span>{producto.codigoInterno} · {producto.marca}</span></div>
