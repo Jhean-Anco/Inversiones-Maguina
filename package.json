@@ -43,7 +43,8 @@
     ],
     "overrides": {
       "fastify": "5.12.8",
-      "cross-spawn": "7.1.0"
+      "cross-spawn": "7.1.0",
+      "terser": "5.51.4"
     }
   }
 }
