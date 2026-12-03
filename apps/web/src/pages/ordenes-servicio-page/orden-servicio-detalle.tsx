@@ -5,18 +5,20 @@ import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/
 import type { ProductoParaIngreso } from "../../services/ingresos.service";
 import { textoStockPresentacion } from "../../domain/ingresos/stock-presentacion";
 import type { LineaOrden } from "./types";
-import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO, type CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
+import { numeroCantidad, propsEntradaCantidad } from "../../utilidades/cantidad";
+import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../../components/catalogo/use-catalogo-recientes";
+import type { CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
 
 type OrdenServicioDetalleProps = {
   lineas: LineaOrden[];
   productos: ProductoParaIngreso[];
   busqueda: string;
-  recientes: CatalogoReciente[];
+  recientes?: CatalogoReciente[];
   buscando: boolean;
   error: string;
   formatearSoles: (monto: number) => string;
   onBusqueda: (valor: string) => void;
-  onAgregarReciente: (item: CatalogoReciente) => void;
+  onAgregarReciente?: (item: CatalogoReciente) => void;
   onAgregarServicio: (datos?: ServicioElegido) => void;
   onAgregarProducto: (producto: ProductoParaIngreso) => void;
   onActualizarLinea: (indice: number, cambios: Partial<LineaOrden>) => void;
@@ -31,12 +33,10 @@ export function OrdenServicioDetalle({
   lineas,
   productos,
   busqueda,
-  recientes,
   buscando,
   error,
   formatearSoles,
   onBusqueda,
-  onAgregarReciente,
   onAgregarServicio,
   onAgregarProducto,
   onActualizarLinea,
@@ -52,7 +52,7 @@ export function OrdenServicioDetalle({
     const esServicio = linea.tipo === "SERVICIO";
     const descripcionServicio = String(linea.descripcion ?? linea.nombreVisible ?? "");
     const precio = Number(linea.precioUnitario) || 0;
-    const cantidad = Number(linea.cantidad) || 0;
+    const cantidad = numeroCantidad(linea.cantidad);
     const descuento = Number(linea.descuento) || 0;
     const totalLinea = Math.max(0, cantidad * precio - descuento);
     const descripcion = esServicio ? "servicio" : linea.nombreVisible;
@@ -76,13 +76,11 @@ export function OrdenServicioDetalle({
         <label className="os-linea-campo os-linea-cantidad"><span>Cant.</span>
           <input
             aria-label={`Cantidad de ${descripcion}`}
-            type="number"
-            min="1"
-            step="1"
+            {...propsEntradaCantidad}
             value={linea.cantidad}
             onChange={(evento) => {
               const valor = evento.target.value;
-              onActualizarLinea(indice, { cantidad: valor === "" ? "" : String(Math.max(1, Math.trunc(Number(valor) || 1))) });
+              onActualizarLinea(indice, { cantidad: valor });
             }}
           />
         </label>
@@ -117,7 +115,7 @@ export function OrdenServicioDetalle({
           <Search aria-hidden="true" size={18} strokeWidth={2} />
           <input value={busqueda} onChange={(evento) => onBusqueda(evento.target.value)} placeholder="Buscar repuesto por nombre o código…" aria-label="Buscar repuestos para la orden" autoComplete="off" />
         </label>
-        {consulta ? (
+        {consulta && (
           <div className="os-resultados" aria-live="polite">
             {consulta.length < MIN_CARACTERES_BUSQUEDA_CATALOGO ? <p className="os-resultados-estado">Escribe al menos cuatro caracteres para buscar en inventario.</p>
               : buscando ? <p className="os-resultados-estado">Buscando en inventario…</p>
@@ -130,15 +128,6 @@ export function OrdenServicioDetalle({
                   <strong className="os-resultado-precio">{formatearSoles(Number(producto.precio))}</strong>
                 </button>
               )) : <div className="os-resultados-estado"><strong>No hay repuestos para mostrar</strong><span>No encontramos «{consulta}» en inventario.</span>{onCrearRepuesto && <button className="os-crear-repuesto" type="button" onClick={onCrearRepuesto}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Crear repuesto «{consulta}»</button>}</div>}
-          </div>
-        ) : (
-          <div className="os-recientes" aria-live="polite">
-            <span className="os-recientes-titulo">Últimos repuestos seleccionados</span>
-            {recientes.length ? recientes.map((item) => (
-              <button className="os-reciente" key={item.id} type="button" aria-label={`Volver a agregar ${item.nombre}`} title={[item.codigo, item.detalle].filter(Boolean).join(" · ")} onClick={() => onAgregarReciente(item)}>
-                <Plus aria-hidden="true" size={13} strokeWidth={2.4} />{item.nombre}
-              </button>
-            )) : <span className="os-recientes-vacio">Aún no has seleccionado artículos.</span>}
           </div>
         )}
       </div>

@@ -2,6 +2,7 @@ import { Trash2 } from "lucide-react";
 import { importeLineaEdicion, type LineaEdicion } from "../../domain/ingresos/edicion-nota-venta";
 import { BotonAccion } from "../../components/ui/boton-accion";
 import { soles } from "./ventas-formatters";
+import { propsEntradaCantidad } from "../../utilidades/cantidad";
 
 const campo = "h-11 w-full min-w-0 rounded-xl border border-[#c5d1db] px-3 text-sm font-medium text-[#142b42] disabled:bg-[#f2f5f8]";
 const rotulo = "grid min-w-0 gap-1 text-[11px] font-bold text-[#52697d]";
@@ -17,7 +18,7 @@ export function LineaEdicionNota({ linea, numero, onCambiar, onQuitar }: { linea
     </div>
     {linea.bloqueo && <p className="m-0 text-xs text-[#80551b]">{linea.bloqueo} No se puede cambiar su cantidad ni quitarla.</p>}
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <label className={rotulo}>Cantidad<input className={campo} type="number" inputMode="decimal" min={linea.tipo === "MOTOTAXI" ? 1 : 0.001} step={linea.tipo === "MOTOTAXI" ? 1 : 0.001} disabled={Boolean(linea.bloqueo)} value={linea.cantidad} onChange={(evento) => onCambiar({ cantidad: evento.target.value })} /></label>
+      <label className={rotulo}>Cantidad<input className={campo} {...propsEntradaCantidad} disabled={Boolean(linea.bloqueo)} value={linea.cantidad} onChange={(evento) => onCambiar({ cantidad: evento.target.value })} /></label>
       <label className={rotulo}>Precio unitario<input className={campo} type="number" inputMode="decimal" min={0} step="any" disabled={linea.tipo === "MOTOTAXI"} value={linea.precio} onChange={(evento) => onCambiar({ precio: evento.target.value })} /></label>
       <label className={rotulo}>Descuento<input className={campo} type="number" inputMode="decimal" min={0} step={0.01} value={linea.descuento} onChange={(evento) => onCambiar({ descuento: evento.target.value })} /></label>
       <p className={`${rotulo} m-0`}>Importe<strong className="flex h-11 items-center justify-end text-sm tabular-nums text-[#0b2545]">{soles(String(importeLineaEdicion(linea)))}</strong></p>

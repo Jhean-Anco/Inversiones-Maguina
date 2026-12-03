@@ -1,5 +1,6 @@
 import "./lineas-ajuste.css";
 import { ChevronDown, Trash2 } from "lucide-react";
+import { numeroCantidad, propsEntradaCantidad } from "../../utilidades/cantidad";
 
 export const TIPOS_AJUSTE = { INGRESO: "Aumentar", RETIRO: "Disminuir", CONTEO: "Por conteo" } as const;
 export type TipoAjuste = keyof typeof TIPOS_AJUSTE;
@@ -15,7 +16,7 @@ export const conSigno = (valor: number) => `${valor > 0 ? "+" : valor < 0 ? "−
 
 export function saldoFinal(linea: LineaAjuste) {
   if (!linea.cantidad.trim()) return linea.actual;
-  const valor = Number(linea.cantidad) || 0;
+  const valor = numeroCantidad(linea.cantidad);
   return linea.tipo === "CONTEO" ? valor : linea.tipo === "INGRESO" ? linea.actual + valor : linea.actual - valor;
 }
 
@@ -23,7 +24,7 @@ export function saldoFinal(linea: LineaAjuste) {
 export function validarLineas(lineas: LineaAjuste[], { enteros }: { enteros: boolean }) {
   if (!lineas.length) return "Agrega al menos un producto al ajuste.";
   for (const [indice, linea] of lineas.entries()) {
-    const n = Number(linea.cantidad);
+    const n = numeroCantidad(linea.cantidad);
     const prefijo = `Línea ${indice + 1} (${linea.nombre}):`;
     const formatoValido = enteros ? Number.isInteger(n) : Number(n.toFixed(3)) === n;
     if (!linea.cantidad.trim() || !Number.isFinite(n) || n < 0 || !formatoValido) return `${prefijo} ingresa una cantidad ${enteros ? "entera" : "con hasta 3 decimales"}.`;
@@ -57,7 +58,7 @@ export function TablaLineasAjuste({ lineas, enteros, alCambiar, alQuitar, deshab
           </span>
         </label>
         <label className="os-campo ajuste-linea-campo">{porConteo ? "Total contado" : "Cantidad"}
-          <input type="number" min={porConteo ? "0" : enteros ? "1" : "0.001"} step={enteros ? "1" : "0.001"} inputMode={enteros ? "numeric" : "decimal"} required disabled={deshabilitado}
+          <input {...propsEntradaCantidad} inputMode={enteros ? "numeric" : "decimal"} required disabled={deshabilitado}
             value={linea.cantidad} placeholder={linea.unidad} aria-label={`${porConteo ? "Total contado" : "Cantidad"} de ${linea.nombre}`}
             onChange={(evento) => alCambiar(linea.id, { cantidad: evento.target.value })} />
         </label>

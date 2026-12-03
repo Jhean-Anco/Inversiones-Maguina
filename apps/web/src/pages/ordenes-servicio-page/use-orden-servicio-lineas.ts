@@ -4,6 +4,7 @@ import type { ProductoParaIngreso } from "../../services/ingresos.service";
 import type { LineaOrden } from "./types";
 import { servicioIngresos } from "../../services/ingresos.service";
 import { useCatalogoRecientes, type CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
+import { cantidadPositivaValida } from "../../utilidades/cantidad";
 
 type UseOrdenServicioLineasProps = {
   setBusquedaProducto: (valor: string) => void;
@@ -13,8 +14,7 @@ type UseOrdenServicioLineasProps = {
 export function lineaServicioIncompleta(linea: LineaOrden) {
   return linea.tipo === "SERVICIO"
     && (!String(linea.descripcion ?? linea.nombreVisible).trim()
-      || !Number.isFinite(Number(linea.cantidad))
-      || Number(linea.cantidad) <= 0
+      || !cantidadPositivaValida(linea.cantidad)
       || String(linea.precioUnitario).trim() === ""
       || !Number.isFinite(Number(linea.precioUnitario))
       || Number(linea.precioUnitario) < 0);

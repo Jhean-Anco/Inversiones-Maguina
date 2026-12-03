@@ -6,8 +6,10 @@ import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import type { ClienteRegistrado, ProductoParaIngreso } from "../../services/ingresos.service";
 import { importeLineaCotizacion, type calcularTotalesCotizacion } from "./gestion-utils";
-import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO, type CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
+import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../../components/catalogo/use-catalogo-recientes";
+import type { CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
 import { tonosEstadoCotizacion } from "./estados-cotizacion";
+import { numeroCantidad, propsEntradaCantidad } from "../../utilidades/cantidad";
 
 type LineaCotizacion = Record<string, unknown> & {
   tipo: "PRODUCTO" | "SERVICIO";
@@ -21,8 +23,8 @@ type TipoDocumentoBusqueda = "DNI" | "RUC" | "NOMBRE";
 type CotizacionEditorProps = {
   productos: ProductoParaIngreso[];
   buscandoProductos: boolean;
-  productosRecientes: CatalogoReciente[];
-  onAgregarProductoReciente: (reciente: CatalogoReciente) => void;
+  productosRecientes?: CatalogoReciente[];
+  onAgregarProductoReciente?: (reciente: CatalogoReciente) => void;
   busquedaProducto: string;
   onBusquedaProductoChange: (valor: string) => void;
   onAgregarProducto: (producto: ProductoParaIngreso) => void;
@@ -70,7 +72,7 @@ const diasEntre = (desde: string, hasta: string) => Math.round((new Date(`${hast
 const iniciales = (nombre: string | null | undefined) => (nombre ?? "").trim().split(/\s+/).slice(0, 2).map((parte) => parte[0] ?? "").join("").toLocaleUpperCase("es-PE") || "?";
 const nombreDocumento = (tipo: string) => tipo === "RUC" ? "RUC" : tipo === "DNI" ? "DNI" : tipo;
 
-export function CotizacionEditor({ productos, buscandoProductos, productosRecientes, onAgregarProductoReciente, busquedaProducto, onBusquedaProductoChange, onAgregarProducto, onCrearRepuesto, dinero, fechaEmision, consultandoSerie, errorConsultaSerie, codigoPrevisualizado, cliente, clienteInicialId = null, clienteInicialNombre = null, nombreCliente, tipoDocumentoBusqueda, onTipoDocumentoBusquedaChange, clienteBusqueda, onClienteBusquedaChange, clienteBusquedaConsultada, onBuscarCliente, onKeyDownBusquedaCliente, buscandoClientes, clientes, onSeleccionarCliente, onLimpiarCliente, onAgregarCliente, vigenteHasta, onVigenteHastaChange, lineas, onAgregarServicio, onActualizarLinea, onEliminarLinea, observacion, onObservacionChange, totales, onCerrar, onGuardar, guardando, editando, soloEmitir = false }: CotizacionEditorProps) {
+export function CotizacionEditor({ productos, buscandoProductos, busquedaProducto, onBusquedaProductoChange, onAgregarProducto, onCrearRepuesto, dinero, fechaEmision, consultandoSerie, errorConsultaSerie, codigoPrevisualizado, cliente, clienteInicialId = null, clienteInicialNombre = null, nombreCliente, tipoDocumentoBusqueda, onTipoDocumentoBusquedaChange, clienteBusqueda, onClienteBusquedaChange, clienteBusquedaConsultada, onBuscarCliente, onKeyDownBusquedaCliente, buscandoClientes, clientes, onSeleccionarCliente, onLimpiarCliente, onAgregarCliente, vigenteHasta, onVigenteHastaChange, lineas, onAgregarServicio, onActualizarLinea, onEliminarLinea, observacion, onObservacionChange, totales, onCerrar, onGuardar, guardando, editando, soloEmitir = false }: CotizacionEditorProps) {
   const consulta = busquedaProducto.trim();
   const consultaCliente = clienteBusqueda.trim();
   const nombreElegido = cliente ? nombreCliente(cliente) : clienteInicialNombre;
@@ -95,7 +97,7 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
     const nombre = String(linea.nombreVisible ?? linea.descripcion ?? "");
     const etiqueta = nombre || (esServicio ? "servicio" : "repuesto");
     const precio = Number(linea.precioUnitario) || 0;
-    const cantidad = Number(linea.cantidad) || 0;
+    const cantidad = numeroCantidad(linea.cantidad);
     return <div className={`os-linea ${esServicio ? "es-servicio" : "es-producto"}`} key={`${linea.tipo}-${indice}`}>
       <div className="os-linea-descripcion">
         {esServicio
@@ -103,7 +105,7 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
           : <input aria-label="Descripción del repuesto" value={nombre} readOnly />}
       </div>
       <label className="os-linea-campo os-linea-cantidad"><span>Cant.</span>
-        <input aria-label={`Cantidad de ${etiqueta}`} type="number" min="1" step="1" inputMode="numeric" value={String(linea.cantidad)} onChange={(evento) => onActualizarLinea(indice, { cantidad: evento.target.value === "" ? "" : String(Math.max(1, Math.floor(Number(evento.target.value) || 1))) })} />
+        <input aria-label={`Cantidad de ${etiqueta}`} {...propsEntradaCantidad} value={String(linea.cantidad)} onChange={(evento) => onActualizarLinea(indice, { cantidad: evento.target.value })} />
       </label>
       <label className="os-linea-campo os-linea-precio"><span>Precio</span>
         {esServicio
@@ -185,12 +187,7 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
                     <span className="os-resultado-datos"><strong>{producto.nombre}</strong><small>{producto.codigo} · {producto.presentacion}</small></span>
                     <strong className="os-resultado-precio">{dinero(Number(producto.precio))}</strong>
                   </button>) : <div className="os-resultados-estado"><strong>No hay repuestos para mostrar</strong><span>No encontramos «{consulta}» en inventario.</span>{onCrearRepuesto && <button className="os-crear-repuesto" type="button" onClick={onCrearRepuesto}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Crear repuesto «{consulta}»</button>}</div>}
-              </div> : <div className="os-recientes" aria-live="polite">
-                <span className="os-recientes-titulo">Últimos repuestos seleccionados</span>
-                {productosRecientes.length ? productosRecientes.map((item) => <button className="os-reciente" key={item.id} type="button" aria-label={`Volver a agregar ${item.nombre}`} title={[item.codigo, item.detalle].filter(Boolean).join(" · ")} onClick={() => onAgregarProductoReciente(item)}>
-                  <Plus aria-hidden="true" size={13} strokeWidth={2.4} />{item.nombre}
-                </button>) : <span className="os-recientes-vacio">Aún no has seleccionado artículos.</span>}
-              </div>}
+              </div> : null}
             </div>
             {lineas.length === 0 ? <div className="os-vacio">
               <strong>Agrega el primer repuesto o servicio</strong>

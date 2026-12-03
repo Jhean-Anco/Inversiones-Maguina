@@ -1,5 +1,6 @@
 import type { Cotizacion } from "../../services/ingresos.service";
 import { igvIncluido, importeLinea, subtotalSinIgv, TASA_IGV } from "../../domain/ingresos/importes-venta";
+import { numeroCantidad } from "../../utilidades/cantidad";
 
 export type LineaGestion = Record<string, unknown> & {
   tipo: "PRODUCTO" | "SERVICIO";
@@ -11,7 +12,7 @@ export type LineaGestion = Record<string, unknown> & {
 };
 
 export function importeLineaCotizacion(linea: Record<string, unknown>) {
-  return importeLinea(Number(linea.cantidad ?? 1), Number(linea.precioUnitario ?? 0), Number(linea.descuento ?? 0));
+  return importeLinea(numeroCantidad(linea.cantidad as string | number | undefined) || 1, Number(linea.precioUnitario ?? 0), Number(linea.descuento ?? 0));
 }
 
 export function calcularTotalesCotizacion(lineas: Record<string, unknown>[], aplicaIgv?: boolean) {

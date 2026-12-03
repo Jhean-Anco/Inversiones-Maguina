@@ -37,7 +37,7 @@ export function OrdenesCotizacionesPage({ puedeCrear }: { modo: "COTIZACIONES"; 
   const clientesGestion = useGestionCliente({ setError, nombreCliente });
   const lineasGestion = useLineasGestion({ setError });
   const { cliente, setCliente, clienteBusqueda, setClienteBusqueda, clienteBusquedaConsultada, setClienteBusquedaConsultada, tipoDocumentoBusqueda, setTipoDocumentoBusqueda, cambiarTipoDocumentoBusqueda, cambiarBusquedaClienteCotizacion, buscandoClientes, clientes, setClientes, mostrarFormularioCliente, setMostrarFormularioCliente, ejecutarBusquedaCliente, registrarYSeleccionarCliente, seleccionarClienteCotizacion, limpiarClienteCotizacion, manejarEnterBusquedaCliente } = clientesGestion;
-  const { busquedaProducto, setBusquedaProducto, productos, setProductos, buscandoProductos, productosRecientes, agregarProductoReciente, lineas, setLineas, agregarProducto, agregarServicioCotizacion, actualizarLineaCotizacion, eliminarLineaCotizacion } = lineasGestion;
+  const { busquedaProducto, setBusquedaProducto, productos, setProductos, buscandoProductos, lineas, setLineas, agregarProducto, agregarServicioCotizacion, actualizarLineaCotizacion, eliminarLineaCotizacion } = lineasGestion;
   const altaRepuesto = useAltaRapidaRepuesto({ busqueda: busquedaProducto, alCrear: (producto) => agregarProducto(producto), alError: setError });
   const [guardando, setGuardando] = useState(false);
   const [codigoCotizacionPrevisualizado, setCodigoCotizacionPrevisualizado] = useState<string | null>(null);
@@ -174,8 +174,6 @@ export function OrdenesCotizacionesPage({ puedeCrear }: { modo: "COTIZACIONES"; 
       <CotizacionEditor
           productos={productos}
           buscandoProductos={buscandoProductos}
-          productosRecientes={productosRecientes}
-          onAgregarProductoReciente={(item) => void agregarProductoReciente(item)}
           busquedaProducto={busquedaProducto}
           onBusquedaProductoChange={setBusquedaProducto}
           onAgregarProducto={agregarProducto}

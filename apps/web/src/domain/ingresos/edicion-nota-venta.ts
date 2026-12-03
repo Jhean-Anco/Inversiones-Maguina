@@ -1,6 +1,7 @@
 import type { ServicioElegido } from "../../services/inventario/servicios-catalogo.service";
 import type { DatosEdicionNotaVenta, LineaNotaVentaEditable, MototaxiParaIngreso, NotaVentaEditable, ProductoParaIngreso } from "../../services/ingresos.service";
 import { importeLinea } from "./importes-venta";
+import { numeroCantidad } from "../../utilidades/cantidad";
 
 export type LineaEdicion = {
   clave: string; id?: string; tipo: LineaNotaVentaEditable["tipo"]; presentacionId?: string; mototaxiModeloId?: string;
@@ -39,7 +40,7 @@ export function lineaDeServicio(clave: string, datos?: ServicioElegido): LineaEd
   return { clave, tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", detalle: null, cantidad: "1", precio: datos?.precio ?? "0.00", descuento: "0.00", afectacionIgv: datos?.afectacionIgv ?? "GRAVADO", bloqueo: null };
 }
 
-export const importeLineaEdicion = (linea: LineaEdicion) => importeLinea(Number(linea.cantidad) || 0, Number(linea.precio) || 0, Number(linea.descuento) || 0);
+export const importeLineaEdicion = (linea: LineaEdicion) => importeLinea(numeroCantidad(linea.cantidad), Number(linea.precio) || 0, Number(linea.descuento) || 0);
 export const totalEdicion = (lineas: LineaEdicion[]) => lineas.reduce((total, linea) => redondear(total + importeLineaEdicion(linea)), 0);
 
 export function validarEdicion(formulario: FormularioNota, hoy: string) {
@@ -48,7 +49,7 @@ export function validarEdicion(formulario: FormularioNota, hoy: string) {
   for (const [indice, linea] of formulario.lineas.entries()) {
     const posicion = `la línea ${indice + 1}`;
     if (linea.tipo === "SERVICIO" && !linea.descripcion.trim()) return `Describe el servicio de ${posicion}.`;
-    const cantidad = Number(linea.cantidad);
+    const cantidad = numeroCantidad(linea.cantidad);
     if (!(cantidad > 0)) return `Ingresa una cantidad mayor que cero en ${posicion}.`;
     if (linea.tipo === "MOTOTAXI" && !Number.isInteger(cantidad)) return `Las mototaxis se venden por unidades enteras (${posicion}).`;
     if (linea.precio.trim() === "" || !(Number(linea.precio) >= 0)) return `Ingresa un precio válido en ${posicion}.`;
@@ -64,7 +65,7 @@ export function datosDeEdicion(formulario: FormularioNota, versionDocumento: str
     detalles: formulario.lineas.map((linea) => ({
       id: linea.id, tipo: linea.tipo, presentacionId: linea.presentacionId, mototaxiModeloId: linea.mototaxiModeloId,
       descripcion: linea.tipo === "SERVICIO" ? linea.descripcion.trim() : undefined,
-      cantidad: linea.cantidad, precioUnitario: linea.precio, descuento: linea.descuento || "0", afectacionIgv: linea.afectacionIgv,
+      cantidad: String(numeroCantidad(linea.cantidad)), precioUnitario: linea.precio, descuento: linea.descuento || "0", afectacionIgv: linea.afectacionIgv,
     })),
   };
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Dialogo } from "../ui/dialogo/dialogo";
 import type { Producto } from "../../services/inventario/productos.service";
 
@@ -27,8 +28,10 @@ function CodigoBarras({ codigo }: { codigo: string }) {
   </svg>;
 }
 
-export function EtiquetaCodigoBarras({ producto, alCerrar }: { producto: Producto; alCerrar: () => void }) {
-  const codigo = producto.codigos.find((item) => item.tipo === "BARRAS" || item.tipo === "GTIN")?.codigo ?? "";
+export function EtiquetaCodigoBarras({ producto, alCerrar, alGenerar }: { producto: Producto; alCerrar: () => void; alGenerar?: () => Promise<Producto> }) {
+  const [codigo, setCodigo] = useState(() => producto.codigos.find((item) => (item.tipo === "BARRAS" || item.tipo === "GTIN") && patronEan13(item.codigo))?.codigo ?? "");
+  const [generando, setGenerando] = useState(false);
+  const [error, setError] = useState("");
   const importeGeneral = producto.precioGeneral === null ? null : Number(producto.precioGeneral);
   const precioGeneral = importeGeneral !== null && Number.isFinite(importeGeneral)
     ? new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", minimumFractionDigits: 2 }).format(importeGeneral)
@@ -84,6 +87,23 @@ export function EtiquetaCodigoBarras({ producto, alCerrar }: { producto: Product
     window.setTimeout(limpiarImpresion, 60_000);
   }
 
+  async function generarEImprimir() {
+    if (!alGenerar || generando) return;
+    setGenerando(true);
+    setError("");
+    try {
+      const actualizado = await alGenerar();
+      const nuevoCodigo = actualizado.codigos.find((item) => (item.tipo === "BARRAS" || item.tipo === "GTIN") && patronEan13(item.codigo))?.codigo ?? "";
+      if (!patronEan13(nuevoCodigo)) throw new Error("El código generado no tiene formato EAN-13 válido.");
+      setCodigo(nuevoCodigo);
+      setGenerando(false);
+      window.requestAnimationFrame(imprimirEtiqueta);
+    } catch (fallo) {
+      setError(fallo instanceof Error ? fallo.message : "No se pudo generar el código de barras.");
+      setGenerando(false);
+    }
+  }
+
   return (
     <Dialogo
       kicker="ETIQUETA DE REPUESTO"
@@ -93,10 +113,13 @@ export function EtiquetaCodigoBarras({ producto, alCerrar }: { producto: Product
       pie={
         <>
           <button type="button" className="erp-btn erp-btn--secondary erp-btn--lg max-sm:w-full" onClick={alCerrar}>Cerrar</button>
-          <button type="button" className="erp-btn erp-btn--primary erp-btn--lg max-sm:w-full" disabled={!patronEan13(codigo)} onClick={imprimirEtiqueta}>Imprimir etiqueta</button>
+          {!patronEan13(codigo) && alGenerar && <button type="button" className="erp-btn erp-btn--primary erp-btn--lg max-sm:w-full" disabled={generando} onClick={() => void generarEImprimir()}>{generando ? "Generando e imprimiendo…" : "Generar código e imprimir"}</button>}
+          {patronEan13(codigo) && <button type="button" className="erp-btn erp-btn--primary erp-btn--lg max-sm:w-full" disabled={generando} onClick={imprimirEtiqueta}>Imprimir etiqueta</button>}
         </>
       }
     >
+      {error && <p role="alert" className="text-sm text-[#a33e34]">{error}</p>}
+      {!patronEan13(codigo) && !alGenerar && <p className="text-sm text-[#71869a]">Este repuesto no tiene un código de barras válido. Solicita permiso de edición para generar uno e imprimir.</p>}
       <div className="barcode-print-label grid min-h-[150px] justify-items-center gap-1.5 rounded-xl border border-dashed border-[#b9c8d5] bg-white p-[18px] text-center text-black">
         <strong className="barcode-print-name">{producto.nombre}</strong>
         <CodigoBarras codigo={codigo} />

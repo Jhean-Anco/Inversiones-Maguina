@@ -9,6 +9,7 @@ import type { LineaCarrito, TipoVenta } from "../../types/nuevo-ingreso";
 import { tonosEstadoOrden } from "../ordenes-servicio-page/estados-orden";
 import { LineaVentaRow } from "./linea-venta-row";
 import { soles } from "./nuevo-ingreso-formatters";
+import { numeroCantidad } from "../../utilidades/cantidad";
 
 type TipoComprobante = "BOLETA" | "FACTURA" | "NOTA_VENTA";
 
@@ -115,9 +116,9 @@ export function NuevaVentaEditor({ venta, tipoVenta, etiquetaNumero, numero, fec
                   <div className="os-lineas-grupo">{grupo.titulo}</div>
                   {grupo.items.map((linea) => {
                     const precio = linea.tipo === "PRODUCTO" ? Number(precioRepuestoEnLinea(linea)) || 0 : Number(linea.precio) || 0;
-                    const importe = precio * (Number(linea.cantidad) || 0);
+                    const importe = precio * numeroCantidad(linea.cantidad);
                     const nombreLinea = linea.tipo === "PRODUCTO" ? linea.producto.nombre : linea.tipo === "MOTOTAXI" ? `${linea.mototaxi.marca} ${linea.mototaxi.modelo}${linea.mototaxi.version ? ` ${linea.mototaxi.version}` : ""}` : linea.descripcion || "servicio";
-                    return <LineaVentaRow key={linea.clave} linea={linea} esFactura={esFactura} precio={precio} importe={importe} nombreLinea={nombreLinea} totalLinea={importeLinea(Number(linea.cantidad) || 0, precio, Number(linea.descuento) || 0)} formatearSoles={soles} onActualizar={(cambios) => venta.actualizarLinea(linea.clave, cambios)} onQuitar={() => venta.quitarLinea(linea.clave)} />;
+                    return <LineaVentaRow key={linea.clave} linea={linea} esFactura={esFactura} precio={precio} importe={importe} nombreLinea={nombreLinea} totalLinea={importeLinea(numeroCantidad(linea.cantidad), precio, Number(linea.descuento) || 0)} formatearSoles={soles} onActualizar={(cambios) => venta.actualizarLinea(linea.clave, cambios)} onQuitar={() => venta.quitarLinea(linea.clave)} />;
                   })}
                 </div>)}
               </div>

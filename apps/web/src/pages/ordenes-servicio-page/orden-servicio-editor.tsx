@@ -32,11 +32,11 @@ type OrdenServicioEditorProps = {
   catalogo: {
     busqueda: string;
     productos: ProductoParaIngreso[];
-    recientes: CatalogoReciente[];
+    recientes?: CatalogoReciente[];
     buscando: boolean;
     onBusqueda: (valor: string) => void;
     onAgregar: (producto: ProductoParaIngreso) => void;
-    onAgregarReciente: (item: CatalogoReciente) => void;
+    onAgregarReciente?: (item: CatalogoReciente) => void;
   };
   vehiculo: { datos: Vehiculo; onChange: (datos: Vehiculo) => void };
   recepcion: { trabajadorId: string; condicion: string; personal: { id: string; nombre: string }[]; onTrabajador: (id: string) => void; onCondicion: (texto: string) => void };
@@ -58,10 +58,10 @@ type OrdenServicioEditorProps = {
   detalle: {
     lineas: LineaOrden[];
     error: string;
-    recientes: CatalogoReciente[];
+    recientes?: CatalogoReciente[];
     buscando: boolean;
-    onAgregarReciente: (item: CatalogoReciente) => void;
     onAgregarServicio: (datos?: ServicioElegido) => void;
+    onAgregarReciente?: (item: CatalogoReciente) => void;
     onAgregarProducto: (producto: ProductoParaIngreso) => void;
     onActualizarLinea: (indice: number, cambios: Partial<LineaOrden>) => void;
     onQuitarLinea: (indice: number) => void;
@@ -194,9 +194,7 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
             lineas={detalle.lineas}
             productos={catalogo.productos}
             busqueda={catalogo.busqueda}
-            recientes={catalogo.recientes}
             buscando={catalogo.buscando}
-            onAgregarReciente={catalogo.onAgregarReciente}
             error={detalle.error}
             formatearSoles={formatearSoles}
             onBusqueda={catalogo.onBusqueda}

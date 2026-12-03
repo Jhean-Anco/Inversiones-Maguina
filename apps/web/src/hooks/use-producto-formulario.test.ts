@@ -33,7 +33,6 @@ describe("useProductoFormulario", () => {
     expect(result.current).toMatchObject({ nombre: "Filtro", descripcion: "Desc", categoriaId: "c1", marcaId: "m1", unidadBaseCodigo: "KGM", stockMinimo: "5", afectacionIgv: "INAFECTO", activo: false, modoEdicion: true });
     expect(result.current.ficha.map(({ clave, valor }) => [clave, valor])).toEqual([["rosca", "M20"], ["peso", "1.5"], ["original", "true"], ["nada", ""]]);
     expect(result.current.codigos.map((c) => c.clave)[0]).toBe("k1");
-    expect(result.current.presentaciones.map((p) => p.clave)).toEqual(["caja", "x2"]);
     const { result: r2 } = montar({ producto: { ...producto, afectacionIgv: "EXONERADO", descripcion: null } as Producto });
     expect(r2.current.afectacionIgv).toBe("EXONERADO");
     expect(r2.current.descripcion).toBe("");
@@ -75,13 +74,6 @@ describe("useProductoFormulario", () => {
     expect(result.current.errorLocal).toBe("No se pudo crear la categoría.");
   });
 
-  it("agrega presentaciones con claves generadas aun sin randomUUID", () => {
-    vi.stubGlobal("crypto", {});
-    const { result } = montar();
-    act(() => result.current.agregarPresentacion());
-    expect(result.current.presentaciones[0]).toMatchObject({ unidadMedidaCodigo: "BX", nombre: "Caja", factorAUnidadBase: "12", seCompra: true, seVende: false });
-    expect(result.current.presentaciones[0].clave).toMatch(/^presentacion-/);
-  });
 
   it("exige marca antes de guardar", async () => {
     const { result, alGuardar } = montar();
@@ -90,7 +82,7 @@ describe("useProductoFormulario", () => {
     expect(alGuardar).not.toHaveBeenCalled();
   });
 
-  it("normaliza la ficha técnica, los códigos y las presentaciones al guardar", async () => {
+  it("normaliza la ficha técnica y los códigos, guardando una sola unidad", async () => {
     const { result, alGuardar } = montar({ producto });
     act(() => {
       result.current.setFicha([{ id: "1", clave: " sí ", valor: "true" }, { id: "2", clave: "no", valor: "false" }, { id: "3", clave: "n", valor: " 12 " }, { id: "4", clave: "t", valor: "abc" }, { id: "5", clave: "v", valor: " " }, { id: "6", clave: "  ", valor: "x" }]);
@@ -103,7 +95,7 @@ describe("useProductoFormulario", () => {
       nombre: "Filtro", descripcion: null, categoriaId: "c1", marcaId: "m1", unidadBaseCodigo: "KGM", stockMinimo: "5", afectacionIgv: "GRAVADO", afectoIgv: true, activo: false,
       fichaTecnica: { sí: true, no: false, n: 12, t: "abc", v: null },
       codigos: [{ tipo: "BARRAS", codigo: "775" }],
-      presentaciones: [{ clave: "caja", unidadMedidaCodigo: "BX", nombre: "Caja", factorAUnidadBase: "12", seCompra: true, seVende: true }, { clave: "x2", unidadMedidaCodigo: undefined, nombre: "Pack", factorAUnidadBase: undefined, seCompra: undefined, seVende: undefined }],
+      presentaciones: [],
     });
     expect(result.current.guardando).toBe(false);
   });

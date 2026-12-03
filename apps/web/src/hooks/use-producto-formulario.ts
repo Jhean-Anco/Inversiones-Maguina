@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { CatalogosProducto, CodigoProducto, DatosProducto, PresentacionProducto, Producto } from "../services/inventario/productos.service";
+import type { CatalogosProducto, CodigoProducto, DatosProducto, Producto } from "../services/inventario/productos.service";
 
 type Propiedades = {
   producto?: Producto | null;
@@ -29,7 +29,6 @@ export function useProductoFormulario({ producto, catalogos, valoresIniciales, a
   const [activo, setActivo] = useState(true);
   const [ficha, setFicha] = useState<Array<{ id: string; clave: string; valor: string }>>([]);
   const [codigos, setCodigos] = useState<Array<{ clave: string; tipo: CodigoProducto["tipo"]; codigo: string }>>([]);
-  const [presentaciones, setPresentaciones] = useState<Array<PresentacionProducto & { clave: string }>>([]);
   const [marcaNueva, setMarcaNueva] = useState("");
   const [marcaModalAbierto, setMarcaModalAbierto] = useState(false);
   const [creandoMarca, setCreandoMarca] = useState(false);
@@ -52,8 +51,6 @@ export function useProductoFormulario({ producto, catalogos, valoresIniciales, a
     setActivo(producto?.activo ?? true);
     setFicha(Object.entries(producto?.fichaTecnica ?? {}).map(([clave, valor]) => ({ id: claveLocal(), clave, valor: String(valor ?? "") })));
     setCodigos((producto?.codigos ?? []).filter((item) => item.tipo !== "FABRICANTE").map((item) => ({ ...item, tipo: "BARRAS" as const, clave: item.id ?? claveLocal() })));
-    const adicionales = (producto?.presentaciones ?? []).filter((item) => !item.esBase).map((item) => ({ ...item, clave: item.clave ?? item.id ?? claveLocal() }));
-    setPresentaciones(adicionales);
     setMarcaNueva(""); setErrorLocal(""); setCategoriaModalAbierto(false); setCategoriaNueva("");
     if (!producto && valoresIniciales?.nombre) setNombre(valoresIniciales.nombre);
     if (!producto && valoresIniciales?.codigoBarras) setCodigos([{ clave: claveLocal(), tipo: "BARRAS", codigo: valoresIniciales.codigoBarras }]);
@@ -81,10 +78,6 @@ export function useProductoFormulario({ producto, catalogos, valoresIniciales, a
     } finally { setCreandoCategoria(false); }
   }
 
-  function agregarPresentacion() {
-    setPresentaciones((actual) => [...actual, { clave: claveLocal(), unidadMedidaCodigo: "BX", nombre: "Caja", factorAUnidadBase: "12", seCompra: true, seVende: false }]);
-  }
-
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault(); setErrorLocal("");
     if (!marcaId) { setErrorLocal("Selecciona o crea la marca del producto."); return; }
@@ -99,7 +92,7 @@ export function useProductoFormulario({ producto, catalogos, valoresIniciales, a
       afectacionIgv, afectoIgv: afectacionIgv === "GRAVADO",
       fichaTecnica, activo,
       codigos: codigos.filter((item) => item.codigo.trim()).map(({ codigo }) => ({ tipo: "BARRAS" as const, codigo: codigo.trim() })),
-      presentaciones: presentaciones.map(({ clave, unidadMedidaCodigo: codigoUnidad, nombre: nombrePresentacion, factorAUnidadBase, seCompra, seVende }) => ({ clave, unidadMedidaCodigo: codigoUnidad, nombre: nombrePresentacion, factorAUnidadBase, seCompra, seVende })),
+      presentaciones: [],
     };
     setGuardando(true);
     try { await alGuardar(datos); }
@@ -112,11 +105,11 @@ export function useProductoFormulario({ producto, catalogos, valoresIniciales, a
     marcas, categorias,
     marcaId, setMarcaId, unidadBaseCodigo, setUnidadBaseCodigo, stockMinimo, setStockMinimo,
     afectacionIgv, setAfectacionIgv, activo, setActivo,
-    ficha, setFicha, codigos, setCodigos, presentaciones, setPresentaciones,
+    ficha, setFicha, codigos, setCodigos,
     marcaNueva, setMarcaNueva, marcaModalAbierto, setMarcaModalAbierto,
     creandoMarca, categoriaModalAbierto, setCategoriaModalAbierto, categoriaNueva, setCategoriaNueva,
     creandoCategoria,
     errorLocal, setErrorLocal, guardando, modoEdicion: Boolean(producto),
-    agregarPresentacion, crearMarca, crearCategoria, guardar,
+    crearMarca, crearCategoria, guardar,
   };
 }

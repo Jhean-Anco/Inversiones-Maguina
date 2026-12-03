@@ -1,5 +1,5 @@
-import { useState, useId, useEffect, useRef, type FormEvent, type ReactNode } from "react";
-import { ChevronDown, Pencil, Save } from "lucide-react";
+import { useState, useId, useEffect, useRef, type FormEvent } from "react";
+import { Pencil, Save } from "lucide-react";
 import { BotonAccion } from "../../components/ui/boton-accion";
 import { BotonEditarConfirmacion } from "../../components/ui/confirmar-edicion";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
@@ -11,15 +11,6 @@ import { ventasClasses as v } from "../ventas-page/ventas-classes";
 type Identificacion = { producto: Producto; alCerrar: () => void };
 
 const secciones = [["datos", "Datos técnicos"], ["movimientos", "Movimientos"], ["comercial", "Historial comercial"]] as const;
-const claseSelect = "box-border h-[46px] w-full min-w-0 appearance-none rounded-[10px] border border-[#c5d1db] bg-white pl-3 pr-9 text-[14px] font-normal text-[#142b42] outline-none transition-[border-color,box-shadow] focus:border-[#2878b9] focus:shadow-[0_0_0_3px_#2878b933]";
-
-function Select({ children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { children: ReactNode }) {
-  return <span className="relative block">
-    <select {...props} className={claseSelect}>{children}</select>
-    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#52697d]" aria-hidden="true" />
-  </span>;
-}
-
 const tonoPrecio = (estado: string) => estado === "Vigente" ? tonosPill.verde : estado === "Programado" ? tonosPill.azul : tonosPill.gris;
 
 /** Precio unitario (4 decimales) a partir de un precio por paquete; null si no es válido. */
@@ -37,7 +28,7 @@ export function FichaRepuesto({ producto, historial, alCerrar, alEditar }: Ident
   const [seccion, setSeccion] = useState<"datos" | "movimientos" | "comercial">("datos");
   const estado = producto.activo ? tonosPill.verde : tonosPill.gris;
   const datos = [
-    ["Marca", producto.marca], ["Categoría", producto.categoria], ["Unidad base", producto.unidadBase],
+    ["Marca", producto.marca], ["Categoría", producto.categoria], ["Unidad", producto.unidadBase],
     ["Afectación del IGV", producto.afectacionIgv.toLowerCase()], ...Object.entries(producto.fichaTecnica),
   ];
   return <DialogoCatalogo titulo="Ficha del repuesto" articulo={producto.nombre} codigo={producto.codigoInterno} alCerrar={alCerrar} acciones={alEditar && <>
@@ -57,17 +48,7 @@ export function FichaRepuesto({ producto, historial, alCerrar, alEditar }: Ident
         <dl className={d.bloqueDatos}>
           {datos.map(([etiqueta, valor]) => <div key={String(etiqueta)}><dt>{etiqueta}</dt><dd>{typeof valor === "boolean" ? valor ? "Sí" : "No" : valor ?? "—"}</dd></div>)}
         </dl>
-        <section className="grid gap-2.5">
-          <h3 className={d.titulo}>Presentaciones</h3>
-          <div className={d.tablaScroll}><table className={d.tabla}>
-            <thead><tr><th>Presentación</th><th>Equivale a</th><th>Uso</th></tr></thead>
-            <tbody>{producto.presentaciones.map((item) => <tr key={item.id}>
-              <td className="font-bold text-[#0b2545]">{item.nombre}</td>
-              <td>{Number(item.factorAUnidadBase).toLocaleString("es-PE")} {producto.unidadBase}</td>
-              <td>{[item.seCompra && "Compra", item.seVende && "Venta"].filter(Boolean).join(" / ") || "—"}</td>
-            </tr>)}</tbody>
-          </table></div>
-        </section>
+        <p className={d.nota}>Unidad utilizada en compras, ventas y comprobantes: {producto.unidadBase}.</p>
         {producto.codigos.length > 0 && <section className="grid gap-2.5">
           <h3 className={d.titulo}>Códigos</h3>
           <div className={d.tablaScroll}><table className={d.tabla}>
@@ -105,10 +86,11 @@ export function PreciosRepuesto({ producto, catalogos, alCerrar, alGuardar, pued
   const idFormulario = useId();
   const importeRef = useRef<HTMLInputElement>(null);
   const presentaciones = producto.presentaciones.filter((item) => item.seVende);
+  const preciosGenerales = producto.precios.filter((item) => item.tipoListaCodigo === "GENERAL" || item.tipoLista === "GENERAL");
   const [datos, setDatos] = useState<ConfiguracionPrecio>(() => ({
     presentacionId: presentaciones.find((item) => item.esBase)?.id ?? presentaciones[0]?.id ?? "",
-    tipoListaPrecioId: catalogos.tiposListasPrecio.find((item) => item.codigo === "GENERAL")?.id ?? catalogos.tiposListasPrecio[0]?.id ?? "",
-    cantidadMinima: "1", precio: "", vigenteDesde: "", vigenteHasta: "",
+    tipoListaPrecioId: catalogos.tiposListasPrecio.find((item) => item.codigo === "GENERAL")?.id ?? "",
+    cantidadMinima: "1", precio: "",
   }));
   const [articulo, setArticulo] = useState(producto);
   const [edicion, setEdicion] = useState<PrecioProducto | null>(null);
@@ -141,7 +123,7 @@ export function PreciosRepuesto({ producto, catalogos, alCerrar, alGuardar, pued
       setEdicion(null);
       const actualizado = await alGuardar();
       if (actualizado) setArticulo(actualizado);
-      setDatos((actual) => ({ ...actual, precio: "", vigenteDesde: "", vigenteHasta: "" })); setPorCantidad("1");
+      setDatos((actual) => ({ ...actual, precio: "" })); setPorCantidad("1");
       setMensaje(actualizado ? "Precio guardado." : "Precio guardado. Vuelve a abrir el repuesto para actualizar el historial.");
     } catch (problema) {
       setError(problema instanceof Error ? problema.message : "No se pudo guardar el precio.");
@@ -170,30 +152,27 @@ export function PreciosRepuesto({ producto, catalogos, alCerrar, alGuardar, pued
         </div>
         {edicion && <p className={d.nota}>{presentaciones.find((opcion) => opcion.id === edicion.presentacionId)?.nombre} · Desde {Number(edicion.cantidadMinima).toLocaleString("es-PE")} · {estadoPrecio(edicion, ahora)}</p>}
         <fieldset disabled={guardando} className={d.campos}>
-          {!edicion && <label>Presentación *<Select required value={datos.presentacionId} onChange={(e) => cambiar("presentacionId", e.target.value)}>{presentaciones.map((item) => <option value={item.id} key={item.id}>{item.nombre}</option>)}</Select></label>}
-          {!edicion && <label>Lista *<Select required value={datos.tipoListaPrecioId} onChange={(e) => cambiar("tipoListaPrecioId", e.target.value)}>{catalogos.tiposListasPrecio.map((item) => <option value={item.id} key={item.id}>{item.nombre}</option>)}</Select></label>}
+          {!edicion && <label>Unidad del repuesto<span className="rounded-xl border border-[#c5d1db] bg-[#f8fafc] px-3 py-2 text-sm font-semibold text-[#142b42]">{articulo.unidadBase}</span></label>}
+          {!edicion && <label>Lista de precios<span className="rounded-xl border border-[#c5d1db] bg-[#f8fafc] px-3 py-2 text-sm font-semibold text-[#142b42]">General</span></label>}
           <label>Precio de venta (S/) *<input ref={importeRef} type="number" min="0.0001" max="9999999999.9999" step="any" required placeholder="Ej. 35.50" value={datos.precio} onChange={(e) => cambiar("precio", e.target.value)} /></label>
           <label>Por cantidad *<input type="number" min="0.001" step="any" required value={porCantidad} onChange={(e) => setPorCantidad(e.target.value)} />
             <small>{precioUnitario && porCantidad !== "1" ? `S/ ${precioUnitario} por cada unidad de la presentación.` : "Ej. 40 por 1000 ml: se calcula el precio de cada ml."}</small></label>
           {!edicion && <label>Desde cantidad *<input type="number" min="0.001" step="0.001" required value={datos.cantidadMinima} onChange={(e) => cambiar("cantidadMinima", e.target.value)} /></label>}
-          {!edicion && <label>Vigente desde <span className={d.opcional}>Opcional</span><input type="date" value={datos.vigenteDesde} onChange={(e) => cambiar("vigenteDesde", e.target.value)} /><small>Vacío: se aplica desde ahora.</small></label>}
-          {!edicion && <label>Fin de vigencia <span className={d.opcional}>Opcional</span><input type="date" value={datos.vigenteHasta} onChange={(e) => cambiar("vigenteHasta", e.target.value)} /><small>El precio deja de aplicar en esta fecha.</small></label>}
         </fieldset>
       </form>}
       <section className="grid gap-2.5">
-        <h3 className={d.titulo}>Vigencias e historial</h3>
-        {articulo.precios.length ? <div className={d.tablaScroll}><table className={`${d.tabla} min-w-[760px]`}>
-          <thead><tr><th>Presentación y lista</th><th>Desde cant.</th><th>Precio</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Registrado por</th>{puedeEditar && <th>Acciones</th>}</tr></thead>
-          <tbody>{articulo.precios.map((item) => {
+        <h3 className={d.titulo}>Historial de precios generales</h3>
+        {preciosGenerales.length ? <div className={d.tablaScroll}><table className={`${d.tabla} min-w-[650px]`}>
+          <thead><tr><th>Presentación</th><th>Desde cant.</th><th>Precio</th><th>Estado</th><th>Registrado por</th>{puedeEditar && <th>Acciones</th>}</tr></thead>
+          <tbody>{preciosGenerales.map((item) => {
             const presentacion = presentaciones.find((opcion) => opcion.id === item.presentacionId);
             const estado = estadoPrecio(item, ahora);
             const tono = tonoPrecio(estado);
-            const editable = item.id && presentacion && catalogos.tiposListasPrecio.some((lista) => lista.id === item.tipoListaPrecioId) && (estado === "Vigente" || estado === "Programado");
+            const editable = item.id && presentacion && (item.tipoListaCodigo === "GENERAL" || item.tipoLista === "GENERAL") && (estado === "Vigente" || estado === "Programado");
             return <tr key={item.id}>
-              <td>{articulo.presentaciones.find((opcion) => opcion.id === item.presentacionId)?.nombre ?? "Presentación archivada"}<small className="block text-[11px] text-[#6d8093]">{item.tipoLista}</small></td>
+              <td>{articulo.presentaciones.find((opcion) => opcion.id === item.presentacionId)?.nombre ?? "Presentación archivada"}</td>
               <td>{Number(item.cantidadMinima).toLocaleString("es-PE")}</td>
               <td className="font-bold text-[#0b2545]">{monedaInventario(item.precio)}</td>
-              <td>{fechaInventario(item.vigenteDesde)}</td><td>{fechaInventario(item.vigenteHasta)}</td>
               <td><span className={`${d.pill} ${tono.caja}`}><i className={`${d.punto} ${tono.punto}`} aria-hidden="true" />{estado}</span></td>
               <td>{item.usuario ?? "—"}</td>
               {puedeEditar && <td>{editable ? <div className={v.rowActions}><BotonEditarConfirmacion titulo="¿Editar este precio?" descripcion={`Vas a modificar el precio ${item.tipoLista} de esta presentación. Los cambios solo se aplicarán al guardar la corrección.`} etiquetaCancelar="Volver a los precios" etiquetaConfirmar="Sí, editar precio" onConfirmar={() => {
@@ -202,7 +181,7 @@ export function PreciosRepuesto({ producto, catalogos, alCerrar, alGuardar, pued
               }}><BotonAccion etiqueta={`Editar precio ${monedaInventario(item.precio)}`} tono="informativa" icono={<Pencil aria-hidden="true" />} disabled={guardando} /></BotonEditarConfirmacion></div> : <span className={d.nota}>—</span>}</td>}
             </tr>;
           })}</tbody>
-        </table></div> : <p className={d.vacio}>Todavía no hay precios para este repuesto.</p>}
+        </table></div> : <p className={d.vacio}>Todavía no hay precios generales para este repuesto.</p>}
       </section>
     </div>
   </DialogoCatalogo>;

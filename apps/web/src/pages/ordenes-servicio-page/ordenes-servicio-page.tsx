@@ -69,7 +69,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
   const [buscandoProductos, setBuscandoProductos] = useState(false);
   const lineasForm = useOrdenServicioLineas({ setBusquedaProducto, setProductos });
   const altaRepuesto = useAltaRapidaRepuesto({ busqueda: busquedaProducto, alCrear: (producto) => lineasForm.agregarProducto(producto), alError: (mensaje) => lineasForm.setErrorServicio(mensaje) });
-  const { lineas, setLineas, errorServicio, setErrorServicio, agregarProducto, agregarProductoReciente, productosRecientes, agregarServicio, actualizarLinea } = lineasForm;
+  const { lineas, setLineas, errorServicio, setErrorServicio, agregarProducto, agregarServicio, actualizarLinea } = lineasForm;
   const [vehiculo, setVehiculo] = useState({ placa: "", diagnostico: "" });
   const [motivo, setMotivo] = useState("");
   const [adelanto, setAdelanto] = useState("0.00");
@@ -174,7 +174,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
   }
 
   function abrirOrden(orden: OrdenServicio) {
-    const lineasIniciales = (orden.detalles as LineaOrden[]).map((linea) => ({ ...linea, cantidad: String(Math.max(1, Math.trunc(Number(linea.cantidad) || 1))) }));
+    const lineasIniciales = (orden.detalles as LineaOrden[]).map((linea) => ({ ...linea, cantidad: String(linea.cantidad ?? "1") }));
     const vehiculoInicial = { placa: orden.vehiculoPlaca, diagnostico: orden.diagnostico ?? "" };
     setTrabajadorResponsableId(orden.trabajadorResponsableId ?? ""); setCondicionRecepcion(orden.condicionRecepcion ?? "");
     const motivoInicial = orden.motivo ?? "";
@@ -286,7 +286,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
         onFechaRecepcion: (fecha) => { setFechaRecepcion(fecha); if (fechaAcabado && fechaAcabado < fecha) setFechaAcabado(fecha); },
         onFechaAcabado: setFechaAcabado,
       }}
-      catalogo={{ busqueda: busquedaProducto, productos, recientes: productosRecientes, buscando: buscandoProductos, onBusqueda: setBusquedaProducto, onAgregar: agregarProducto, onAgregarReciente: (item) => void agregarProductoReciente(item) }}
+      catalogo={{ busqueda: busquedaProducto, productos, buscando: buscandoProductos, onBusqueda: setBusquedaProducto, onAgregar: agregarProducto }}
       vehiculo={{ datos: vehiculo, onChange: setVehiculo }}
       recepcion={{ trabajadorId: trabajadorResponsableId, condicion: condicionRecepcion, personal: personal.map((p) => ({ id: p.id, nombre: [p.nombres, p.apellidoPaterno, p.apellidoMaterno].filter(Boolean).join(" ") })), onTrabajador: setTrabajadorResponsableId, onCondicion: setCondicionRecepcion }}
       cliente={{
@@ -304,7 +304,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
         onSeleccionar: clientesForm.seleccionarCliente,
         onAgregar: () => { setError(""); clientesForm.setMostrarFormularioCliente(true); },
       }}
-      detalle={{ lineas, error: errorServicio, recientes: productosRecientes, onAgregarReciente: (item) => void agregarProductoReciente(item), buscando: buscandoProductos, onAgregarServicio: agregarServicio, onAgregarProducto: agregarProducto, onActualizarLinea: actualizarLinea, onQuitarLinea: (indice) => { setLineas((actuales) => actuales.filter((_, i) => i !== indice)); setErrorServicio(""); }, onCrearRepuesto: () => void altaRepuesto.abrir() }}
+      detalle={{ lineas, error: errorServicio, buscando: buscandoProductos, onAgregarServicio: agregarServicio, onAgregarProducto: agregarProducto, onActualizarLinea: actualizarLinea, onQuitarLinea: (indice) => { setLineas((actuales) => actuales.filter((_, i) => i !== indice)); setErrorServicio(""); }, onCrearRepuesto: () => void altaRepuesto.abrir() }}
       pago={{
         motivo,
         onMotivo: setMotivo,

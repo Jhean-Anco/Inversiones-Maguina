@@ -28,6 +28,7 @@ export type PrecioProducto = {
   presentacionClave: string;
   tipoListaPrecioId: string;
   tipoLista?: string;
+  tipoListaCodigo?: string;
   precio: string;
   cantidadMinima: string;
   vigenteDesde?: string | null;
@@ -90,8 +91,6 @@ export type ConfiguracionPrecio = {
   tipoListaPrecioId: string;
   cantidadMinima: string;
   precio: string;
-  vigenteDesde: string;
-  vigenteHasta: string;
 };
 
 export const servicioProductos = {
@@ -110,6 +109,7 @@ export const servicioProductos = {
   costosCompra: (id: string) => solicitarApi<{ ultima: { fecha: string; importe: string | null } | null; promedioPonderado: string | null }>(`/inventario/productos/${id}/costos-compra`),
   historial: (id: string) => solicitarApi<HistorialProducto>(`/inventario/productos/${id}/historial`),
   consultar: (id: string) => solicitarApi<Producto>(`/inventario/productos/${id}`),
+  generarCodigoBarras: (id: string) => solicitarApi<Producto>(`/inventario/productos/${id}/codigo-barras/generar`, { method: "POST" }),
   async guardar(datos: DatosProducto, id?: string): Promise<{ producto: Producto; advertencia?: string }> {
     const producto = await solicitarApi<Producto>(`/inventario/productos${id ? `/${id}` : ""}`, {
       method: id ? "PATCH" : "POST",

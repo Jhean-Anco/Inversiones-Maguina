@@ -55,6 +55,10 @@ export class ControladorProductos {
   @RequierePermiso("INVENTARIO.LEER")
   consultar(@Param("id") id: string) { return this.productos.consultar(id); }
 
+  @Post(":id/codigo-barras/generar")
+  @RequierePermiso("INVENTARIO.EDITAR")
+  generarCodigoBarras(@Param("id") id: string) { return this.productos.generarCodigoBarras(id); }
+
   @Post()
   @RequierePermiso("INVENTARIO.CREAR")
   crear(@Body() datos: unknown) { return this.productos.guardar(datos); }
