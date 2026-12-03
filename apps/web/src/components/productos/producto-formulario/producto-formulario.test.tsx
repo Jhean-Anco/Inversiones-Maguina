@@ -30,7 +30,7 @@ describe("ProductoFormulario", () => {
     vi.stubGlobal("crypto", { randomUUID: vi.fn(() => `uuid-test-${++uuidCounter}`), getRandomValues: (values: Uint32Array) => values.fill(8) });
   });
 
-  it("creates a spare part with EAN-13, pack options, and technical specifications", () => {
+  it("creates a spare part with one unit, EAN-13, and technical specifications", () => {
     const p = props();
     render(<ProductoFormulario {...p} />);
     fireEvent.change(screen.getByLabelText(/Nombre del repuesto/), { target: { value: "Pastilla de freno" } });
@@ -40,10 +40,6 @@ describe("ProductoFormulario", () => {
     fireEvent.click(screen.getByRole("button", { name: /Generar EAN-13/ }));
     expect((screen.getByLabelText(/C.digo de barras/) as HTMLInputElement).value).toMatch(/^20\d{11}$/);
 
-    fireEvent.click(screen.getByRole("button", { name: /Agregar presentaci/ }));
-    fireEvent.change(screen.getByLabelText(/Nombre de presentaci/), { target: { value: "Caja" } });
-    fireEvent.change(screen.getByLabelText(/Unidad de presentaci/), { target: { value: "BX" } });
-    fireEvent.change(screen.getByLabelText(/Factor de conversi/), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: /Agregar caracter/ }));
     fireEvent.change(screen.getByLabelText(/Caracter/), { target: { value: "Rosca" } });
     fireEvent.change(screen.getByLabelText(/Valor de caracter/), { target: { value: "M20" } });
@@ -101,19 +97,11 @@ describe("ProductoFormulario", () => {
     const p = props();
     render(<ProductoFormulario {...p} valoresIniciales={{ nombre: "Bujía", codigoBarras: "98765" }} />);
     fireEvent.change(screen.getByLabelText(/Descripción para búsqueda/), { target: { value: "  Iridium  " } });
-    fireEvent.change(screen.getByLabelText(/Unidad base de inventario/), { target: { value: "BX" } });
+    fireEvent.change(screen.getByLabelText(/Unidad del repuesto/), { target: { value: "BX" } });
     fireEvent.change(screen.getByLabelText(/Afectación del IGV/), { target: { value: "EXONERADO" } });
     fireEvent.change(screen.getByLabelText(/^Categoría/), { target: { value: "cat-1" } });
     fireEvent.change(screen.getByLabelText(/^Marca/), { target: { value: "marca-1" } });
-    await user.click(screen.getByRole("button", { name: /Agregar presentación/ }));
-    await user.click(screen.getByRole("button", { name: /Agregar presentación/ }));
-    fireEvent.change(screen.getAllByLabelText("Nombre de presentación")[0], { target: { value: "Paquete" } });
-    fireEvent.change(screen.getAllByLabelText("Unidad de presentación")[0], { target: { value: "BX" } });
-    fireEvent.change(screen.getAllByLabelText("Factor de conversión")[0], { target: { value: "4" } });
-    fireEvent.click(screen.getAllByLabelText("Se compra en esta presentación")[0]);
-    fireEvent.click(screen.getAllByLabelText("Se vende en esta presentación")[0]);
-    fireEvent.click(screen.getAllByLabelText("Eliminar presentación")[1]);
-    await user.click(screen.getByRole("button", { name: /Agregar código de barras/ }));
+    await user.click(screen.getByRole("button", { name: /Agregar c.digo de barras/ }));
     fireEvent.change(screen.getAllByLabelText("Código de barras, listo para lector")[0], { target: { value: "  98765  " } });
     const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
     screen.getAllByLabelText("Código de barras, listo para lector")[0].dispatchEvent(enter);
@@ -133,7 +121,7 @@ describe("ProductoFormulario", () => {
     expect(p.alGuardar).toHaveBeenCalledWith(expect.objectContaining({
       nombre: "Bujía", descripcion: "Iridium", unidadBaseCodigo: "BX", afectacionIgv: "EXONERADO", afectoIgv: false,
       codigos: [{ tipo: "BARRAS", codigo: "98765" }], fichaTecnica: { voltaje: 12 },
-      presentaciones: [expect.objectContaining({ nombre: "Paquete", unidadMedidaCodigo: "BX", factorAUnidadBase: "4", seCompra: false, seVende: true })],
+      presentaciones: [],
     }));
   });
 

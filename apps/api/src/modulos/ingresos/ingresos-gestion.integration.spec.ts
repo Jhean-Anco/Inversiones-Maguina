@@ -98,12 +98,12 @@ async function crearCliente(nombres: string, direccion: string | null = "Jr. Ges
   await db.insert(esquema.clientes).values({ personaId: persona.id, direccionFiscal: direccion, telefono: "987654321", correo: `${nombres.toLowerCase()}@example.invalid` });
   return { id: persona.id, documento: persona.numeroDocumento, nombre: `${nombres} Prueba` };
 }
-async function crearProducto(precio = "10.00", stock = 20) {
+async function crearProducto(precio: string | null = "10.00", stock = 20) {
   const codigo = `QAG-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
   const [producto] = await db.insert(esquema.productos).values({ codigoInterno: codigo, nombre: `Pieza ${sufijo} ${codigo}`, descripcion: `Descripción técnica ${sufijo}`, categoriaId, marcaId, unidadBaseCodigo: unidadCodigo }).returning({ id: esquema.productos.id });
   productosCreados.push(producto.id);
   const [presentacion] = await db.insert(esquema.productosPresentaciones).values({ productoId: producto.id, unidadMedidaCodigo: unidadCodigo, nombre: "Unidad", factorAUnidadBase: "1.000000", seCompra: true, seVende: true, esBase: true }).returning({ id: esquema.productosPresentaciones.id });
-  await db.insert(esquema.preciosProductos).values({ productoId: producto.id, presentacionId: presentacion.id, tipoListaPrecioId: listaGeneralId, precio, cantidadMinima: "1.000" });
+  if (precio !== null) await db.insert(esquema.preciosProductos).values({ productoId: producto.id, presentacionId: presentacion.id, tipoListaPrecioId: listaGeneralId, precio, cantidadMinima: "1.000" });
   await db.insert(esquema.saldosStock).values({ productoId: producto.id, cantidad: stock.toFixed(6) });
   return { productoId: producto.id, presentacionId: presentacion.id, codigo };
 }
@@ -348,7 +348,8 @@ describe("cotizaciones", () => {
     const producto = await crearProducto("12.00");
     const precioCambiado = await servicio.crearCotizacion({ detalles: [{ tipo: "PRODUCTO", presentacionId: producto.presentacionId, cantidad: 1, precioUnitario: 11 }] }, usuarioId);
     await rechazaCon(servicio.convertirCotizacion(precioCambiado.id, {}, usuarioId), ConflictException, /Cambió el precio de un repuesto/);
-    const sinPrecio = await servicio.crearCotizacion({ detalles: [{ tipo: "PRODUCTO", presentacionId: randomUUID(), cantidad: 1, precioUnitario: 11 }] }, usuarioId);
+    const productoSinPrecio = await crearProducto(null);
+    const sinPrecio = await servicio.crearCotizacion({ detalles: [{ tipo: "PRODUCTO", presentacionId: productoSinPrecio.presentacionId, cantidad: 1, precioUnitario: 11 }] }, usuarioId);
     await rechazaCon(servicio.convertirCotizacion(sinPrecio.id, {}, usuarioId), ConflictException, /Cambió el precio/);
 
     const cotizacion = await servicio.crearCotizacion({ clienteId: cliente.id, detalles: [trabajo(45)], observacion: "Incluye revisión" }, usuarioId);

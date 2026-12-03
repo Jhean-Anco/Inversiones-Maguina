@@ -31,6 +31,7 @@ type DetalleEntradaStock = {
   codigoProducto: string;
   nombreProducto: string;
   presentacion: string;
+  unidad?: string | null;
   unidadMedidaCodigo: string;
   cantidad: string;
   factorAUnidadBase: string;

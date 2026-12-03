@@ -195,7 +195,7 @@ describe("OrdenesCotizacionesPage", () => {
     await user.click(screen.getByRole("button", { name: "Fecha de vigencia futura" }));
     await user.click(screen.getByRole("button", { name: "Cantidad inválida" }));
     await user.click(screen.getByRole("button", { name: "Guardar cotización" }));
-    expect(await screen.findByText("La cantidad de cada repuesto o servicio debe ser un entero mayor que cero.")).toBeTruthy();
+    expect(await screen.findByText("Cada línea debe tener una cantidad mayor que 0.000 y hasta 3 decimales.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Completar servicio" }));
     await user.click(screen.getByRole("button", { name: "Guardar cotización" }));
     await waitFor(() => expect(mocks.crear).toHaveBeenCalledTimes(1));

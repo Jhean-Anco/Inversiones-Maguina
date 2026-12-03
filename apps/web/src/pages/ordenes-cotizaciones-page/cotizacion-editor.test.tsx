@@ -65,7 +65,7 @@ describe("CotizacionEditor", () => {
     fireEvent.change(screen.getByLabelText(/Descripción del servicio/), { target: { value: "afinación" } });
     expect(p.onActualizarLinea).toHaveBeenCalledWith(0, expect.objectContaining({ descripcion: "AFINACIÓN", nombreVisible: "AFINACIÓN" }));
     fireEvent.change(screen.getByLabelText("Cantidad de Diagnóstico"), { target: { value: "0" } });
-    expect(p.onActualizarLinea).toHaveBeenCalledWith(0, { cantidad: "1" });
+    expect(p.onActualizarLinea).toHaveBeenCalledWith(0, { cantidad: "0" });
     fireEvent.change(screen.getByLabelText("Precio unitario del servicio"), { target: { value: "45" } });
     expect(p.onActualizarLinea).toHaveBeenCalledWith(0, { precioUnitario: "45" });
     fireEvent.change(screen.getByLabelText(/Descuento de Diagn/), { target: { value: "5" } });
@@ -199,9 +199,9 @@ describe("CotizacionEditor", () => {
     expect(repuestoSinDescripcion.value).toBe("");
     const servicios = screen.getAllByRole("textbox", { name: "Descripción del servicio" }) as HTMLInputElement[];
     expect(servicios.map((campo) => campo.value)).toEqual(["SERVICIO HEREDADO", ""]);
-    expect(screen.getByRole("spinbutton", { name: "Cantidad de repuesto" })).toBeTruthy();
-    expect(screen.getByRole("spinbutton", { name: "Cantidad de Servicio heredado" })).toBeTruthy();
-    expect(screen.getByRole("spinbutton", { name: "Cantidad de servicio" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Cantidad de repuesto" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Cantidad de Servicio heredado" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Cantidad de servicio" })).toBeTruthy();
   });
 
   it("en celular separa datos y resumen y solo emite la cotización", () => {

@@ -6,8 +6,10 @@ import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import type { ClienteRegistrado, ProductoParaIngreso } from "../../services/ingresos.service";
 import { importeLineaCotizacion, type calcularTotalesCotizacion } from "./gestion-utils";
-import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO, type CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
+import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../../components/catalogo/use-catalogo-recientes";
+import type { CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
 import { tonosEstadoCotizacion } from "./estados-cotizacion";
+import { numeroCantidad, propsEntradaCantidad } from "../../utilidades/cantidad";
 
 type LineaCotizacion = Record<string, unknown> & {
   tipo: "PRODUCTO" | "SERVICIO";
@@ -95,7 +97,7 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
     const nombre = String(linea.nombreVisible ?? linea.descripcion ?? "");
     const etiqueta = nombre || (esServicio ? "servicio" : "repuesto");
     const precio = Number(linea.precioUnitario) || 0;
-    const cantidad = Number(linea.cantidad) || 0;
+    const cantidad = numeroCantidad(linea.cantidad);
     return <div className={`os-linea ${esServicio ? "es-servicio" : "es-producto"}`} key={`${linea.tipo}-${indice}`}>
       <div className="os-linea-descripcion">
         {esServicio
@@ -103,7 +105,7 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
           : <input aria-label="Descripción del repuesto" value={nombre} readOnly />}
       </div>
       <label className="os-linea-campo os-linea-cantidad"><span>Cant.</span>
-        <input aria-label={`Cantidad de ${etiqueta}`} type="number" min="1" step="1" inputMode="numeric" value={String(linea.cantidad)} onChange={(evento) => onActualizarLinea(indice, { cantidad: evento.target.value === "" ? "" : String(Math.max(1, Math.floor(Number(evento.target.value) || 1))) })} />
+        <input aria-label={`Cantidad de ${etiqueta}`} {...propsEntradaCantidad} value={String(linea.cantidad)} onChange={(evento) => onActualizarLinea(indice, { cantidad: evento.target.value })} />
       </label>
       <label className="os-linea-campo os-linea-precio"><span>Precio</span>
         {esServicio

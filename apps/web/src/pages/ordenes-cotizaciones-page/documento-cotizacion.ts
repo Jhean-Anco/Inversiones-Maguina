@@ -1,6 +1,7 @@
 import { documentoInterno, emisorParaImpresion } from "../../impresion/documentos-internos";
 import type { DocumentoImprimible } from "../../impresion/tipos";
 import type { Cotizacion } from "../../services/ingresos.service";
+import { numeroCantidad } from "../../utilidades/cantidad";
 import { calcularTotalesCotizacion, importeLineaCotizacion } from "./gestion-utils";
 
 /**
@@ -13,7 +14,7 @@ export async function documentoDeCotizacion(cotizacion: Cotizacion, clienteNombr
     tipo: "COTIZACION", titulo: "COTIZACIÓN", codigo: cotizacion.codigo, fecha: cotizacion.fecha, vencimiento: cotizacion.vigenteHasta,
     contraparte: clienteNombre?.trim() || cotizacion.clienteNombre?.trim() || "Clientes varios",
     lineas: cotizacion.detalles.map((linea) => {
-      const cantidad = Number(linea.cantidad ?? 1);
+      const cantidad = numeroCantidad(linea.cantidad as string | number | undefined) || 1;
       return { descripcion: String(linea.nombreVisible ?? linea.descripcion ?? "Repuesto"), cantidad, precioUnitario: Number(linea.precioUnitario ?? 0), descuento: Number(linea.descuento ?? 0), total: importeLineaCotizacion(linea) };
     }),
     // Sin desglose de IGV: la cotización solo muestra el total.

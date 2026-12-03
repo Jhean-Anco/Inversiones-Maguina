@@ -1,6 +1,7 @@
 import { Plus, Search, X } from "lucide-react";
 import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../../components/catalogo/use-catalogo-recientes";
 import type { useEntradasStock } from "../../hooks/use-entradas-stock";
+import { numeroCantidad, propsEntradaCantidad } from "../../utilidades/cantidad";
 
 const soles = (valor: number) => `S/ ${valor.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -16,7 +17,7 @@ export function RepuestosCompra({ modulo, onCrearRepuesto }: Props) {
     setDetalles((filas) => filas.map((fila) => {
       if (fila.clave !== clave) return fila;
       const siguiente = { ...fila, ...cambios };
-      const cantidad = Number(siguiente.cantidad);
+      const cantidad = numeroCantidad(siguiente.cantidad);
       const importe = Number(siguiente.importeTotal);
       return { ...siguiente, costoUnitario: cantidad > 0 && importe > 0 ? (importe / cantidad).toFixed(4) : "0.0000" };
     }));
@@ -58,10 +59,10 @@ export function RepuestosCompra({ modulo, onCrearRepuesto }: Props) {
       <div className="os-lineas-grupo">REPUESTOS</div>
       {detalles.map((fila) => <div role="row" className="os-linea es-producto" key={fila.clave}>
         <div role="cell" className="os-linea-descripcion">
-          <input aria-label="Descripción del repuesto" title={`${fila.nombre} · ${fila.presentacion}`} value={fila.nombre} readOnly />
+          <input aria-label="Descripción del repuesto" title={`${fila.nombre} · ${fila.presentacion || fila.unidad}`} value={`${fila.nombre} · ${fila.presentacion || fila.unidad}`} readOnly />
         </div>
         <label role="cell" className="os-linea-campo os-linea-cantidad"><span>Cant.</span>
-          <input aria-label={`Cantidad de ${fila.nombre}`} type="number" min="0.001" step="0.001" required value={fila.cantidad}
+          <input aria-label={`Cantidad de ${fila.nombre}`} {...propsEntradaCantidad} required value={fila.cantidad}
             onChange={(evento) => cambiarLinea(fila.clave, { cantidad: evento.target.value })} />
         </label>
         <label role="cell" className="os-linea-campo os-linea-precio"><span>Costo unit.</span>

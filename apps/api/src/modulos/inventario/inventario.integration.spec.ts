@@ -242,7 +242,7 @@ describe("productos", () => {
     for (const [id, entrada, patron, precioId] of [
       ["x", base, /producto no es válido/, undefined], [productoId, null, /precio válido/, undefined], [productoId, { ...base, precio: "10.00005" }, /precio no es válido/, undefined], [productoId, { ...base, precio: "0" }, /precio no es válido/, undefined],
       [productoId, { ...base, vigenteDesde: "x" }, /fecha de vigencia/, undefined], [productoId, { ...base, vigenteDesde: "2026-02-30" }, /no es válida/, undefined],
-      [productoId, { ...base, presentacionId: randomUUID() }, /presentación habilitada/, undefined], [productoId, { ...base, tipoListaPrecioId: randomUUID() }, /lista de precios activa/, undefined],
+      [productoId, { ...base, presentacionId: randomUUID() }, /unidad del repuesto habilitada/, undefined], [productoId, { ...base, tipoListaPrecioId: randomUUID() }, /lista de precios activa/, undefined],
       [productoId, { ...base, cantidadMinima: 100_000_000_000 }, /cantidad mínima/, undefined], [productoId, { ...base, vigenteDesde: "2020-01-01" }, /vigencia futura/, undefined],
     ] as const) {
       await assert.rejects(productos.configurarPrecio(id, entrada, usuarioId, precioId), esBadRequest(patron));
@@ -261,22 +261,18 @@ describe("productos", () => {
     assert.equal((await productos.consultar(productoId)).precios.length, 3);
   });
 
-  test("guarda productos con presentaciones y protege equivalencias usadas", async () => {
+  test("guarda cada repuesto con una sola unidad base", async () => {
     const gtin = `${Date.now()}`.slice(-13).padStart(13, "7");
     const datos = { nombre: "Cadena QA", categoriaId, marcaId, unidadBaseCodigo: "NIU", afectacionIgv: "GRAVADO", codigos: [{ tipo: "gtin", codigo: gtin }],
       presentaciones: [{ clave: "caja", unidadMedidaCodigo: "BX", nombre: "Caja", factorAUnidadBase: 12, seCompra: true, seVende: true }] };
-    const producto = await productos.guardar(datos);
-    assert.deepEqual(producto.presentaciones.map((item) => item.nombre).sort(), ["Caja", "Unidad base"]);
-    await assert.rejects(productos.guardar({ ...datos, nombre: "Otro" }), (error) => error instanceof ConflictException);
-    await assert.rejects(productos.guardar({ ...datos, categoriaId: randomUUID() }), (error) => error instanceof BadRequestException);
-    await assert.rejects(productos.guardar({ ...datos, presentaciones: [{ ...datos.presentaciones[0], unidadMedidaCodigo: "QQ" }] }), esBadRequest(/no está en el catálogo/));
-    await assert.rejects(productos.guardar(datos, randomUUID()), NotFoundException);
-    const caja = producto.presentaciones.find((item) => !item.esBase)!;
-    const base = producto.presentaciones.find((item) => item.esBase)!;
-    await assert.rejects(productos.guardar({ ...datos, presentaciones: [{ ...datos.presentaciones[0], clave: base.id }] }, producto.id), esBadRequest(/unidad base/));
-    await productos.configurarPrecio(producto.id, { presentacionId: caja.id, tipoListaPrecioId: listaGeneralId, precio: 100 }, usuarioId);
-    await assert.rejects(productos.guardar({ ...datos, presentaciones: [{ ...datos.presentaciones[0], clave: caja.id, factorAUnidadBase: 6 }] }, producto.id), ConflictException);
-    const editado = await productos.guardar({ ...datos, nombre: "Cadena QA 2", activo: false, presentaciones: [] }, producto.id);
+    await assert.rejects(productos.guardar(datos), esBadRequest(/una sola unidad/));
+    const sinPresentaciones = { ...datos, presentaciones: [] };
+    const producto = await productos.guardar(sinPresentaciones);
+    assert.deepEqual(producto.presentaciones.map((item) => [item.nombre, item.esBase, item.factorAUnidadBase]), [["Unidad (bien)", true, "1.000000"]]);
+    await assert.rejects(productos.guardar({ ...sinPresentaciones, nombre: "Otro" }), (error) => error instanceof ConflictException);
+    await assert.rejects(productos.guardar({ ...sinPresentaciones, categoriaId: randomUUID() }), (error) => error instanceof BadRequestException);
+    await assert.rejects(productos.guardar(sinPresentaciones, randomUUID()), NotFoundException);
+    const editado = await productos.guardar({ ...sinPresentaciones, nombre: "Cadena QA 2", activo: false }, producto.id);
     assert.deepEqual([editado.nombre, editado.activo, editado.presentaciones.length], ["Cadena QA 2", false, 1]);
     await assert.rejects(productos.cambiarEstado(producto.id, "si"), BadRequestException);
     await assert.rejects(productos.cambiarEstado(randomUUID(), true), NotFoundException);

@@ -125,8 +125,8 @@ describe("formulario de nota de ajuste", () => {
     const onCantidadDevuelta = vi.fn();
     const base = { motivo: "DEVOLUCION" as const, ajustes: { l1: "20" }, cuentaFinancieraId: "caja-1", onCantidadDevuelta };
     rerender(<NotaAjusteFormulario {...props({ ...base, devoluciones: { l1: "3" } })} />);
-    const cantidad = screen.getByRole("spinbutton", { name: "Cantidad devuelta de Filtro" });
-    expect(cantidad.getAttribute("max")).toBe("2");
+    const cantidad = screen.getByRole("textbox", { name: "Cantidad devuelta de Filtro" });
+    expect(cantidad.getAttribute("placeholder")).toBe("Máx. 2");
     expect((screen.getByRole("button", { name: /Imprimir nota de crédito/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(cantidad, { target: { value: "1.5" } });
     expect(onCantidadDevuelta).toHaveBeenCalledWith("l1", "1.5");

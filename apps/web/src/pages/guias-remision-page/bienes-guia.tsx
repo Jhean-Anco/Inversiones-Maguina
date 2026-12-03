@@ -2,6 +2,7 @@ import { Plus, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { DetalleDocumentoGuia } from "../../services/ingresos.service";
 import { evitarEnvioBusqueda, SeccionGuia } from "./campos-guia";
+import { propsEntradaCantidad } from "../../utilidades/cantidad";
 
 const formatoCantidad = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
 
@@ -46,7 +47,7 @@ export function BienesGuia({ bienes, cantidades, alCambiarCantidad }: Props) {
           <div role="cell" className="os-linea-descripcion"><strong className="guia-linea-nombre" title={bien.descripcion}>{bien.descripcion}</strong><small className="os-ayuda">{bien.tipo === "MOTOTAXI" ? "Mototaxi" : "Repuesto"}</small></div>
           <span role="cell" className="guia-linea-celda">{formatoCantidad.format(Number(bien.cantidad))} {bien.unidad ?? "NIU"}</span>
           <label role="cell" className="os-linea-campo os-linea-cantidad"><span>A trasladar</span>
-            <input type="number" min="0.001" max={Number(bien.cantidad)} step="0.001" required value={cantidades[bien.id]}
+            <input {...propsEntradaCantidad} required value={cantidades[bien.id]}
               aria-label={`Cantidad a trasladar de ${bien.descripcion}`} onChange={(evento) => alCambiarCantidad(bien.id, evento.target.value)} />
           </label>
           <button type="button" className="os-linea-quitar" aria-label={`Quitar ${bien.descripcion}`} title="Quitar" onClick={() => alCambiarCantidad(bien.id, null)}><X aria-hidden="true" size={16} /></button>

@@ -24,7 +24,7 @@ describe("BienesGuia", () => {
     expect(screen.getByText("Mototaxi · 2 NIU en el comprobante")).toBeTruthy();
     await user.click(screen.getByRole("listitem"));
     expect(alCambiarCantidad).toHaveBeenCalledWith("moto-1", "2");
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Cantidad a trasladar de Filtro de aceite" }), { target: { value: "0.5" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Cantidad a trasladar de Filtro de aceite" }), { target: { value: "0.5" } });
     expect(alCambiarCantidad).toHaveBeenCalledWith("producto-1", "0.5");
     await user.click(screen.getByRole("button", { name: "Quitar Filtro de aceite" }));
     expect(alCambiarCantidad).toHaveBeenCalledWith("producto-1", null);

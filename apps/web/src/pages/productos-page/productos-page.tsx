@@ -117,7 +117,11 @@ export function ProductosPage({ permisos }: { permisos: readonly string[] }) {
     />
     {formulario && <ProductoFormulario catalogos={modulo.catalogos} producto={dialogo.tipo === "editar" ? dialogo.producto : null} error={modulo.error} alCerrar={cerrar} alGuardar={guardarProducto} alCrearMarca={modulo.crearMarca} alCrearCategoria={modulo.crearCategoria} />}
     {dialogo?.tipo === "cargando" && <DialogoCatalogo titulo="Repuesto" articulo={dialogo.articulo} codigo={dialogo.codigo} alCerrar={cerrar}><p role="status">Cargando información del repuesto…</p></DialogoCatalogo>}
-    {dialogo?.tipo === "etiqueta" && <EtiquetaCodigoBarras producto={dialogo.producto} alCerrar={cerrar} />}
+    {dialogo?.tipo === "etiqueta" && <EtiquetaCodigoBarras producto={dialogo.producto} alCerrar={cerrar} alGenerar={puedeEditar ? async () => {
+      const actualizado = await servicioProductos.generarCodigoBarras(dialogo.producto.id);
+      setDialogo({ tipo: "etiqueta", producto: actualizado });
+      return actualizado;
+    } : undefined} />}
     {dialogo?.tipo === "ficha" && <FichaRepuesto producto={dialogo.producto} historial={dialogo.historial} alCerrar={cerrar}
       alEditar={puedeEditar ? () => setDialogo({ tipo: "editar", producto: dialogo.producto }) : undefined} />}
     {dialogo?.tipo === "precios" && <PreciosRepuesto producto={dialogo.producto} catalogos={modulo.catalogos} alCerrar={cerrar} puedeEditar={puedeEditar} alGuardar={async () => {

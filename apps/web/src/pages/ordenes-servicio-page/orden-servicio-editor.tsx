@@ -60,8 +60,8 @@ type OrdenServicioEditorProps = {
     error: string;
     recientes: CatalogoReciente[];
     buscando: boolean;
-    onAgregarReciente: (item: CatalogoReciente) => void;
     onAgregarServicio: (datos?: ServicioElegido) => void;
+    onAgregarReciente: (item: CatalogoReciente) => void;
     onAgregarProducto: (producto: ProductoParaIngreso) => void;
     onActualizarLinea: (indice: number, cambios: Partial<LineaOrden>) => void;
     onQuitarLinea: (indice: number) => void;
@@ -196,10 +196,10 @@ export function OrdenServicioEditor({ alert, onSubmit, orden, catalogo, vehiculo
             busqueda={catalogo.busqueda}
             recientes={catalogo.recientes}
             buscando={catalogo.buscando}
-            onAgregarReciente={catalogo.onAgregarReciente}
             error={detalle.error}
             formatearSoles={formatearSoles}
             onBusqueda={catalogo.onBusqueda}
+            onAgregarReciente={catalogo.onAgregarReciente}
             onAgregarServicio={detalle.onAgregarServicio}
             onAgregarProducto={detalle.onAgregarProducto}
             onActualizarLinea={detalle.onActualizarLinea}

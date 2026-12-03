@@ -88,7 +88,8 @@ function validarDetallesGestion(valor: unknown, permitirVacio: boolean) {
     if (linea.tipo !== "PRODUCTO" && linea.tipo !== "SERVICIO") throw new BadRequestException(`La línea ${indice + 1} debe ser un repuesto o un trabajo.`);
     if (linea.tipo === "PRODUCTO" && !uuidValido(linea.presentacionId)) throw new BadRequestException(`Selecciona la presentación del repuesto en la línea ${indice + 1}.`);
     const descripcion = linea.tipo === "SERVICIO" ? texto(linea.descripcion, `La descripción de la línea ${indice + 1}`, 240, true)! : texto(linea.nombreVisible, `El nombre del repuesto en la línea ${indice + 1}`, 240) ?? "Repuesto";
-    const cantidad = numero(linea.cantidad, `La cantidad de la línea ${indice + 1}`, 3, 0.001);
+    const cantidadEntrada = typeof linea.cantidad === "string" ? linea.cantidad.trim().replace(",", ".") : linea.cantidad;
+    const cantidad = numero(cantidadEntrada, `La cantidad de la línea ${indice + 1}`, 3, 0.001);
     const precioUnitario = numero(linea.precioUnitario, `El precio de la línea ${indice + 1}`, 4, 0);
     const descuento = linea.descuento === undefined ? 0 : numero(linea.descuento, `El descuento de la línea ${indice + 1}`, 2, 0);
     if (descuento > redondear(cantidad * precioUnitario)) throw new BadRequestException(`El descuento de la línea ${indice + 1} supera su importe.`);
@@ -98,6 +99,18 @@ function validarDetallesGestion(valor: unknown, permitirVacio: boolean) {
       ? { tipo: linea.tipo, presentacionId: linea.presentacionId as string, cantidad: cantidad.toFixed(3), precioUnitario: precioUnitario.toFixed(4), descuento: descuento.toFixed(2), afectacionIgv, nombreVisible: descripcion }
       : { tipo: linea.tipo, descripcion, cantidad: cantidad.toFixed(3), precioUnitario: precioUnitario.toFixed(4), descuento: descuento.toFixed(2), afectacionIgv, nombreVisible: descripcion };
   });
+}
+
+async function validarUnidadesDeRepuestos(detalles: unknown[]) {
+  const presentaciones = detalles.flatMap((item) => item && typeof item === "object" && (item as Record<string, unknown>).tipo === "PRODUCTO"
+    ? [(item as Record<string, unknown>).presentacionId] : []).filter(uuidValido) as string[];
+  const idsUnicos = [...new Set(presentaciones)];
+  if (!idsUnicos.length) return;
+  const activas = await db.select({ id: productosPresentaciones.id }).from(productosPresentaciones).where(and(
+    inArray(productosPresentaciones.id, idsUnicos), eq(productosPresentaciones.activo, true),
+    eq(productosPresentaciones.esBase, true), eq(productosPresentaciones.seVende, true),
+  ));
+  if (activas.length !== idsUnicos.length) throw new BadRequestException("Cada repuesto debe usar la unidad configurada del producto.");
 }
 /** Grupos que muestra el listado de guías de remisión; cada grupo reúne los estados que devuelve el proveedor. */
 const estadosRechazadosGuia = ["ERROR_NUBEFACT", "ERROR_SUNAT", "RECHAZADO_SUNAT"] as const;
@@ -130,6 +143,7 @@ export class ServicioIngresos {
     }
     const placa = texto(datos.vehiculoPlaca, "La placa o identificador del vehículo", 20, true)!;
     const detalles = validarDetallesGestion(datos.detalles, true);
+    await validarUnidadesDeRepuestos(detalles);
     const fechaRecepcion = texto(datos.fechaRecepcion, "La fecha de recepción", 10, true)!;
     const fechaAcabado = texto(datos.fechaAcabado, "La fecha estimada de acabado", 10, true)!;
     const motivo = texto(datos.motivo, "El motivo de ingreso", 2000) ?? "";
@@ -162,6 +176,7 @@ export class ServicioIngresos {
     const estado = datos.estado === undefined ? actual.estado : datos.estado;
     if (!(["ABIERTA", "EN_PROCESO", "ESPERANDO_REPUESTOS", "COMPLETADA"] as unknown[]).includes(estado)) throw new BadRequestException("Selecciona un estado válido para la orden.");
     const detalles = datos.detalles === undefined ? actual.detalles : validarDetallesGestion(datos.detalles, true);
+    await validarUnidadesDeRepuestos(detalles);
     const fechaAcabado = datos.fechaAcabado === undefined ? actual.fechaAcabado : texto(datos.fechaAcabado, "La fecha estimada de acabado", 10, true)!;
     if (fechaAcabado) {
       validarFecha(fechaAcabado, "La fecha estimada de acabado");
@@ -263,6 +278,7 @@ export class ServicioIngresos {
       if (!cliente) throw new NotFoundException("El cliente seleccionado no esta activo.");
     }
     const detalles = validarDetallesGestion(datos.detalles, false);
+    await validarUnidadesDeRepuestos(detalles);
     const fecha = fechaActualPeru();
     const id = randomUUID();
     const serieCotizacion = await this.serieActiva("COTIZACION");
@@ -294,6 +310,7 @@ export class ServicioIngresos {
       }
     }
     const detalles = datos.detalles === undefined ? actual.detalles : validarDetallesGestion(datos.detalles, false);
+    await validarUnidadesDeRepuestos(detalles);
     const observacion = datos.observacion === undefined ? actual.observacion : texto(datos.observacion, "La observación", 2000);
     const vigenteHasta = datos.vigenteHasta === undefined ? actual.vigenteHasta : texto(datos.vigenteHasta, "La vigencia", 10);
     if (vigenteHasta) {
@@ -340,6 +357,7 @@ export class ServicioIngresos {
 
   private async validarPreciosCotizados(detalles: unknown) {
     if (!Array.isArray(detalles)) throw new BadRequestException("No se encontraron líneas válidas para emitir.");
+    await validarUnidadesDeRepuestos(detalles);
     for (const item of detalles) {
       if (!item || typeof item !== "object" || (item as Record<string, unknown>).tipo !== "PRODUCTO") continue;
       const linea = item as Record<string, unknown>;
@@ -1748,7 +1766,7 @@ export class ServicioIngresos {
     )`;
     return db.select({
       productoId: productos.id, codigo: productos.codigoInterno, nombre: productos.nombre, marca: marcasProductos.nombre,
-      afectacionIgv: productos.afectacionIgv, afectoIgv: productos.afectoIgv, presentacionId: productosPresentaciones.id, presentacion: productosPresentaciones.nombre,
+      afectacionIgv: productos.afectacionIgv, afectoIgv: productos.afectoIgv, presentacionId: productosPresentaciones.id, presentacion: unidadesMedida.nombre,
       unidadCodigo: productosPresentaciones.unidadMedidaCodigo, unidad: unidadesMedida.nombre,
       factorAUnidadBase: productosPresentaciones.factorAUnidadBase, precio: sql<string>`coalesce(${mejorPrecio}::text, '')`,
       listaPrecioCodigo: sql<string>`'GENERAL'`, listaPrecioNombre: sql<string>`'General'`,
@@ -1759,7 +1777,7 @@ export class ServicioIngresos {
       .innerJoin(marcasProductos, eq(productos.marcaId, marcasProductos.id))
       .innerJoin(unidadesMedida, eq(productosPresentaciones.unidadMedidaCodigo, unidadesMedida.codigo))
       .leftJoin(saldosStock, eq(saldosStock.productoId, productos.id))
-      .where(and(eq(productos.activo, true), eq(productosPresentaciones.activo, true), eq(productosPresentaciones.seVende, true), paraVenta ? undefined : sql`${mejorPrecio} is not null`,
+      .where(and(eq(productos.activo, true), eq(productosPresentaciones.activo, true), eq(productosPresentaciones.esBase, true), eq(productosPresentaciones.seVende, true), paraVenta ? undefined : sql`${mejorPrecio} is not null`,
         productoPorCodigoExacto ? and(eq(productos.id, productoPorCodigoExacto), eq(productosPresentaciones.esBase, true)) : incluirCatalogo && !busqueda ? undefined : or(contieneSinTildes(productos.nombre, coincidencia), contieneSinTildes(productos.descripcion, coincidencia), contieneSinTildes(productos.codigoInterno, coincidencia), contieneSinTildes(marcasProductos.nombre, coincidencia),
           exists(db.select({ id: productosCodigos.id }).from(productosCodigos).where(and(eq(productosCodigos.productoId, productos.id), contieneSinTildes(productosCodigos.codigo, coincidencia)))),
         ),
@@ -1968,7 +1986,7 @@ export class ServicioIngresos {
             .innerJoin(marcasProductos, eq(productos.marcaId, marcasProductos.id)).innerJoin(unidadesMedida, eq(productosPresentaciones.unidadMedidaCodigo, unidadesMedida.codigo))
             .innerJoin(preciosProductos, and(eq(preciosProductos.presentacionId, productosPresentaciones.id), eq(preciosProductos.productoId, productos.id), eq(preciosProductos.activo, true)))
             .innerJoin(tiposListasPrecio, and(eq(preciosProductos.tipoListaPrecioId, tiposListasPrecio.id), eq(tiposListasPrecio.codigo, linea.listaPrecio), eq(tiposListasPrecio.activo, true)))
-            .where(and(eq(productosPresentaciones.id, linea.presentacionId), eq(productos.activo, true), eq(productosPresentaciones.activo, true), eq(productosPresentaciones.seVende, true),
+            .where(and(eq(productosPresentaciones.id, linea.presentacionId), eq(productos.activo, true), eq(productosPresentaciones.activo, true), eq(productosPresentaciones.esBase, true), eq(productosPresentaciones.seVende, true),
               lte(preciosProductos.cantidadMinima, String(linea.cantidad)), sql`(${preciosProductos.vigenteDesde} IS NULL OR ${preciosProductos.vigenteDesde} <= now())`, sql`(${preciosProductos.vigenteHasta} IS NULL OR ${preciosProductos.vigenteHasta} > now())`)).orderBy(desc(preciosProductos.cantidadMinima), sql`${preciosProductos.vigenteDesde} desc nulls last`, desc(preciosProductos.creadoEn), asc(preciosProductos.id)).limit(1);
           const fila = filas[0];
           if (!fila) throw new NotFoundException("El repuesto no está disponible o no tiene un precio vigente para la lista y cantidad seleccionadas.");

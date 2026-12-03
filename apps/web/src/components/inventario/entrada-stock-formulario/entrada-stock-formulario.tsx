@@ -7,6 +7,7 @@ import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../..
 import { CompraCatalogo, CompraDocumento, CompraPie, CompraRevision } from "../../documentos/compra-documento";
 import { NotificacionFlotante } from "../../ui/notificacion-flotante/notificacion-flotante";
 import { ProveedorCompraRepuestos } from "./proveedor-compra-repuestos";
+import { numeroCantidad, propsEntradaCantidad } from "../../../utilidades/cantidad";
 
 const documentos = {
   FACTURA: "Factura",
@@ -62,7 +63,7 @@ export function EntradaStockFormulario({ modulo, cerrar, alAgregarProducto }: {
       : productoBusqueda.trim().length < MIN_CARACTERES_BUSQUEDA_CATALOGO ? <div className="venta-catalog-empty is-hint"><span>Escribe al menos cuatro caracteres para buscar.</span></div>
       : productosEncontrados.length ? productosEncontrados.slice(0, MAX_RESULTADOS_CATALOGO).map((producto) => <article className="venta-catalog-product" key={producto.presentacionId}>
         <div className="venta-catalog-product-title"><strong>{producto.nombre}</strong><span>{producto.codigoInterno} · {producto.marca}</span></div>
-        <div className="venta-catalog-product-meta"><span>{producto.presentacion}</span><span>{producto.factorAUnidadBase} {producto.unidadMedidaCodigo}</span></div>
+        <div className="venta-catalog-product-meta"><span>{producto.unidadMedida}</span></div>
         <button type="button" onClick={() => seleccionarProductoCompra(producto)}>Seleccionar</button>
       </article>)
       : <div className="venta-catalog-empty"><strong>Sin resultados</strong><span>Prueba con otro nombre o código.</span></div>}
@@ -94,17 +95,17 @@ export function EntradaStockFormulario({ modulo, cerrar, alAgregarProducto }: {
       <thead><tr><th scope="col">Descripción</th><th scope="col">Cantidad</th><th scope="col">Costo unitario</th><th scope="col">Total de línea</th><th scope="col" aria-label="Acciones" /></tr></thead>
       <tbody>{detalles.map((fila) => <tr key={fila.clave}>
         <td><strong>{fila.nombre}</strong><small>{fila.codigo} · {fila.presentacion}{fila.unidad && fila.unidad !== fila.presentacion ? ` · ${fila.unidad}` : ""}</small></td>
-        <td data-campo="Cantidad"><input aria-label={`Cantidad de ${fila.nombre}`} type="number" min="0.001" step="0.001" value={fila.cantidad} required onChange={(evento) => {
+        <td data-campo="Cantidad"><input aria-label={`Cantidad de ${fila.nombre}`} {...propsEntradaCantidad} value={fila.cantidad} required onChange={(evento) => {
           const cantidad = evento.target.value;
           setDetalles((filas) => filas.map((item) => item.clave === fila.clave ? {
-            ...item, cantidad, costoUnitario: Number(cantidad) > 0 ? (Number(item.importeTotal) / Number(cantidad)).toFixed(4) : item.costoUnitario,
+            ...item, cantidad, costoUnitario: numeroCantidad(cantidad) > 0 ? (Number(item.importeTotal) / numeroCantidad(cantidad)).toFixed(4) : item.costoUnitario,
           } : item));
-        }} /><small>{(Number(fila.cantidad) * fila.factor).toFixed(3)} unidades base</small></td>
+        }} /><small>{(numeroCantidad(fila.cantidad) * fila.factor).toFixed(3)} {fila.unidad}</small></td>
         <td data-campo="Costo unitario"><span className="compra-importe">S/ {Number(fila.costoUnitario).toFixed(4)}</span></td>
         <td data-campo="Total de línea"><input aria-label={`Precio total de ${fila.nombre}`} type="number" min="0.01" step="0.01" value={fila.importeTotal} required onChange={(evento) => {
           const importeTotal = evento.target.value;
           setDetalles((filas) => filas.map((item) => item.clave === fila.clave ? {
-            ...item, importeTotal, costoUnitario: Number(importeTotal) > 0 && Number(item.cantidad) > 0 ? (Number(importeTotal) / Number(item.cantidad)).toFixed(4) : "0.0000",
+            ...item, importeTotal, costoUnitario: Number(importeTotal) > 0 && numeroCantidad(item.cantidad) > 0 ? (Number(importeTotal) / numeroCantidad(item.cantidad)).toFixed(4) : "0.0000",
           } : item));
         }} /></td>
         <td><button className="compra-quitar" type="button" aria-label={`Quitar ${fila.nombre}`} onClick={() => quitarDetalle(fila.clave)}>×</button></td>

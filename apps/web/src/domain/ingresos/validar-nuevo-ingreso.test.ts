@@ -119,7 +119,7 @@ describe("validarNuevoIngreso", () => {
     it("envía la lista y el precio esperado cuando se vende por lista", () => {
       expect(validar({ lineas: [lineaProducto({ listaPrecioCodigo: "GENERAL", cantidad: "2", descuento: "5" })] })).toEqual({
         valida: true, tipoDocInterno: undefined,
-        detalles: [{ tipo: "PRODUCTO", presentacionId: "pr1", listaPrecioCodigo: "GENERAL", precioEsperado: "30.00", cantidad: "2", descuento: "5.00", afectacionIgv: "GRAVADO" }],
+        detalles: [{ tipo: "PRODUCTO", presentacionId: "pr1", listaPrecioCodigo: "GENERAL", precioEsperado: "30.00", cantidad: "2.000", descuento: "5.00", afectacionIgv: "GRAVADO" }],
       });
     });
 
@@ -131,7 +131,7 @@ describe("validarNuevoIngreso", () => {
 
     it("usa el precio general sin enviar lista cuando la línea no la tiene", () => {
       const resultado = validar({ lineas: [lineaProducto({ afectacionIgv: "EXONERADO" })] });
-      expect(resultado).toEqual({ valida: true, tipoDocInterno: undefined, detalles: [{ tipo: "PRODUCTO", presentacionId: "pr1", cantidad: "1", descuento: "0.00", afectacionIgv: "EXONERADO" }] });
+      expect(resultado).toEqual({ valida: true, tipoDocInterno: undefined, detalles: [{ tipo: "PRODUCTO", presentacionId: "pr1", cantidad: "1.000", descuento: "0.00", afectacionIgv: "EXONERADO" }] });
     });
   });
 
@@ -168,7 +168,7 @@ describe("validarNuevoIngreso", () => {
     it("recortan la descripción y permiten servicios gratuitos", () => {
       expect(validar({ lineas: [lineaServicio({ descripcion: "  Diagnóstico  ", precio: "0" })] })).toEqual({
         valida: true, tipoDocInterno: undefined,
-        detalles: [{ tipo: "SERVICIO", descripcion: "Diagnóstico", cantidad: "1", precioUnitario: "0", descuento: "0.00", afectacionIgv: "GRAVADO" }],
+        detalles: [{ tipo: "SERVICIO", descripcion: "Diagnóstico", cantidad: "1.000", precioUnitario: "0", descuento: "0.00", afectacionIgv: "GRAVADO" }],
       });
     });
   });

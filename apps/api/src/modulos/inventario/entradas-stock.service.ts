@@ -26,7 +26,8 @@ function uuid(valor: unknown, etiqueta: string) {
   return valor;
 }
 function decimal(valor: unknown, etiqueta: string, escala: number, minimo: number) {
-  const numero = typeof valor === "number" ? valor : typeof valor === "string" && valor.trim() ? Number(valor) : NaN;
+  const normalizado = typeof valor === "string" ? valor.trim().replace(",", ".") : valor;
+  const numero = typeof normalizado === "number" ? normalizado : typeof normalizado === "string" && normalizado ? Number(normalizado) : NaN;
   if (!Number.isFinite(numero) || numero < minimo || Number(numero.toFixed(escala)) !== numero) throw new BadRequestException(`${etiqueta} debe ser un número válido con hasta ${escala} decimales.`);
   return numero;
 }
@@ -50,7 +51,7 @@ export class ServicioEntradasStock {
     const filas = await db.select({
       productoId: productos.id, codigoInterno: productos.codigoInterno, nombre: productos.nombre,
       marca: marcasProductos.nombre,
-      presentacionId: productosPresentaciones.id, presentacion: productosPresentaciones.nombre,
+      presentacionId: productosPresentaciones.id, presentacion: unidadesMedida.nombre,
       unidadMedidaCodigo: productosPresentaciones.unidadMedidaCodigo, unidadMedida: unidadesMedida.nombre,
       factorAUnidadBase: productosPresentaciones.factorAUnidadBase,
     }).from(productosPresentaciones)
@@ -58,7 +59,7 @@ export class ServicioEntradasStock {
       .innerJoin(marcasProductos, eq(productos.marcaId, marcasProductos.id))
       .innerJoin(unidadesMedida, eq(productosPresentaciones.unidadMedidaCodigo, unidadesMedida.codigo))
       .where(and(
-        eq(productos.activo, true), eq(productosPresentaciones.activo, true), eq(productosPresentaciones.seCompra, true),
+        eq(productos.activo, true), eq(productosPresentaciones.activo, true), eq(productosPresentaciones.esBase, true), eq(productosPresentaciones.seCompra, true),
         or(
           ilike(productos.nombre, coincidencia), ilike(productos.descripcion, coincidencia),
           ilike(productos.codigoInterno, coincidencia), ilike(marcasProductos.nombre, coincidencia),
@@ -129,10 +130,10 @@ export class ServicioEntradasStock {
       db.select({ id: entradasStockDetalle.id, productoId: entradasStockDetalle.productoId,
         detalleDocumentoId: entradasStockDetalle.detalleDocumentoId, presentacionId: entradasStockDetalle.presentacionId,
         codigoProducto: entradasStockDetalle.codigoProducto, nombreProducto: entradasStockDetalle.nombreProducto,
-        presentacion: entradasStockDetalle.presentacion, unidadMedidaCodigo: entradasStockDetalle.unidadMedidaCodigo,
+        presentacion: unidadesMedida.nombre, unidad: unidadesMedida.nombre, unidadMedidaCodigo: entradasStockDetalle.unidadMedidaCodigo,
         cantidad: entradasStockDetalle.cantidad, factorAUnidadBase: entradasStockDetalle.factorAUnidadBase,
         cantidadBase: entradasStockDetalle.cantidadBase, costoUnitario: entradasStockDetalle.costoUnitario,
-        subtotal: entradasStockDetalle.subtotal }).from(entradasStockDetalle).where(eq(entradasStockDetalle.entradaId, id)).orderBy(asc(entradasStockDetalle.nombreProducto)),
+        subtotal: entradasStockDetalle.subtotal }).from(entradasStockDetalle).leftJoin(unidadesMedida, eq(entradasStockDetalle.unidadMedidaCodigo, unidadesMedida.codigo)).where(eq(entradasStockDetalle.entradaId, id)).orderBy(asc(entradasStockDetalle.nombreProducto)),
       db.select({ id: entradasStockDocumentoDetalle.id, orden: entradasStockDocumentoDetalle.orden,
         codigo: entradasStockDocumentoDetalle.codigo, descripcion: entradasStockDocumentoDetalle.descripcion,
         unidad: entradasStockDocumentoDetalle.unidad, cantidad: entradasStockDocumentoDetalle.cantidad,
@@ -243,7 +244,7 @@ export class ServicioEntradasStock {
         unidadMedidaCodigo: productosPresentaciones.unidadMedidaCodigo,
         factorAUnidadBase: productosPresentaciones.factorAUnidadBase,
       }).from(productosPresentaciones).innerJoin(productos, eq(productosPresentaciones.productoId, productos.id))
-        .where(and(eq(productos.id, detalle.productoId), eq(productosPresentaciones.id, detalle.presentacionId), eq(productos.activo, true), eq(productosPresentaciones.activo, true), eq(productosPresentaciones.seCompra, true))).limit(1);
+        .where(and(eq(productos.id, detalle.productoId), eq(productosPresentaciones.id, detalle.presentacionId), eq(productos.activo, true), eq(productosPresentaciones.activo, true), eq(productosPresentaciones.esBase, true), eq(productosPresentaciones.seCompra, true))).limit(1);
       if (!producto) throw new BadRequestException("Un producto o presentación ya no está disponible para compra.");
       const factor = Number(producto.factorAUnidadBase);
       const cantidadBase = Number((detalle.cantidad * factor).toFixed(6));

@@ -1,5 +1,6 @@
 import { servicioIngresos, type ClienteRegistrado, type Cotizacion } from "../../services/ingresos.service";
 import type { LineaGestion } from "./gestion-utils";
+import { cantidadPositivaValida, numeroCantidad } from "../../utilidades/cantidad";
 
 export type DatosPersistencia = {
   cliente: ClienteRegistrado | null;
@@ -30,9 +31,9 @@ export function useAccionesPersistencia({ datos, acciones }: { datos: DatosPersi
     if (!codigoCotizacion) { setError(errorConsultaSerie ? "No se pudo consultar la serie de cotización." : "Falta configurar una serie para cotizaciones."); return false; }
     if (!lineas.length) { setError("Agrega al menos un repuesto o un trabajo."); return false; }
     if (vigenteHasta < fechaEmision) { setError("La fecha de vigencia no puede ser anterior a la fecha de emisión."); return false; }
-    const cantidadNoEntera = lineas.find((linea) => !Number.isInteger(Number(linea.cantidad)) || Number(linea.cantidad) < 1);
-    if (cantidadNoEntera) { setError("La cantidad de cada repuesto o servicio debe ser un entero mayor que cero."); return false; }
-    const servicioIncompleto = lineas.find((linea) => linea.tipo === "SERVICIO" && (!String(linea.descripcion ?? linea.nombreVisible).trim() || !Number.isFinite(Number(linea.cantidad)) || Number(linea.cantidad) <= 0 || String(linea.precioUnitario).trim() === "" || !Number.isFinite(Number(linea.precioUnitario)) || Number(linea.precioUnitario) < 0));
+    const cantidadInvalida = lineas.find((linea) => !cantidadPositivaValida(linea.cantidad));
+    if (cantidadInvalida) { setError("Cada línea debe tener una cantidad mayor que 0.000 y hasta 3 decimales."); return false; }
+    const servicioIncompleto = lineas.find((linea) => linea.tipo === "SERVICIO" && (!String(linea.descripcion ?? linea.nombreVisible).trim() || !Number.isFinite(numeroCantidad(linea.cantidad)) || numeroCantidad(linea.cantidad) <= 0 || String(linea.precioUnitario).trim() === "" || !Number.isFinite(Number(linea.precioUnitario)) || Number(linea.precioUnitario) < 0));
     if (servicioIncompleto) { setError("Completa la descripción, cantidad y precio de cada servicio antes de guardar la cotización."); return false; }
     return true;
   }

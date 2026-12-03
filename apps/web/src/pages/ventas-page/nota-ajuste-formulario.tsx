@@ -3,6 +3,7 @@ import "./nota-ajuste.css";
 import { useEffect, useRef, useState } from "react";
 import { Ban, MessageSquareText, Printer } from "lucide-react";
 import { ConfirmarDescarteFormulario } from "../../components/ui/confirmar-descarte-formulario";
+import { numeroCantidad, propsEntradaCantidad } from "../../utilidades/cantidad";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { BotonAccion } from "../../components/ui/boton-accion";
 import { SelectorCuentaFinanciera } from "../../components/finanzas/selector-cuenta-financiera/selector-cuenta-financiera";
@@ -75,7 +76,7 @@ export function NotaAjusteFormulario({ venta, fuente, notas, tipo, ajustes, moti
   }) ?? false;
   // En una devolución cada línea incluida necesita su cantidad devuelta (en la presentación vendida), sin pasar lo que queda por devolver.
   const hayCantidadesInvalidas = esDevolucion && conImporte.some((linea) => {
-    const cantidad = Number(devoluciones[linea.id]);
+    const cantidad = numeroCantidad(devoluciones[linea.id]);
     return linea.tipo !== "PRODUCTO" || !Number.isFinite(cantidad) || cantidad < 0.001 || Number(cantidad.toFixed(3)) !== cantidad || cantidad > disponibleDevolver(linea);
   });
   const hayAjustesValidos = conImporte.length > 0 && conImporte.length <= 100 && !hayImportesInvalidos && !hayCantidadesInvalidas;
@@ -134,7 +135,7 @@ export function NotaAjusteFormulario({ venta, fuente, notas, tipo, ajustes, moti
                     <span role="cell" className="nota-ajuste-celda"><small>Importe</small>{soles(linea.total)}</span>
                     {esCredito && <span role="cell" className="nota-ajuste-celda" title={`Ya aplicado: ${soles(linea.creditoAplicado)}`}><small>Disponible</small><strong>{soles(linea.saldoParaCredito)}</strong></span>}
                     {esDevolucion && <label role="cell" className="os-linea-campo os-linea-cantidad"><span>Devuelve</span>
-                      <input type="number" min="0.001" max={disponibleDevolver(linea)} step="0.001" inputMode="decimal" value={devoluciones[linea.id] ?? ""} disabled={guardando || bloqueada}
+                      <input {...propsEntradaCantidad} value={devoluciones[linea.id] ?? ""} disabled={guardando || bloqueada}
                         aria-label={`Cantidad devuelta de ${linea.descripcion}`} placeholder={linea.tipo === "PRODUCTO" ? `Máx. ${disponibleDevolver(linea)}` : "—"} title={linea.presentacion ? `En ${linea.presentacion}` : undefined}
                         onChange={(evento) => onCantidadDevuelta(linea.id, evento.target.value)} />
                     </label>}

@@ -50,8 +50,8 @@ describe("OrdenServicioDetalle", () => {
     expect(within(productos).getByText("S/ 37.00")).toBeTruthy();
     fireEvent.change(within(servicios).getByRole("textbox", { name: "Descripción del servicio" }), { target: { value: "afinación" } });
     expect(propsBase.onActualizarLinea).toHaveBeenCalledWith(1, { descripcion: "AFINACIÓN", nombreVisible: "AFINACIÓN" });
-    fireEvent.change(within(productos).getByRole("spinbutton", { name: "Cantidad de Filtro de aire" }), { target: { value: "0" } });
-    expect(propsBase.onActualizarLinea).toHaveBeenCalledWith(0, { cantidad: "1" });
+    fireEvent.change(within(productos).getByRole("textbox", { name: "Cantidad de Filtro de aire" }), { target: { value: "0" } });
+    expect(propsBase.onActualizarLinea).toHaveBeenCalledWith(0, { cantidad: "0" });
     fireEvent.change(within(servicios).getByRole("spinbutton", { name: "Precio unitario del servicio" }), { target: { value: "25" } });
     expect(propsBase.onActualizarLinea).toHaveBeenCalledWith(1, { precioUnitario: "25" });
     fireEvent.click(within(productos).getByRole("button", { name: "Quitar Filtro de aire" }));

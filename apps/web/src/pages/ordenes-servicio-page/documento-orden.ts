@@ -2,6 +2,7 @@ import { documentoInterno, emisorParaImpresion } from "../../impresion/documento
 import { fechaCorta } from "../../impresion/formato";
 import type { DocumentoImprimible } from "../../impresion/tipos";
 import type { OrdenServicio } from "../../services/ingresos.service";
+import { numeroCantidad } from "../../utilidades/cantidad";
 import { importesOrden } from "./importes-orden";
 import type { LineaOrden } from "./types";
 
@@ -19,7 +20,7 @@ export async function documentoDeOrden(orden: OrdenServicio): Promise<DocumentoI
       { etiqueta: "Motivo", valor: orden.motivo },
     ].filter((dato) => dato.valor),
     lineas: detalles.map((linea) => {
-      const cantidad = Number(linea.cantidad ?? 1);
+      const cantidad = numeroCantidad(linea.cantidad as string | number | undefined) || 1;
       const precio = Number(linea.precioUnitario ?? 0);
       const descuento = Number(linea.descuento ?? 0);
       return { descripcion: linea.nombreVisible || linea.descripcion || "Servicio", cantidad, precioUnitario: precio, descuento, total: Math.max(0, cantidad * precio - descuento) };

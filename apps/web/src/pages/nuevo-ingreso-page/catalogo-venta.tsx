@@ -61,15 +61,13 @@ export function CatalogoVenta({ venta, tipoVenta, onCrearRepuesto, onKeyDownBusq
             {!esMototaxis && onCrearRepuesto && <button className="os-crear-repuesto" type="button" onClick={onCrearRepuesto}><Plus aria-hidden="true" size={16} strokeWidth={2.4} />Crear repuesto «{consulta}»</button>}
           </div>}
       </div>
-    ) : (
-      <div className="os-recientes" aria-live="polite">
+    ) : <div className="os-recientes" aria-live="polite">
         <span className="os-recientes-titulo">{esMototaxis ? "Últimos modelos seleccionados" : "Últimos repuestos seleccionados"}</span>
         {recientes.length ? recientes.map((reciente) => (
           <button className="os-reciente" key={reciente.id} type="button" aria-label={`Volver a agregar ${reciente.nombre}`} title={[reciente.codigo, reciente.detalle].filter(Boolean).join(" · ")} onClick={() => void (esMototaxis ? venta.agregarMototaxiReciente(reciente) : venta.agregarProductoReciente(reciente))}>
             <Plus aria-hidden="true" size={13} strokeWidth={2.4} />{reciente.nombre}
           </button>
         )) : <span className="os-recientes-vacio">Aún no has seleccionado artículos.</span>}
-      </div>
-    )}
+      </div>}
   </div>;
 }

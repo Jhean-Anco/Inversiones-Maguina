@@ -1,6 +1,7 @@
 import { precioRepuestoEnLinea } from "./importes-venta";
 import type { EstadoNubefact, LineaIngreso } from "../../services/ingresos.service";
 import type { LineaCarrito, TipoVenta } from "../../types/nuevo-ingreso";
+import { numeroCantidad } from "../../utilidades/cantidad";
 
 type ValidarNuevoIngresoInput = {
   tipoVenta: TipoVenta;
@@ -58,7 +59,7 @@ export function validarNuevoIngreso({ tipoVenta, tipoComprobante, estadoNubefact
 
   const detalles: LineaIngreso[] = [];
   for (const [indice, linea] of lineas.entries()) {
-    const cantidad = Number(linea.cantidad);
+    const cantidad = numeroCantidad(linea.cantidad);
     const descuento = Number(linea.descuento);
     const precioRepuesto = linea.tipo === "PRODUCTO" ? precioRepuestoEnLinea(linea) : null;
     const precio = linea.tipo === "PRODUCTO" ? Number(precioRepuesto) : Number(linea.precio);
@@ -75,19 +76,19 @@ export function validarNuevoIngreso({ tipoVenta, tipoComprobante, estadoNubefact
       detalles.push({
         tipo: "PRODUCTO", presentacionId: linea.producto.presentacionId,
         ...(ordenServicioId ? { precioUnitario: precioRepuesto } : linea.listaPrecioCodigo ? { listaPrecioCodigo: linea.listaPrecioCodigo, precioEsperado: precioRepuesto } : {}),
-        cantidad: linea.cantidad, descuento: descuento.toFixed(2), afectacionIgv: linea.afectacionIgv,
+        cantidad: cantidad.toFixed(3), descuento: descuento.toFixed(2), afectacionIgv: linea.afectacionIgv,
       });
     } else if (linea.tipo === "MOTOTAXI") {
       if (!Number.isInteger(cantidad) || cantidad > linea.mototaxi.stockDisponible) return { valida: false, error: `Ingresa una cantidad entera dentro del saldo de la línea ${indice + 1}.` };
       if (!Number.isFinite(precio) || precio < 0.01 || Number(precio.toFixed(2)) !== precio) {
         return { valida: false, error: `Ingresa un precio de venta válido para la mototaxi de la línea ${indice + 1}.` };
       }
-      detalles.push({ tipo: "MOTOTAXI", mototaxiModeloId: linea.mototaxi.mototaxiModeloId, cantidad: linea.cantidad, precioUnitario: linea.precio, descuento: descuento.toFixed(2), afectacionIgv: linea.afectacionIgv });
+      detalles.push({ tipo: "MOTOTAXI", mototaxiModeloId: linea.mototaxi.mototaxiModeloId, cantidad: String(cantidad), precioUnitario: linea.precio, descuento: descuento.toFixed(2), afectacionIgv: linea.afectacionIgv });
     } else {
       if (!linea.descripcion.trim() || !Number.isFinite(precio) || precio < 0 || Number(precio.toFixed(2)) !== precio) {
         return { valida: false, error: `Completa la descripción y un precio válido con IGV para el servicio ${indice + 1}.` };
       }
-      detalles.push({ tipo: "SERVICIO", descripcion: linea.descripcion.trim(), cantidad: linea.cantidad, precioUnitario: linea.precio, descuento: descuento.toFixed(2), afectacionIgv: linea.afectacionIgv });
+      detalles.push({ tipo: "SERVICIO", descripcion: linea.descripcion.trim(), cantidad: cantidad.toFixed(3), precioUnitario: linea.precio, descuento: descuento.toFixed(2), afectacionIgv: linea.afectacionIgv });
     }
   }
 

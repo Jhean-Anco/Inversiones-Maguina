@@ -1,6 +1,7 @@
 import { ChevronDown, X } from "lucide-react";
 import { precioRepuestoEnLinea } from "../../domain/ingresos/importes-venta";
 import type { AfectacionIgv, LineaCarrito } from "../../types/nuevo-ingreso";
+import { propsEntradaCantidad } from "../../utilidades/cantidad";
 
 type LineaVentaRowProps = {
   linea: LineaCarrito;
@@ -29,7 +30,7 @@ export function LineaVentaRow({ linea, esFactura, precio, importe, nombreLinea, 
           : <input aria-label={`Descripción de ${nombreLinea}`} title={nombreLinea} value={nombreLinea} readOnly />}
       </div>
       <label className="os-linea-campo os-linea-cantidad"><span>Cant.</span>
-        <input aria-label={`Cantidad de ${nombreLinea}`} type="number" min={linea.tipo === "MOTOTAXI" ? 1 : 0.001} max={linea.tipo === "MOTOTAXI" ? linea.mototaxi.stockDisponible : undefined} step={linea.tipo === "MOTOTAXI" ? 1 : 0.001} value={linea.cantidad} onChange={(e) => onActualizar({ cantidad: e.target.value })} />
+        <input aria-label={`Cantidad de ${nombreLinea}`} {...propsEntradaCantidad} value={linea.cantidad} onChange={(e) => onActualizar({ cantidad: e.target.value })} />
       </label>
       <label className="os-linea-campo os-linea-precio"><span>Precio</span>
         {esServicio

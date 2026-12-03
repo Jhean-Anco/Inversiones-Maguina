@@ -174,7 +174,10 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
   }
 
   function abrirOrden(orden: OrdenServicio) {
-    const lineasIniciales = (orden.detalles as LineaOrden[]).map((linea) => ({ ...linea, cantidad: String(Math.max(1, Math.trunc(Number(linea.cantidad) || 1))) }));
+    const lineasIniciales = (orden.detalles as LineaOrden[]).map((linea) => {
+      const cantidad = Number(String(linea.cantidad ?? "1").trim().replace(",", "."));
+      return { ...linea, cantidad: Number.isFinite(cantidad) && cantidad > 0 ? String(cantidad) : "1" };
+    });
     const vehiculoInicial = { placa: orden.vehiculoPlaca, diagnostico: orden.diagnostico ?? "" };
     setTrabajadorResponsableId(orden.trabajadorResponsableId ?? ""); setCondicionRecepcion(orden.condicionRecepcion ?? "");
     const motivoInicial = orden.motivo ?? "";
@@ -304,7 +307,7 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
         onSeleccionar: clientesForm.seleccionarCliente,
         onAgregar: () => { setError(""); clientesForm.setMostrarFormularioCliente(true); },
       }}
-      detalle={{ lineas, error: errorServicio, recientes: productosRecientes, onAgregarReciente: (item) => void agregarProductoReciente(item), buscando: buscandoProductos, onAgregarServicio: agregarServicio, onAgregarProducto: agregarProducto, onActualizarLinea: actualizarLinea, onQuitarLinea: (indice) => { setLineas((actuales) => actuales.filter((_, i) => i !== indice)); setErrorServicio(""); }, onCrearRepuesto: () => void altaRepuesto.abrir() }}
+      detalle={{ lineas, error: errorServicio, recientes: productosRecientes, buscando: buscandoProductos, onAgregarReciente: (item) => void agregarProductoReciente(item), onAgregarServicio: agregarServicio, onAgregarProducto: agregarProducto, onActualizarLinea: actualizarLinea, onQuitarLinea: (indice) => { setLineas((actuales) => actuales.filter((_, i) => i !== indice)); setErrorServicio(""); }, onCrearRepuesto: () => void altaRepuesto.abrir() }}
       pago={{
         motivo,
         onMotivo: setMotivo,

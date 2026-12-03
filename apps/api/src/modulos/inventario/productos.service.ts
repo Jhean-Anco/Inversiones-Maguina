@@ -20,7 +20,7 @@ import {
 } from "@magina/database";
 import { and, asc, count, desc, eq, exists, gt, ilike, lte, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { generarCodigoBarrasInterno } from "./codigo-barras";
+import { esCodigoEAN13Valido, generarCodigoBarrasInterno } from "./codigo-barras";
 import { lineaRepuestoVigente } from "./compras-vigentes.sql";
 
 type RegistroPresentacion = { clave?: unknown; unidadMedidaCodigo?: unknown; nombre?: unknown; factorAUnidadBase?: unknown; seCompra?: unknown; seVende?: unknown };
@@ -250,9 +250,9 @@ export class ServicioProductos {
       if (Number(cantidadMinima) >= 100_000_000_000) throw new BadRequestException("La cantidad mínima supera el máximo permitido.");
       const [presentacion] = await tx.select({ id: productosPresentaciones.id }).from(productosPresentaciones).where(and(
         eq(productosPresentaciones.id, presentacionId), eq(productosPresentaciones.productoId, id),
-        eq(productosPresentaciones.activo, true), eq(productosPresentaciones.seVende, true),
+        eq(productosPresentaciones.activo, true), eq(productosPresentaciones.esBase, true), eq(productosPresentaciones.seVende, true),
       ));
-      if (!presentacion) throw new BadRequestException("Selecciona una presentación habilitada para venta.");
+      if (!presentacion) throw new BadRequestException("Selecciona la unidad del repuesto habilitada para venta.");
       const [lista] = await tx.select({ id: tiposListasPrecio.id }).from(tiposListasPrecio).where(and(eq(tiposListasPrecio.id, tipoListaPrecioId), eq(tiposListasPrecio.activo, true)));
       if (!lista) throw new BadRequestException("Selecciona una lista de precios activa.");
       if (anterior && (Number(anterior.precio) === Number(precio) || (anterior.vigenteDesde && anterior.vigenteDesde >= ahora))) {
@@ -312,12 +312,32 @@ export class ServicioProductos {
       db.select({ id: productosPresentaciones.id, clave: productosPresentaciones.id, unidadMedidaCodigo: productosPresentaciones.unidadMedidaCodigo, unidadMedida: unidadesMedida.nombre, nombre: productosPresentaciones.nombre, factorAUnidadBase: productosPresentaciones.factorAUnidadBase, seCompra: productosPresentaciones.seCompra, seVende: productosPresentaciones.seVende, esBase: productosPresentaciones.esBase, activo: productosPresentaciones.activo })
         .from(productosPresentaciones).innerJoin(unidadesMedida, eq(productosPresentaciones.unidadMedidaCodigo, unidadesMedida.codigo))
         .where(and(eq(productosPresentaciones.productoId, id), eq(productosPresentaciones.activo, true))).orderBy(asc(productosPresentaciones.esBase)),
-      db.select({ id: preciosProductos.id, presentacionId: preciosProductos.presentacionId, tipoListaPrecioId: preciosProductos.tipoListaPrecioId, tipoLista: tiposListasPrecio.nombre, precio: preciosProductos.precio, cantidadMinima: preciosProductos.cantidadMinima, vigenteDesde: preciosProductos.vigenteDesde, vigenteHasta: preciosProductos.vigenteHasta, activo: preciosProductos.activo, usuario: usuarios.nombreUsuario })
+      db.select({ id: preciosProductos.id, presentacionId: preciosProductos.presentacionId, tipoListaPrecioId: preciosProductos.tipoListaPrecioId, tipoLista: tiposListasPrecio.nombre, tipoListaCodigo: tiposListasPrecio.codigo, precio: preciosProductos.precio, cantidadMinima: preciosProductos.cantidadMinima, vigenteDesde: preciosProductos.vigenteDesde, vigenteHasta: preciosProductos.vigenteHasta, activo: preciosProductos.activo, usuario: usuarios.nombreUsuario })
         .from(preciosProductos).innerJoin(tiposListasPrecio, eq(preciosProductos.tipoListaPrecioId, tiposListasPrecio.id))
         .leftJoin(usuarios, eq(usuarios.id, preciosProductos.usuarioId))
         .where(eq(preciosProductos.productoId, id)).orderBy(desc(preciosProductos.creadoEn), asc(preciosProductos.id)),
     ]);
     return { ...producto, codigos, presentaciones, precios };
+  }
+
+  async generarCodigoBarras(idEntrada: string) {
+    const id = uuid(idEntrada, "El producto");
+    try {
+      await db.transaction(async (tx) => {
+        const [producto] = await tx.select({ id: productos.id }).from(productos).where(eq(productos.id, id)).for("update");
+        if (!producto) throw new NotFoundException("No se encontró el producto.");
+        const existentes = await tx.select({ codigo: productosCodigos.codigo }).from(productosCodigos)
+          .where(and(eq(productosCodigos.productoId, id), or(eq(productosCodigos.tipo, "BARRAS"), eq(productosCodigos.tipo, "GTIN"))));
+        if (!existentes.some((item) => esCodigoEAN13Valido(item.codigo))) {
+          await tx.insert(productosCodigos).values({ productoId: id, tipo: "BARRAS", codigo: generarCodigoBarrasInterno() });
+        }
+      });
+      return this.consultar(id);
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      if (esViolacionUnicidad(error)) throw new ConflictException("No se pudo asignar un código único. Intenta generar el código otra vez.");
+      throw error;
+    }
   }
 
   async historial(idEntrada: string) {
@@ -398,10 +418,8 @@ export class ServicioProductos {
       codigos.push({ tipo: "BARRAS", codigo: generarCodigoBarrasInterno() });
     }
     const presentacionesEntrada = Array.isArray(datos.presentaciones) ? datos.presentaciones as RegistroPresentacion[] : [];
-    const presentaciones = [{ clave: "base", unidadMedidaCodigo: unidadBaseCodigo, nombre: "Unidad base", factorAUnidadBase: "1.000000", seCompra: true, seVende: true, esBase: true },
-      ...presentacionesEntrada.map((item, indice) => this.validarPresentacion(item, indice))];
-    if (new Set(presentaciones.map((item) => item.clave)).size !== presentaciones.length) throw new BadRequestException("Cada presentación debe tener un identificador diferente.");
-    if (!presentaciones.some((item) => item.seCompra) || !presentaciones.some((item) => item.seVende)) throw new BadRequestException("Configura por lo menos una presentación para compra y otra para venta.");
+    if (presentacionesEntrada.length) throw new BadRequestException("Cada repuesto usa una sola unidad para compras y ventas. Quita las presentaciones adicionales.");
+    const presentaciones = [{ clave: "base", unidadMedidaCodigo: unidadBaseCodigo, nombre: unidadBaseCodigo, factorAUnidadBase: "1.000000", seCompra: true, seVende: true, esBase: true }];
     const activo = typeof datos.activo === "boolean" ? datos.activo : undefined;
     return { nombre, descripcion, categoriaId, marcaId, unidadBaseCodigo, stockMinimo, afectacionIgv, afectoIgv: afectacionIgv === "GRAVADO", fichaTecnica, codigos, presentaciones, activo };
   }
@@ -430,17 +448,6 @@ export class ServicioProductos {
     return { tipo: "BARRAS", codigo: texto(codigo.codigo, "El código", 100) };
   }
 
-  private validarPresentacion(valor: RegistroPresentacion, indice: number) {
-    const clave = texto(valor.clave ?? `presentacion-${indice + 1}`, "La presentación", 60);
-    const unidadMedidaCodigo = texto(valor.unidadMedidaCodigo, "La unidad de la presentación", 3);
-    const nombre = texto(valor.nombre, "El nombre de presentación", 100, 2);
-    const factorAUnidadBase = decimal(valor.factorAUnidadBase, "El factor de conversión", 0.000001, 6);
-    const seCompra = valor.seCompra === true;
-    const seVende = valor.seVende === true;
-    if (!seCompra && !seVende) throw new BadRequestException(`La presentación «${nombre}» debe usarse para compra o venta.`);
-    return { clave, unidadMedidaCodigo, nombre, factorAUnidadBase, seCompra, seVende, esBase: false };
-  }
-
   private fechaOpcional(valor: unknown) {
     if (valor === null || valor === undefined || valor === "") return null;
     if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) throw new BadRequestException("Ingresa una fecha de vigencia válida.");
@@ -457,16 +464,17 @@ export class ServicioProductos {
     ]);
     if (catalogos.some((catalogo) => !catalogo.length)) throw new BadRequestException("Selecciona una categoría, marca y unidad activos.");
     for (const presentacion of datos.presentaciones) {
-      const [unidad] = await tx.select({ codigo: unidadesMedida.codigo }).from(unidadesMedida).where(and(eq(unidadesMedida.codigo, presentacion.unidadMedidaCodigo), eq(unidadesMedida.activo, true))).limit(1);
+      const [unidad] = await tx.select({ codigo: unidadesMedida.codigo, nombre: unidadesMedida.nombre }).from(unidadesMedida).where(and(eq(unidadesMedida.codigo, presentacion.unidadMedidaCodigo), eq(unidadesMedida.activo, true))).limit(1);
       if (!unidad) throw new BadRequestException(`La unidad «${presentacion.unidadMedidaCodigo}» no está en el catálogo de unidades activo.`);
     }
     const existentes = await tx.select().from(productosPresentaciones).where(eq(productosPresentaciones.productoId, productoId));
     const porId = new Map(existentes.map((item) => [item.id, item]));
     const conservadas = new Set<string>();
     for (const presentacion of datos.presentaciones) {
+      const [unidad] = await tx.select({ nombre: unidadesMedida.nombre }).from(unidadesMedida).where(eq(unidadesMedida.codigo, presentacion.unidadMedidaCodigo)).limit(1);
       const existente = presentacion.esBase ? existentes.find((item) => item.esBase) : porId.get(presentacion.clave);
       const valores = {
-        productoId, unidadMedidaCodigo: presentacion.unidadMedidaCodigo, nombre: presentacion.nombre,
+        productoId, unidadMedidaCodigo: presentacion.unidadMedidaCodigo, nombre: presentacion.esBase ? unidad.nombre : presentacion.nombre,
         factorAUnidadBase: presentacion.factorAUnidadBase, seCompra: presentacion.seCompra,
         seVende: presentacion.seVende, esBase: presentacion.esBase,
       };
