@@ -1,6 +1,7 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "../nuevo-ingreso-page/nueva-venta-editor.css";
 import "./formulario-compra-mototaxis.css";
+import { useEscanerArticulos } from "../../hooks/use-lector-codigo-barras";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, MessageSquareText, Printer, Send } from "lucide-react";
 import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { useCatalogoRecientes, type CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
@@ -107,6 +108,10 @@ export function FormularioCompraMototaxis({ marcas, modelos: modelosCatalogo, pr
     if (modelo) agregarModelo(modelo);
     else setError("Ese modelo ya no está disponible en el catálogo. Búscalo nuevamente.");
   }
+  useEscanerArticulos({
+    buscar: async (codigo) => modelos.filter((modelo) => modelo.codigo.trim().toLocaleLowerCase("es-PE") === codigo.trim().toLocaleLowerCase("es-PE")),
+    codigoDe: (modelo) => modelo.codigo, alEncontrar: agregarModelo, alError: setError,
+  });
 
   function imprimir(datos: Registrada) {
     void imprimirAlEmitir.preparar("TICKET").then((preparada) => imprimirAlEmitir.imprimir(() => documentoDeCompraMototaxi(datos.compra, datos.lineas), preparada))

@@ -1,6 +1,7 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "../nuevo-ingreso-page/nueva-venta-editor.css";
 import "./formulario-compra-repuestos.css";
+import { useEscanerArticulos } from "../../hooks/use-lector-codigo-barras";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, MessageSquareText, Printer, Send } from "lucide-react";
 import { useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { documentoDeCompra } from "../../components/inventario/entrada-stock-detalle/documento-compra";
@@ -42,6 +43,10 @@ function Tarjeta({ paso, id, titulo, extra, children }: { paso: number; id: stri
 export function FormularioCompraRepuestos({ modulo, alCerrar, compraEditada }: Props) {
   const { guardando, error, setError, fecha, setFecha, tipoDocumento, setTipoDocumento, numeroDocumento, setNumeroDocumento,
     proveedor, setProveedorTipoDocumento, observacion, setObservacion, detalles, totalBorrador, guardar } = modulo;
+  useEscanerArticulos({
+    buscar: (codigo) => servicioEntradasStock.buscarProductos(codigo),
+    codigoDe: (producto) => producto.codigoInterno, alEncontrar: modulo.seleccionarProductoCompra, alError: setError,
+  });
   const formulario = useRef<HTMLFormElement>(null);
   const alertas = useAlertas();
   const imprimirAlEmitir = useImprimirAlEmitir(alertas);

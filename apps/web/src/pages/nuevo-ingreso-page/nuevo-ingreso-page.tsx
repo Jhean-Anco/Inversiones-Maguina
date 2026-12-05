@@ -54,7 +54,7 @@ export function NuevoIngresoPage({ tipoVenta = "REPUESTOS", permisos = [] }: { t
   const [mostrarCobranza, setMostrarCobranza] = useState(false);
   const [errorCobro, setErrorCobro] = useState("");
   const [cobranzaContadoRegistradaId, setCobranzaContadoRegistradaId] = useState<string | null>(null);
-  const catalogo = useNuevoIngresoCatalogo(venta);
+  const catalogo = useNuevoIngresoCatalogo(venta, tipoVenta);
   const { buscarProductoConEnter } = catalogo;
   const altaRepuesto = useAltaRapidaRepuesto({ busqueda: venta.busqueda, alCrear: (producto) => { venta.agregarProducto(producto); venta.setBusqueda(""); }, alError: venta.setError });
   const transferencia = useNuevoIngresoTransferencia({

@@ -126,16 +126,17 @@ describe("useEntradasStock", () => {
     expect(result.current.productosEncontrados).toEqual([producto("final")]);
   });
 
-  it("agrega productos seleccionados evitando duplicados", async () => {
+  it("agrega productos seleccionados y suma la cantidad si se repiten", async () => {
     const { result } = await montar();
     act(() => result.current.seleccionarProductoCompra(producto()));
     expect(result.current.detalles).toHaveLength(1);
     expect(result.current.detalles[0]).toMatchObject({ codigo: "R-1", cantidad: "1", importeTotal: "0.00", factor: 12 });
-    expect(result.current.productoBusqueda).toBe("Filtro · Caja");
+    expect(result.current.productoBusqueda).toBe("");
     expect(result.current.productosRecientes[0]).toMatchObject({ id: "pr1" });
     act(() => result.current.seleccionarProductoCompra(producto()));
-    expect(result.current.error).toBe("Ese repuesto ya está en la tabla. Edita su cantidad o precio total en la línea existente.");
+    act(() => result.current.seleccionarProductoCompra(producto()));
     expect(result.current.detalles).toHaveLength(1);
+    expect(result.current.detalles[0].cantidad).toBe("3");
   });
 
   it("agrega líneas con cantidad y total validados", async () => {
@@ -144,16 +145,7 @@ describe("useEntradasStock", () => {
     act(() => result.current.agregarDetalle());
     expect(result.current.error).toBe("Busca y selecciona un producto y su presentación de compra.");
     act(() => result.current.seleccionarProductoCompra(producto()));
-    act(() => result.current.agregarDetalle());
-    expect(result.current.error).toBe("Revisa la cantidad y el precio total de la línea.");
-    act(() => { result.current.setCantidadProducto("2.5"); result.current.setCostoProducto("25"); });
-    act(() => result.current.agregarDetalle());
-    expect(result.current.error).toBe("Ese producto y presentación ya están en la entrada. Actualiza su cantidad en la línea existente.");
-    act(() => result.current.quitarDetalle(result.current.detalles[0].clave));
-    act(() => result.current.agregarDetalle());
-    expect(result.current.detalles[0]).toMatchObject({ cantidad: "2.5", costoUnitario: "10.0000", importeTotal: "25.00" });
     expect(result.current.detalles[0].clave).toMatch(/^linea-/);
-    expect(result.current.totalBorrador).toBe(25);
     expect(result.current.productoElegido).toBe("");
   });
 

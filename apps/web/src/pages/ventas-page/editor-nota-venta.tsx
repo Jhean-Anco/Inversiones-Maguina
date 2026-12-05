@@ -1,6 +1,7 @@
 import { BotonAgregarServicio } from "../../components/servicios/use-selector-servicio";
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "./nota-ajuste.css";
+import { useEscanerNotaVenta } from "./use-escaner-nota-venta";
 import { useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, MessageSquareText, Plus, Printer, Send, X } from "lucide-react";
 import { NotificacionFlotante, useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
@@ -29,6 +30,7 @@ export function EditorNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar, onGua
   /** Celular y tablet: datos y resumen en dos pantallas; se guarda sin imprimir (se imprime desde el listado). */
   const soloEmitir = useViewportProfile() !== "laptop";
   const edicion = useEditarNotaVenta(ingresoId, (mensaje) => onGuardada(soloEmitir ? `${mensaje} Puedes imprimirla desde el listado.` : mensaje));
+  useEscanerNotaVenta(edicion, esMototaxi, () => setModificada(true));
   const [paso, setPaso] = useState<1 | 2>(1);
   const verDatos = !soloEmitir || paso === 1;
   const verResumen = !soloEmitir || paso === 2;

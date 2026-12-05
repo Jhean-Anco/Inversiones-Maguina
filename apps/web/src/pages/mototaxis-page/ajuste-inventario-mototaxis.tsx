@@ -1,5 +1,6 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "../movimientos-stock-page/formulario-ajuste-repuestos.css";
+import { useEscanerArticulos } from "../../hooks/use-lector-codigo-barras";
 import { ArrowLeft, ArrowRight, ChevronDown, MessageSquareText, Plus, Save, Search } from "lucide-react";
 import { MAX_RESULTADOS_CATALOGO, useCatalogoRecientes } from "../../components/catalogo/use-catalogo-recientes";
 import { MOTIVOS_AJUSTE } from "../../hooks/use-movimientos-stock";
@@ -104,12 +105,18 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
 
   function elegir(modelo: ModeloMototaxi) {
     setBusqueda(""); setError("");
-    setLineas((actuales) => actuales.some((linea) => linea.id === modelo.id) ? actuales : [...actuales, {
+    setLineas((actuales) => actuales.some((linea) => linea.id === modelo.id)
+      ? actuales.map((linea) => linea.id === modelo.id ? { ...linea, cantidad: String((Number(linea.cantidad) || 0) + 1) } : linea)
+      : [...actuales, {
       id: modelo.id, nombre: nombreModelo(modelo.marca, modelo.nombre, modelo.version), detalle: modelo.codigo, unidad: "und.",
       actual: modelo.stockDisponible, saldoReferencia: String(modelo.stockDisponible), tipo: "INGRESO", cantidad: "",
     }]);
     recientes.registrar({ id: modelo.id, nombre: nombreModelo(modelo.marca, modelo.nombre, modelo.version), codigo: modelo.codigo, detalle: modelo.categoriaVehicular });
   }
+  useEscanerArticulos({
+    buscar: async (codigo) => modelos.filter((modelo) => modelo.codigo.trim().toLocaleLowerCase("es-PE") === codigo.trim().toLocaleLowerCase("es-PE")),
+    codigoDe: (modelo) => modelo.codigo, alEncontrar: elegir, alError: setError,
+  });
   const cambiarLinea = (id: string, cambios: Partial<Pick<LineaAjuste, "tipo" | "cantidad">>) => setLineas((actuales) => actuales.map((linea) => linea.id === id ? { ...linea, ...cambios } : linea));
   const quitarLinea = (id: string) => setLineas((actuales) => actuales.filter((linea) => linea.id !== id));
 

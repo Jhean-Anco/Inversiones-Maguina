@@ -5,6 +5,7 @@ import { tamanioTablaInicial } from "../components/ui/listado-maestro/paginacion
 import { servicioEntradasStock, type DatosEntradaStock, type EntradaStock, type FiltroEstadoPagoEntrada, type PaginaEntradasStock, type ProductoParaCompra } from "../services/inventario/entradas-stock.service";
 import { useProveedorEntradaStock } from "./use-proveedor-entrada-stock";
 import { useCatalogoRecientes, type CatalogoReciente, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../components/catalogo/use-catalogo-recientes";
+import { numeroCantidad } from "../utilidades/cantidad";
 
 type DetalleBorrador = { clave: string; productoId: string; presentacionId: string; codigo: string; nombre: string; presentacion: string; unidad: string; cantidad: string; costoUnitario: string; importeTotal: string; factor: number };
 type PagoBorrador = { clave: string; cuentaFinancieraId: string; medioPago: string; importe: string };
@@ -88,16 +89,16 @@ export function useEntradasStock(alGuardarse?: () => void) {
   }
 
   function seleccionarProductoCompra(producto: ProductoParaCompra) {
-    if (detalles.some((fila) => fila.productoId === producto.productoId && fila.presentacionId === producto.presentacionId)) {
-      setError("Ese repuesto ya está en la tabla. Edita su cantidad o precio total en la línea existente.");
-      setProductoBusqueda(""); setProductosEncontrados([]); setProductoElegido("");
-      return;
-    }
-    setDetalles((actuales) => [...actuales, { clave: claveLocal(), productoId: producto.productoId, presentacionId: producto.presentacionId, codigo: producto.codigoInterno, nombre: producto.nombre, presentacion: producto.presentacion, unidad: producto.unidadMedida, cantidad: "1", costoUnitario: "0.0000", importeTotal: "0.00", factor: Number(producto.factorAUnidadBase) }]);
+    const mismaLinea = (fila: DetalleBorrador) => fila.productoId === producto.productoId && fila.presentacionId === producto.presentacionId;
+    setDetalles((actuales) => actuales.some(mismaLinea)
+      ? actuales.map((fila) => {
+        if (!mismaLinea(fila)) return fila;
+        const cantidad = Number((numeroCantidad(fila.cantidad) + 1).toFixed(3));
+        return { ...fila, cantidad: String(cantidad), importeTotal: (Number(fila.costoUnitario) * cantidad).toFixed(2) };
+      })
+      : [...actuales, { clave: claveLocal(), productoId: producto.productoId, presentacionId: producto.presentacionId, codigo: producto.codigoInterno, nombre: producto.nombre, presentacion: producto.presentacion, unidad: producto.unidadMedida, cantidad: "1", costoUnitario: "0.0000", importeTotal: "0.00", factor: Number(producto.factorAUnidadBase) }]);
     catalogoRecienteRepuestos.registrar({ id: producto.presentacionId, nombre: producto.nombre, codigo: producto.codigoInterno, detalle: producto.presentacion });
-    setProductoElegido(producto.presentacionId);
-    setProductoBusqueda(`${producto.nombre} · ${producto.presentacion}`);
-    setProductosEncontrados((actuales) => actuales.length ? actuales : [producto]);
+    setProductoElegido(""); setProductoBusqueda(""); setProductosEncontrados([]);
     setError(""); setCantidadProducto("1"); setCostoProducto("");
   }
   async function seleccionarProductoReciente(reciente: CatalogoReciente) {
