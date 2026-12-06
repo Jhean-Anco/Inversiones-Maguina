@@ -178,7 +178,7 @@ export function CotizacionEditor({ productos, buscandoProductos, productosRecien
             <div className="os-buscador">
               <label className="os-buscador-campo">
                 <Search aria-hidden="true" size={18} strokeWidth={2} />
-                <input value={busquedaProducto} onChange={(evento) => onBusquedaProductoChange(evento.target.value)} placeholder="Buscar repuesto por nombre o código…" aria-label="Buscar repuestos para la cotización" autoComplete="off" />
+                <input value={busquedaProducto} onChange={(evento) => onBusquedaProductoChange(evento.target.value)} onKeyDown={(evento) => { if (evento.key === "Enter") evento.preventDefault(); }} placeholder="Buscar repuesto por nombre o código…" aria-label="Buscar repuestos para la cotización" autoComplete="off" />
               </label>
               {consulta ? <div className="os-resultados" aria-live="polite">
                 {consulta.length < MIN_CARACTERES_BUSQUEDA_CATALOGO ? <p className="os-resultados-estado">Escribe al menos cuatro caracteres para buscar en inventario.</p>

@@ -1,8 +1,12 @@
 import { Plus, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { DetalleDocumentoGuia } from "../../services/ingresos.service";
+import { servicioIngresos, type DetalleDocumentoGuia } from "../../services/ingresos.service";
+import { useEscanerArticulos } from "../../hooks/use-lector-codigo-barras";
+import { numeroCantidad } from "../../utilidades/cantidad";
 import { evitarEnvioBusqueda, SeccionGuia } from "./campos-guia";
 import { propsEntradaCantidad } from "../../utilidades/cantidad";
+
+const mismoCodigo = (a: string | null | undefined, b: string) => (a ?? "").trim().toLocaleLowerCase("es-PE") === b.trim().toLocaleLowerCase("es-PE");
 
 const formatoCantidad = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
 
@@ -16,6 +20,25 @@ type Props = {
 export function BienesGuia({ bienes, cantidades, alCambiarCantidad }: Props) {
   const [busqueda, setBusqueda] = useState("");
   const seleccionados = bienes.filter((bien) => cantidades[bien.id] !== undefined);
+  const [errorEscaneo, setErrorEscaneo] = useState("");
+  // Cada lectura suma una unidad del bien del comprobante (sin superar la cantidad vendida).
+  useEscanerArticulos({
+    buscar: async (codigo) => {
+      const directos = bienes.filter((bien) => mismoCodigo(bien.codigo, codigo));
+      if (directos.length) return directos;
+      const productos = await servicioIngresos.buscarProductos(codigo, false, true);
+      return bienes.filter((bien) => bien.tipo === "PRODUCTO" && productos.some((producto) => mismoCodigo(bien.codigo, producto.codigo)));
+    },
+    codigoDe: (bien) => bien.codigo,
+    alEncontrar: (bien) => {
+      const maximo = numeroCantidad(bien.cantidad);
+      const actual = cantidades[bien.id] === undefined ? 0 : numeroCantidad(cantidades[bien.id]);
+      if (actual >= maximo) { setErrorEscaneo(`Ya se trasladan todas las unidades de ${bien.descripcion} del comprobante.`); return; }
+      setErrorEscaneo("");
+      alCambiarCantidad(bien.id, String(Number(Math.min(actual + 1, maximo).toFixed(3))));
+    },
+    alError: (mensaje) => setErrorEscaneo(mensaje.replace("ningún artículo", "ningún bien del comprobante")),
+  });
   const disponibles = useMemo(() => {
     const consulta = busqueda.trim().toLocaleLowerCase("es-PE");
     return bienes.filter((bien) => cantidades[bien.id] === undefined && bien.descripcion.toLocaleLowerCase("es-PE").includes(consulta));
@@ -40,6 +63,7 @@ export function BienesGuia({ bienes, cantidades, alCambiarCantidad }: Props) {
           </button>)}
         </div> : busqueda.trim() && <p className="os-resultados-estado"><strong>No encontramos «{busqueda.trim()}» en el comprobante</strong>Prueba con otro nombre.</p>}
       </div>
+      {errorEscaneo && <p className="os-resultados-estado" role="alert"><strong>{errorEscaneo}</strong></p>}
 
       {seleccionados.length ? <div className="os-lineas" role="table" aria-label="Bienes a trasladar">
         <div className="os-lineas-cabecera" role="row"><span role="columnheader">DESCRIPCIÓN</span><span role="columnheader">EN COMPROBANTE</span><span role="columnheader">A TRASLADAR</span><span role="columnheader" aria-label="Quitar" /></div>

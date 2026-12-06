@@ -32,7 +32,7 @@ describe("useNuevoIngresoCatalogo", () => {
     expect(varios.agregarProducto).not.toHaveBeenCalled();
   });
 
-  it("lee códigos rápidos, elimina el valor insertado y deja la búsqueda manual si no hay una coincidencia única", async () => {
+  it("lee códigos rápidos, elimina el valor insertado y avisa sin tocar el buscador si no hay una coincidencia única", async () => {
     const ingreso = venta();
     mocks.buscarProductos.mockResolvedValueOnce([producto]).mockResolvedValueOnce([]);
     renderHook(() => useNuevoIngresoCatalogo(ingreso));
@@ -53,7 +53,8 @@ describe("useNuevoIngresoCatalogo", () => {
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
       await Promise.resolve();
     });
-    expect(ingreso.setBusqueda).toHaveBeenCalledWith("XYZ987");
+    expect(ingreso.setBusqueda).not.toHaveBeenCalled();
+    expect(ingreso.setError).toHaveBeenCalledWith("No se encontró ningún artículo con el código XYZ987.");
     input.remove();
   });
 

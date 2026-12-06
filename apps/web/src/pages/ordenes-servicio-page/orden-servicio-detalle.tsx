@@ -115,7 +115,7 @@ export function OrdenServicioDetalle({
       <div className="os-buscador">
         <label className="os-buscador-campo">
           <Search aria-hidden="true" size={18} strokeWidth={2} />
-          <input value={busqueda} onChange={(evento) => onBusqueda(evento.target.value)} placeholder="Buscar repuesto por nombre o código…" aria-label="Buscar repuestos para la orden" autoComplete="off" />
+          <input value={busqueda} onChange={(evento) => onBusqueda(evento.target.value)} onKeyDown={(evento) => { if (evento.key === "Enter") evento.preventDefault(); }} placeholder="Buscar repuesto por nombre o código…" aria-label="Buscar repuestos para la orden" autoComplete="off" />
         </label>
         {consulta ? (
           <div className="os-resultados" aria-live="polite">

@@ -65,7 +65,7 @@ export function useEditarNotaVenta(ingresoId: string, onGuardada: (mensaje: stri
   }
 
   return {
-    nota, formulario, cargando, guardando, error, requiereDevolucion, devolucionConfirmada, setDevolucionConfirmada,
+    nota, formulario, cargando, guardando, error, setError, requiereDevolucion, devolucionConfirmada, setDevolucionConfirmada,
     total: formulario ? totalEdicion(formulario.lineas) : 0, hoy: fechaHoy(), recargar: cargar, cambiar, cambiarLinea, quitarLinea, agregarLinea, guardar,
   };
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEscanerArticulos } from "../../hooks/use-lector-codigo-barras";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { servicioIngresos, type ClienteRegistrado, type OrdenServicio, type ProductoParaIngreso } from "../../services/ingresos.service";
@@ -70,6 +71,10 @@ export function OrdenesServicioPage({ puedeCrear }: { puedeCrear: boolean }) {
   const lineasForm = useOrdenServicioLineas({ setBusquedaProducto, setProductos });
   const altaRepuesto = useAltaRapidaRepuesto({ busqueda: busquedaProducto, alCrear: (producto) => lineasForm.agregarProducto(producto), alError: (mensaje) => lineasForm.setErrorServicio(mensaje) });
   const { lineas, setLineas, errorServicio, setErrorServicio, agregarProducto, agregarProductoReciente, productosRecientes, agregarServicio, actualizarLinea } = lineasForm;
+  useEscanerArticulos({
+    buscar: (codigo) => servicioIngresos.buscarProductos(codigo, false, true),
+    codigoDe: (producto) => producto.codigo, alEncontrar: agregarProducto, alError: setErrorServicio, activo: enFormulario,
+  });
   const [vehiculo, setVehiculo] = useState({ placa: "", diagnostico: "" });
   const [motivo, setMotivo] = useState("");
   const [adelanto, setAdelanto] = useState("0.00");

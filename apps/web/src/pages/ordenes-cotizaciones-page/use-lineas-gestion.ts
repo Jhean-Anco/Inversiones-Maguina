@@ -26,7 +26,9 @@ export function useLineasGestion({ setError }: UseLineasGestionProps) {
 
   function agregarProducto(producto: ProductoParaIngreso) {
     catalogoRecienteRepuestos.registrar({ id: producto.presentacionId, nombre: producto.nombre, codigo: producto.codigo, detalle: producto.presentacion });
-    setLineas((anteriores) => [...anteriores, { tipo: "PRODUCTO", presentacionId: producto.presentacionId, cantidad: "1", descuento: "0", afectacionIgv: producto.afectacionIgv, precioUnitario: producto.precio, nombreVisible: `${producto.nombre} · ${producto.presentacion}` }]);
+    setLineas((anteriores) => anteriores.some((linea) => linea.tipo === "PRODUCTO" && linea.presentacionId === producto.presentacionId)
+      ? anteriores.map((linea) => linea.tipo === "PRODUCTO" && linea.presentacionId === producto.presentacionId ? { ...linea, cantidad: String(Number((numeroCantidad(linea.cantidad) + 1).toFixed(3))) } : linea)
+      : [...anteriores, { tipo: "PRODUCTO", presentacionId: producto.presentacionId, cantidad: "1", descuento: "0", afectacionIgv: producto.afectacionIgv, precioUnitario: producto.precio, nombreVisible: `${producto.nombre} · ${producto.presentacion}` }]);
     setBusquedaProducto(""); setProductos([]);
   }
 

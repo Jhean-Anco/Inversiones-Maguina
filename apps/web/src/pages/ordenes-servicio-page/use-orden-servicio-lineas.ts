@@ -4,7 +4,7 @@ import type { ProductoParaIngreso } from "../../services/ingresos.service";
 import type { LineaOrden } from "./types";
 import { servicioIngresos } from "../../services/ingresos.service";
 import { useCatalogoRecientes, type CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
-import { cantidadPositivaValida } from "../../utilidades/cantidad";
+import { cantidadPositivaValida, numeroCantidad } from "../../utilidades/cantidad";
 
 type UseOrdenServicioLineasProps = {
   setBusquedaProducto: (valor: string) => void;
@@ -31,7 +31,9 @@ export function useOrdenServicioLineas({ setBusquedaProducto, setProductos }: Us
       return;
     }
     catalogoRecienteRepuestos.registrar({ id: producto.presentacionId, nombre: producto.nombre, codigo: producto.codigo, detalle: producto.presentacion });
-    setLineas((actuales) => [...actuales, {
+    setLineas((actuales) => actuales.some((linea) => linea.tipo === "PRODUCTO" && linea.presentacionId === producto.presentacionId)
+      ? actuales.map((linea) => linea.tipo === "PRODUCTO" && linea.presentacionId === producto.presentacionId ? { ...linea, cantidad: String(Number((numeroCantidad(linea.cantidad) + 1).toFixed(3))) } : linea)
+      : [...actuales, {
       tipo: "PRODUCTO",
       presentacionId: producto.presentacionId,
       cantidad: "1",

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { numeroCantidad } from "../utilidades/cantidad";
 import { useNavigate } from "react-router-dom";
 import { ErrorApi } from "../services/api-cliente";
 import { tamanioTablaInicial } from "../components/ui/listado-maestro/paginacion-responsive";
@@ -81,7 +82,9 @@ export function useMovimientosStock() {
   function cerrarModal() { if (!guardando) { setModalAbierto(false); setError(""); } }
   function elegirProducto(producto: ProductoParaAjuste) {
     setProductoBusqueda(""); setProductosEncontrados([]); setError("");
-    setLineas((actuales) => actuales.some((linea) => linea.id === producto.id) ? actuales : [...actuales, {
+    setLineas((actuales) => actuales.some((linea) => linea.id === producto.id)
+      ? actuales.map((linea) => linea.id === producto.id ? { ...linea, cantidad: String(Number((numeroCantidad(linea.cantidad) + 1).toFixed(3))) } : linea)
+      : [...actuales, {
       id: producto.id, nombre: producto.nombre, detalle: producto.marca, unidad: producto.unidad,
       actual: Number(producto.cantidadActual), saldoReferencia: producto.cantidadActual, tipo: "INGRESO", cantidad: "",
     }]);
