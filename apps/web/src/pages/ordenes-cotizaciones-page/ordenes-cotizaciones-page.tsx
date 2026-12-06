@@ -1,4 +1,5 @@
 import { NotificacionFlotante, useAlertas } from "../../components/ui/notificacion-flotante/notificacion-flotante";
+import { useEscanerArticulos } from "../../hooks/use-lector-codigo-barras";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -49,6 +50,10 @@ export function OrdenesCotizacionesPage({ puedeCrear }: { modo: "COTIZACIONES"; 
   const [clienteInicialEdicionId, setClienteInicialEdicionId] = useState<string | null>(null);
   const [clienteInicialEdicionNombre, setClienteInicialEdicionNombre] = useState<string | null>(null);
   const [confirmarDescarteCotizacion, setConfirmarDescarteCotizacion] = useState(false);
+  useEscanerArticulos({
+    buscar: (codigo) => servicioIngresos.buscarProductos(codigo, false, true),
+    codigoDe: (producto) => producto.codigo, alEncontrar: lineasGestion.agregarProducto, alError: setError, activo: mostrarFormulario,
+  });
   const [observacion, setObservacion] = useState("");
   const [fechaEmisionCotizacion, setFechaEmisionCotizacion] = useState(hoy);
   const [vigenteHasta, setVigenteHasta] = useState(() => sumarDias(hoy(), 15));

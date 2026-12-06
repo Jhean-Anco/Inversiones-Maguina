@@ -64,6 +64,7 @@ describe("ajuste de inventario de mototaxis", () => {
     await user.selectOptions(screen.getByLabelText("Tipo de ajuste de TVS King"), "RETIRO");
     await user.type(screen.getByLabelText("Cantidad de TVS King"), "3");
     await user.selectOptions(screen.getByLabelText("Tipo de ajuste de Bajaj RE 2026"), "CONTEO");
+    await user.clear(screen.getByLabelText("Total contado de Bajaj RE 2026"));
     await user.type(screen.getByLabelText("Total contado de Bajaj RE 2026"), "1");
     await user.click(screen.getByRole("button", { name: "Registrar ajuste" }));
     await waitFor(() => expect(mocks.crearLote).toHaveBeenCalledWith(expect.objectContaining({ lineas: [

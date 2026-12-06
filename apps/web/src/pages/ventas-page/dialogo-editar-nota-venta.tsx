@@ -1,4 +1,5 @@
 import { BotonAgregarServicio } from "../../components/servicios/use-selector-servicio";
+import { useEscanerNotaVenta } from "./use-escaner-nota-venta";
 import { Dialogo } from "../../components/ui/dialogo/dialogo";
 import { NotificacionFlotante } from "../../components/ui/notificacion-flotante/notificacion-flotante";
 import { lineaDeServicio, lineaDesdeMototaxi, lineaDesdeProducto } from "../../domain/ingresos/edicion-nota-venta";
@@ -19,6 +20,7 @@ type Props = { ingresoId: string; codigo: string; esMototaxi: boolean; onCerrar:
 
 export function DialogoEditarNotaVenta({ ingresoId, codigo, esMototaxi, onCerrar, onGuardada }: Props) {
   const edicion = useEditarNotaVenta(ingresoId, onGuardada);
+  useEscanerNotaVenta(edicion, esMototaxi);
   const { nota, formulario } = edicion;
   const bloqueada = Boolean(nota && !nota.editable);
 

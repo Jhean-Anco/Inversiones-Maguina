@@ -1,5 +1,7 @@
 import "../ordenes-servicio-page/orden-servicio-editor.css";
 import "./formulario-ajuste-repuestos.css";
+import { useEscanerArticulos } from "../../hooks/use-lector-codigo-barras";
+import { servicioMovimientosStock } from "../../services/inventario/movimientos-stock.service";
 import { ArrowLeft, ArrowRight, ChevronDown, MessageSquareText, Plus, Save, Search } from "lucide-react";
 import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { MAX_RESULTADOS_CATALOGO, MIN_CARACTERES_BUSQUEDA_CATALOGO } from "../../components/catalogo/use-catalogo-recientes";
@@ -23,6 +25,10 @@ export function FormularioAjusteRepuestos({ modulo }: { modulo: ModuloMovimiento
   const { cerrarModal, guardando, error, setError, guardar, productoBusqueda, setProductoBusqueda, productosEncontrados, buscandoProductos,
     elegirProducto, productosRecientes, elegirProductoReciente, lineas, cambiarLinea, quitarLinea,
     motivo, setMotivo, observacion, setObservacion } = modulo;
+  useEscanerArticulos({
+    buscar: (codigo) => servicioMovimientosStock.buscarProductos(codigo),
+    codigoDe: (producto) => producto.codigo, alEncontrar: modulo.elegirProducto, alError: setError,
+  });
   const formulario = useRef<HTMLFormElement>(null);
   const firma = JSON.stringify({ lineas: lineas.map(({ id, tipo, cantidad }) => ({ id, tipo, cantidad })), motivo, observacion });
   const cancelar = useConfirmarCancelacionFormulario(formulario, cerrarModal, "el ajuste de inventario", firma);
