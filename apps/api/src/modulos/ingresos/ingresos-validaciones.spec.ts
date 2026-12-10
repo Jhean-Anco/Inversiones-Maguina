@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, test } from "node:test";
 import { BadRequestException, ConflictException } from "@nestjs/common";
-import { ServicioIngresos } from "./ingresos.service";
+import { correoValido, ServicioIngresos } from "./ingresos.service";
 import { analizarEstadoComprobante, validarElegibilidadReintento } from "./comprobante-emision.util";
 
 // Estas pruebas no tocan PostgreSQL: cada validación falla antes de la primera consulta.
@@ -11,6 +11,18 @@ const usuarioId = randomUUID();
 // @magina/database carga el .env local sin sobrescribir; se fija el régimen para que la prueba sea determinista.
 process.env.REGIMEN_TRIBUTARIO = "NRUS";
 const entornoOriginal = { ...process.env };
+
+describe("correoValido", () => {
+  test("valida separadores, dominio y espacios sin regex vulnerable", () => {
+    assert.equal(correoValido("ana@example.com"), true);
+    assert.equal(correoValido("ana@sub.example.com"), true);
+    assert.equal(correoValido("@example.com"), false);
+    assert.equal(correoValido("ana@@example.com"), false);
+    assert.equal(correoValido("ana@example"), false);
+    assert.equal(correoValido("ana@.com"), false);
+    assert.equal(correoValido("ana @example.com"), false);
+  });
+});
 
 afterEach(() => {
   for (const clave of ["REGIMEN_TRIBUTARIO", "NUBEFACT_RUTA", "NUBEFACT_TOKEN"]) {

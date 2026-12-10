@@ -241,6 +241,13 @@ export function texto(
     throw new BadRequestException(`${campo} no es válido.`);
   return valor.trim() || null;
 }
+export function correoValido(correo: string) {
+  const separador = correo.indexOf("@");
+  if (separador <= 0 || separador !== correo.lastIndexOf("@") || /\s/.test(correo)) return false;
+  const dominio = correo.slice(separador + 1);
+  const punto = dominio.indexOf(".");
+  return punto > 0 && punto < dominio.length - 1;
+}
 export function numero(
   valor: unknown,
   campo: string,
@@ -5891,7 +5898,7 @@ export class ServicioIngresos {
     );
     const contactoNombre = texto(datos.contactoNombre, "El contacto", 180);
     const correo = texto(datos.correo, "El correo", 254);
-    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))
+    if (correo && !correoValido(correo))
       throw new BadRequestException("Ingresa un correo válido.");
     const telefono = texto(datos.telefono, "El teléfono", 30);
     if (telefono && !/^[+()\d .-]{6,30}$/.test(telefono))
@@ -6178,7 +6185,7 @@ export class ServicioIngresos {
     );
     const contactoNombre = texto(datos.contactoNombre, "El contacto", 180);
     const correo = texto(datos.correo, "El correo", 254);
-    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))
+    if (correo && !correoValido(correo))
       throw new BadRequestException("Ingresa un correo válido.");
     const telefono = texto(datos.telefono, "El teléfono", 30);
     if (telefono && !/^[+()\d .-]{6,30}$/.test(telefono))
