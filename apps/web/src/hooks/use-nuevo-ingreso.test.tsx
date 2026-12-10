@@ -56,7 +56,7 @@ describe("useNuevoIngreso", () => {
     await waitFor(() => expect(mocks.estadoNubefact).toHaveBeenCalled());
     act(() => result.current.agregarMototaxi(mototaxi()));
     act(() => result.current.agregarMototaxi(mototaxi()));
-    expect(result.current.lineas[0]).toMatchObject({ tipo: "MOTOTAXI", cantidad: "2" });
+    expect(result.current.lineas).toMatchObject([{ tipo: "MOTOTAXI", cantidad: "1" }, { tipo: "MOTOTAXI", cantidad: "1" }]);
     act(() => result.current.agregarMototaxi(mototaxi()));
     expect(result.current.error).toContain("supera el saldo disponible");
 

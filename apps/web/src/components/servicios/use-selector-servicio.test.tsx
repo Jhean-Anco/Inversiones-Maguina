@@ -60,7 +60,7 @@ describe("BotonAgregarServicio", () => {
     expect((screen.getByLabelText(/Nombre del servicio/) as HTMLInputElement).value).toBe("Soldadura de chasis");
     await user.type(screen.getByLabelText(/Precio sugerido/), "45");
     await user.click(screen.getByRole("button", { name: "Crear servicio" }));
-    await waitFor(() => expect(mocks.crear).toHaveBeenCalledWith({ nombre: "Soldadura de chasis", descripcion: null, precio: "45.00", afectacionIgv: "GRAVADO" }));
+    await waitFor(() => expect(mocks.crear).toHaveBeenCalledWith({ nombre: "Soldadura de chasis", descripcion: null, precio: "45.00", afectacionIgv: "EXONERADO" }));
     expect(alAgregar).toHaveBeenCalledWith({ descripcion: "Soldadura de chasis", precio: "45.00", afectacionIgv: "GRAVADO" });
   });
 

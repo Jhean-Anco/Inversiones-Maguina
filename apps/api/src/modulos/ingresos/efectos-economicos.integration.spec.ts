@@ -1,3 +1,4 @@
+import { fichasMototaxi } from "../../pruebas/contexto-postgres";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
@@ -437,17 +438,20 @@ describe("anulación de boletas", () => {
 
   test("mototaxis: devuelve el stock del modelo y libera la garantía; un reclamo la bloquea", async () => {
     const cuenta = await crearCuenta("EFECTIVO");
-    const marca = await servicioMototaxis.crearMarca({ nombre: `QA Moto Efectos ${sufijo}` });
+    const marca = await servicioMototaxis.crearMarca({ nombre: `QA ME ${sufijo}` });
     marcasMototaxi.push(marca.id);
     const modelo = await servicioMototaxis.crearModelo({ marcaId: marca.id, nombre: `Efectos ${sufijo}`, version: "V1" });
     modelosMototaxi.push(modelo.id);
     await servicioMototaxis.crearAjusteInventario({ modeloId: modelo.id, cantidadContada: 5, motivo: "Conteo inicial QA" }, usuarioId);
     await servicioMototaxis.actualizarPrecioVentaModelo(modelo.id, { precioVenta: "150.00" }, usuarioId);
     const disponibles = async () => (await servicio.buscarMototaxisVenta(`Efectos ${sufijo}`))[0]?.stockDisponible;
-    const moto = (tipo: "BOLETA" | "NOTA_VENTA", cantidad: number) => {
+    const moto = async (tipo: "BOLETA" | "NOTA_VENTA", cantidad: number) => {
+      const lineas: Record<string, unknown>[] = [];
+      if (tipo === "NOTA_VENTA") lineas.push({ cantidad });
+      else for (const ficha of fichasMototaxi(cantidad)) lineas.push({ cantidad: 1, mototaxiUnidadId: (await servicioMototaxis.registrarFichaExistente(modelo.id, { ...ficha, costoAdquisicion: 100 }, usuarioId)).id });
       simularNubefact(() => aceptada());
       return servicio.crear({ idempotencyKey: clave(), fecha: hoy, tipoComprobante: tipo, clienteId: natural.id, medioPago: "EFECTIVO",
-        detalles: [{ tipo: "MOTOTAXI", mototaxiModeloId: modelo.id, cantidad, precioUnitario: "150.00", afectacionIgv: "GRAVADO" }] }, usuarioId);
+        detalles: lineas.map((linea) => ({ tipo: "MOTOTAXI", mototaxiModeloId: modelo.id, precioUnitario: "150.00", afectacionIgv: "GRAVADO", ...linea })) }, usuarioId);
     };
     const boleta = await moto("BOLETA", 2);
     await cobrar(boleta.id, 300, cuenta);
@@ -681,6 +685,8 @@ after(async () => {
     await db.delete(esquema.preciosModelosMototaxis).where(inArray(esquema.preciosModelosMototaxis.modeloId, modelosMototaxi));
     await db.delete(esquema.movimientosModelosMototaxis).where(inArray(esquema.movimientosModelosMototaxis.modeloId, modelosMototaxi));
     await db.delete(esquema.ajustesInventarioMototaxis).where(inArray(esquema.ajustesInventarioMototaxis.modeloId, modelosMototaxi));
+    await db.delete(esquema.movimientosMototaxis).where(inArray(esquema.movimientosMototaxis.unidadId, db.select({ id: esquema.unidadesMototaxis.id }).from(esquema.unidadesMototaxis).where(inArray(esquema.unidadesMototaxis.modeloId, modelosMototaxi))));
+    await db.delete(esquema.unidadesMototaxis).where(inArray(esquema.unidadesMototaxis.modeloId, modelosMototaxi));
     await db.delete(esquema.modelosMototaxis).where(inArray(esquema.modelosMototaxis.id, modelosMototaxi));
   }
   if (marcasMototaxi.length) await db.delete(esquema.marcasProductos).where(inArray(esquema.marcasProductos.id, marcasMototaxi));

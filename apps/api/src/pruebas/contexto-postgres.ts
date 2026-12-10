@@ -45,6 +45,15 @@ export function rucAleatorio(prefijo: "10" | "15" | "17" | "20" = "20") {
   return `${base}${resto === 10 ? 0 : resto === 11 ? 1 : resto}`;
 }
 
+/** Fichas sintéticas (serie y motor únicos) para comprar mototaxis en las pruebas. */
+export function fichasMototaxi(cantidad: number, extra: Record<string, unknown> = {}) {
+  return Array.from({ length: cantidad }, () => {
+    const sufijo = randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
+    return { vin: `QAV${sufijo}`, numeroMotor: `QAM${sufijo}`, anioModelo: 2027, color: "Azul", categoriaVehicular: "L5", formulaRodante: "3X2",
+      combustible: "GLP/Gasolina", torque: "HT", carroceria: "Trimoto pasajeros", ...extra };
+  });
+}
+
 export type UsuarioPrueba = { id: string; personaId: string; nombreUsuario: string; correo: string; contrasena: string };
 
 /**

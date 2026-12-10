@@ -7,11 +7,13 @@ export type ProductoParaIngreso = {
   presentacion: string; unidadCodigo: string; unidad: string; factorAUnidadBase: string; precio: string; stockBase: string;
   listaPrecioCodigo: string; listaPrecioNombre: string; tramos?: TramoPrecio[];
 };
-export type MototaxiParaIngreso = { mototaxiModeloId: string; codigo: string; marca: string; modelo: string; version: string | null; precioVenta: string | null; stockDisponible: number };
+export type MototaxiParaIngreso = { mototaxiModeloId: string; codigo: string; marca: string; modelo: string; version: string | null; precioVenta: string | null; stockDisponible: number; categoriaVehicular?: string; combustible?: string | null; carroceria?: string | null };
+/** Mototaxi física disponible, con la ficha que se imprime en el comprobante. */
+export type UnidadVendible = { id: string; vin: string; numeroMotor: string; anioModelo: number; color: string; categoriaVehicular: string; formulaRodante: string; combustible: string; torque: string; carroceria: string };
 export type LineaIngreso =
   | { tipo: "PRODUCTO"; presentacionId: string; cantidad: string; descuento: string; afectacionIgv: "GRAVADO" | "EXONERADO" | "INAFECTO"; precioUnitario?: string; listaPrecioCodigo?: string; precioEsperado?: string }
   | { tipo: "SERVICIO"; descripcion: string; cantidad: string; precioUnitario: string; descuento: string; afectacionIgv: "GRAVADO" | "EXONERADO" | "INAFECTO" }
-  | { tipo: "MOTOTAXI"; mototaxiModeloId: string; cantidad: string; precioUnitario: string; descuento: string; afectacionIgv: "GRAVADO" | "EXONERADO" | "INAFECTO" };
+  | { tipo: "MOTOTAXI"; mototaxiModeloId: string; mototaxiUnidadId?: string; cantidad: string; precioUnitario: string; descuento: string; afectacionIgv: "GRAVADO" | "EXONERADO" | "INAFECTO" };
 export type DatosNuevoIngreso = {
   idempotencyKey: string; fecha: string; tipoComprobante: "BOLETA" | "FACTURA" | "NOTA_VENTA"; ordenServicioId?: string; cotizacionId?: string; clienteId?: string; clienteDireccion?: string; clienteTipoDocumento?: string; clienteNumeroDocumento?: string; clienteNombre?: string;
   medioPago: string; condicionPago?: "CONTADO" | "CREDITO"; importePagoInicial?: string; fechaVencimientoPago?: string; cuotasPago?: { cuota: number; fechaDePago: string; importe: string }[]; observacion?: string; detalles: LineaIngreso[];
@@ -111,6 +113,7 @@ export const servicioIngresos = {
   buscarProductos(busqueda: string, catalogo = false, escaneo = false, paraVenta = false) {
     return solicitarApi<ProductoParaIngreso[]>(`/ingresos/productos?busqueda=${encodeURIComponent(busqueda)}&limite=10${catalogo ? "&catalogo=1" : ""}${escaneo ? "&escaneo=1" : ""}${paraVenta ? "&paraVenta=1" : ""}`);
   },
+  unidadesMototaxi(modeloId: string) { return solicitarApi<UnidadVendible[]>(`/ingresos/mototaxis/${encodeURIComponent(modeloId)}/unidades`); },
   buscarMototaxis(busqueda: string) { return solicitarApi<MototaxiParaIngreso[]>(`/ingresos/mototaxis?busqueda=${encodeURIComponent(busqueda)}`); },
   buscarClientes(busqueda: string) {
     return solicitarApi<ClienteRegistrado[]>(`/ingresos/clientes?busqueda=${encodeURIComponent(busqueda)}`);

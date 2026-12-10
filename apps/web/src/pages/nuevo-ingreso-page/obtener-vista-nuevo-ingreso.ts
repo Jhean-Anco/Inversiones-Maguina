@@ -10,7 +10,6 @@ export function obtenerVistaNuevoIngreso(venta: Venta, numeraciones: Numeracione
   const esBoleta = venta.tipoComprobante === "BOLETA";
   const esFactura = venta.tipoComprobante === "FACTURA";
   const esNotaVenta = venta.tipoComprobante === "NOTA_VENTA";
-  const mostrarAfectacionIgv = esFactura || esBoleta && venta.estadoNubefact?.regimenTributario !== "NRUS";
   const presentacionComprobante = {
     clase: esBoleta ? "comprobante-boleta" : esFactura ? "comprobante-factura" : "comprobante-nota-venta",
     titulo: esBoleta ? "BOLETA DE VENTA" : esFactura ? "FACTURA DE VENTA" : "NOTA DE VENTA",
@@ -32,7 +31,7 @@ export function obtenerVistaNuevoIngreso(venta: Venta, numeraciones: Numeracione
   const consultaCatalogo = venta.busqueda.trim();
 
   return {
-    esBoleta, esFactura, esNotaVenta, mostrarAfectacionIgv, presentacionComprobante,
+    esBoleta, esFactura, esNotaVenta, presentacionComprobante,
     nombreCliente, numeroDocumento, tipoDocumento,
     identificacionFacturaPendiente, identificacionBoletaPendiente,
     identificacionComprobantePendiente: identificacionFacturaPendiente || identificacionBoletaPendiente,

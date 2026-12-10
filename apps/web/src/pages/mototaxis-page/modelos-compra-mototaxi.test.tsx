@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogoReciente } from "../../components/catalogo/use-catalogo-recientes";
 import type { ModeloMototaxi } from "../../services/mototaxis.service";
+import { fichaInicial } from "../../domain/mototaxis/ficha-unidad";
 import { ModelosCompraMototaxi, type LineaCompraMototaxi } from "./modelos-compra-mototaxi";
 
 const modelo: ModeloMototaxi = {
@@ -15,7 +16,7 @@ const modelo: ModeloMototaxi = {
   especificacionesAdicionales: null, activo: true,
 };
 const modeloSinVersion: ModeloMototaxi = { ...modelo, id: "modelo-2", codigo: "Y-NULL", marca: "Yamaha", nombre: "Cargo", version: null };
-const linea: LineaCompraMototaxi = { clave: "linea-1", modeloId: modelo.id, cantidad: "2", costoUnitario: "3500", porcentajeGarantia: "70", mesesGarantia: "12" };
+const linea: LineaCompraMototaxi = { clave: "linea-1", modeloId: modelo.id, cantidad: "2", costoUnitario: "3500", porcentajeGarantia: "70", mesesGarantia: "12", unidades: [fichaInicial(), fichaInicial()] };
 const nombreModelo = (id: string) => id === modelo.id ? "Honda Cargo 200" : `Modelo ${id}`;
 const renderModelos = (overrides: Partial<ComponentProps<typeof ModelosCompraMototaxi>> = {}) => {
   const props = {
@@ -26,14 +27,14 @@ const renderModelos = (overrides: Partial<ComponentProps<typeof ModelosCompraMot
 };
 
 describe("ModelosCompraMototaxi", () => {
-  it("muestra recientes vacíos y pide cuatro caracteres antes de buscar", async () => {
+  it("muestra recientes vacíos y pide dos letras antes de buscar", async () => {
     const { props, rerender } = renderModelos();
     expect(screen.getByText("Aún no has seleccionado modelos.")).toBeTruthy();
     expect(screen.getByText("Agrega el primer modelo")).toBeTruthy();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar modelos para comprar" }), { target: { value: "Hon" } });
-    expect(props.alBuscar).toHaveBeenLastCalledWith("Hon");
-    rerender(<ModelosCompraMototaxi {...props} busqueda="Hon" />);
-    expect(screen.getByText("Escribe al menos cuatro caracteres para buscar en el catálogo.")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar modelos para comprar" }), { target: { value: "H" } });
+    expect(props.alBuscar).toHaveBeenLastCalledWith("H");
+    rerender(<ModelosCompraMototaxi {...props} busqueda="H" />);
+    expect(screen.getByText("Escribe al menos dos letras para buscar en el catálogo.")).toBeTruthy();
   });
 
   it("filtra modelos, evita enviar el formulario con Enter y permite elegir uno", async () => {
@@ -72,6 +73,8 @@ describe("ModelosCompraMototaxi", () => {
     fireEvent.change(screen.getByRole("spinbutton", { name: "Costo unitario de Honda Cargo 200" }), { target: { value: "4000" } });
     expect(props.alCambiar).toHaveBeenNthCalledWith(1, "linea-1", { cantidad: "3" });
     expect(props.alCambiar).toHaveBeenNthCalledWith(2, "linea-1", { costoUnitario: "4000" });
+    fireEvent.change(screen.getByLabelText("Serie de Honda Cargo 200 · unidad 2 de 2"), { target: { value: "mcg1" } });
+    expect(props.alCambiar).toHaveBeenNthCalledWith(3, "linea-1", { unidades: [fichaInicial(), { ...fichaInicial(), vin: "MCG1" }] });
     fireEvent.click(screen.getByRole("button", { name: "Quitar Honda Cargo 200" }));
     expect(props.alQuitar).toHaveBeenCalledWith("linea-1");
   });

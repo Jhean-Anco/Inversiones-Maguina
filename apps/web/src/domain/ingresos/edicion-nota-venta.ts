@@ -33,11 +33,11 @@ export function lineaDesdeProducto(clave: string, producto: ProductoParaIngreso)
 
 export function lineaDesdeMototaxi(clave: string, mototaxi: MototaxiParaIngreso): LineaEdicion {
   return { clave, tipo: "MOTOTAXI", mototaxiModeloId: mototaxi.mototaxiModeloId, descripcion: [mototaxi.marca, mototaxi.modelo, mototaxi.version].filter(Boolean).join(" "), detalle: null,
-    cantidad: "1", precio: precioVisible(mototaxi.precioVenta ?? "0"), descuento: "0.00", afectacionIgv: "GRAVADO", bloqueo: null };
+    cantidad: "1", precio: precioVisible(mototaxi.precioVenta ?? "0"), descuento: "0.00", afectacionIgv: "EXONERADO", bloqueo: null };
 }
 
 export function lineaDeServicio(clave: string, datos?: ServicioElegido): LineaEdicion {
-  return { clave, tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", detalle: null, cantidad: "1", precio: datos?.precio ?? "0.00", descuento: "0.00", afectacionIgv: datos?.afectacionIgv ?? "GRAVADO", bloqueo: null };
+  return { clave, tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", detalle: null, cantidad: "1", precio: datos?.precio ?? "0.00", descuento: "0.00", afectacionIgv: datos?.afectacionIgv ?? "EXONERADO", bloqueo: null };
 }
 
 export const importeLineaEdicion = (linea: LineaEdicion) => importeLinea(numeroCantidad(linea.cantidad), Number(linea.precio) || 0, Number(linea.descuento) || 0);

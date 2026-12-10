@@ -66,7 +66,7 @@ export function useOrdenServicioLineas({ setBusquedaProducto, setProductos }: Us
     const indiceNuevo = lineas.length;
     setLineas((actuales) => [...actuales, {
       tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", nombreVisible: datos?.descripcion ?? "", cantidad: "1",
-      precioUnitario: datos?.precio ?? "", descuento: "0", afectacionIgv: datos?.afectacionIgv ?? "GRAVADO",
+      precioUnitario: datos?.precio ?? "", descuento: "0", afectacionIgv: datos?.afectacionIgv ?? "EXONERADO",
     }]);
     setErrorServicio("");
     window.requestAnimationFrame(() => {

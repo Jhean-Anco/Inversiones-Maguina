@@ -19,7 +19,7 @@ export function FormularioServicio({ servicio, nombreInicial = "", alCerrar, alG
   const [nombre, setNombre] = useState(servicio?.nombre ?? nombreInicial.trim());
   const [descripcion, setDescripcion] = useState(servicio?.descripcion ?? "");
   const [precio, setPrecio] = useState(servicio ? Number(servicio.precio).toFixed(2) : "");
-  const [afectacionIgv, setAfectacionIgv] = useState<AfectacionServicio>(servicio?.afectacionIgv ?? "GRAVADO");
+  const afectacionIgv: AfectacionServicio = servicio?.afectacionIgv ?? "EXONERADO";
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const formulario = useRef<HTMLFormElement>(null);
@@ -53,11 +53,6 @@ export function FormularioServicio({ servicio, nombreInicial = "", alCerrar, alG
           </Campo>
           <Campo id="servicio-precio" etiqueta="Precio sugerido (S/)" requerido ayuda="Se puede ajustar en cada venta, cotización u orden.">
             {(p) => <input {...p} type="number" required min="0" step="0.01" inputMode="decimal" placeholder="Ej. 25.00" value={precio} onChange={(e) => setPrecio(e.target.value)} />}
-          </Campo>
-          <Campo id="servicio-igv" etiqueta="Operación IGV" requerido tipo="select">
-            {(p) => <select {...p} value={afectacionIgv} onChange={(e) => setAfectacionIgv(e.target.value as AfectacionServicio)}>
-              <option value="GRAVADO">Gravado</option><option value="EXONERADO">Exonerado</option><option value="INAFECTO">Inafecto</option>
-            </select>}
           </Campo>
           <Campo id="servicio-descripcion" etiqueta="Descripción" opcional completo tipo="area">
             {(p) => <textarea {...p} maxLength={500} placeholder="Ej. Incluye mano de obra y revisión de filtro; no incluye el aceite." value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />}

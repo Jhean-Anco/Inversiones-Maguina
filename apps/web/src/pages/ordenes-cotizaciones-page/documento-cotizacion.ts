@@ -9,7 +9,7 @@ import { calcularTotalesCotizacion, importeLineaCotizacion } from "./gestion-uti
  * `clienteNombre` permite imprimir con el cliente recién elegido antes de que el listado se actualice.
  */
 export async function documentoDeCotizacion(cotizacion: Cotizacion, clienteNombre?: string | null): Promise<DocumentoImprimible> {
-  const { total } = calcularTotalesCotizacion(cotizacion.detalles, cotizacion.aplicaIgv);
+  const { total } = calcularTotalesCotizacion(cotizacion.detalles);
   return documentoInterno({
     tipo: "COTIZACION", titulo: "COTIZACIÓN", codigo: cotizacion.codigo, fecha: cotizacion.fecha, vencimiento: cotizacion.vigenteHasta,
     contraparte: clienteNombre?.trim() || cotizacion.clienteNombre?.trim() || "Clientes varios",
@@ -17,7 +17,6 @@ export async function documentoDeCotizacion(cotizacion: Cotizacion, clienteNombr
       const cantidad = numeroCantidad(linea.cantidad as string | number | undefined) || 1;
       return { descripcion: String(linea.nombreVisible ?? linea.descripcion ?? "Repuesto"), cantidad, precioUnitario: Number(linea.precioUnitario ?? 0), descuento: Number(linea.descuento ?? 0), total: importeLineaCotizacion(linea) };
     }),
-    // Sin desglose de IGV: la cotización solo muestra el total.
     importes: { total },
     observacion: cotizacion.observacion,
     leyenda: "",

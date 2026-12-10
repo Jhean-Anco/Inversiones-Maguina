@@ -12,7 +12,6 @@ describe("obtenerVistaNuevoIngreso", () => {
   it("ordena productos antes de servicios y marca identificación requerida en boletas de monto alto", () => {
     const resultado = obtenerVistaNuevoIngreso(venta(), null, null, null);
     expect(resultado.esBoleta).toBe(true);
-    expect(resultado.mostrarAfectacionIgv).toBe(true);
     expect(resultado.identificacionBoletaPendiente).toBe(true);
     expect(resultado.identificacionComprobantePendiente).toBe(true);
     expect(resultado.cantidadTotal).toBe(3);
@@ -37,14 +36,13 @@ describe("obtenerVistaNuevoIngreso", () => {
     expect(obtenerVistaNuevoIngreso(factura, null, null, "v1").cobranzaContadoPendiente).toBe(false);
   });
 
-  it("presenta nota de venta y excluye IGV y cobranza al venir de una orden", () => {
+  it("presenta nota de venta y excluye la cobranza al venir de una orden", () => {
     const nota = venta({ tipoComprobante: "NOTA_VENTA", estadoNubefact: { regimenTributario: "NRUS" }, exito: {
       id: "v2", codigo: "NV1", tipoComprobante: "NOTA_VENTA", archivos: { guardados: [{ tipo: "HTML", ruta: "/nota.html" }] },
     } });
     const orden = { id: "os1" } as never;
     const resultado = obtenerVistaNuevoIngreso(nota, { NOTA_VENTA: { codigo: "NV1" } } as never, orden, null);
     expect(resultado.esNotaVenta).toBe(true);
-    expect(resultado.mostrarAfectacionIgv).toBe(false);
     expect(resultado.presentacionComprobante.titulo).toBe("NOTA DE VENTA");
     expect(resultado.numeracionActual).toBe("NV1");
     expect(resultado.enlaceNotaVenta).toBe("/nota.html");

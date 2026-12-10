@@ -93,9 +93,6 @@ export function ProductoFormulario({ catalogos, producto, error, alCerrar, alGua
         <Campo id="producto-stock-minimo" etiqueta="Stock mínimo para alertas" requerido ayuda={`En ${codigoBase}; 0 desactiva la alerta.`}>
           {(p) => <input {...p} type="number" min="0" step="0.001" value={formulario.stockMinimo} onChange={(event) => formulario.setStockMinimo(event.target.value)} inputMode="decimal" required />}
         </Campo>
-        <Campo id="producto-igv" etiqueta="Afectación del IGV" requerido tipo="select" ayuda="Se envía con el comprobante electrónico.">
-          {(p) => <select {...p} value={formulario.afectacionIgv} onChange={(event) => formulario.setAfectacionIgv(event.target.value as "GRAVADO" | "EXONERADO" | "INAFECTO")}><option value="GRAVADO">Gravado con IGV</option><option value="EXONERADO">Exonerado</option><option value="INAFECTO">Inafecto</option></select>}
-        </Campo>
       </TarjetaFormulario>
 
       <TarjetaFormulario paso={3} titulo="Unidad de compra y venta" descripcion="El repuesto usa la unidad seleccionada." columnas={1}>

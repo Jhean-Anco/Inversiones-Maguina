@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, test } from "node:test";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
-import { ContextoPostgres, dniAleatorio, fechaHoyPeru, rucAleatorio, sumarDias } from "../../pruebas/contexto-postgres";
+import { fichasMototaxi, ContextoPostgres, dniAleatorio, fechaHoyPeru, rucAleatorio, sumarDias } from "../../pruebas/contexto-postgres";
 import { ServicioMototaxis } from "./mototaxis.service";
 import { moverSaldoModelo } from "./inventario-modelos";
 
@@ -43,7 +43,7 @@ function datosCompra(proveedorPersonaId: string, modeloId: string, extra: Record
   return {
     proveedorPersonaId, fecha: hoy, documentoTipo: "FACTURA", documentoNumero: `F001-${randomUUID().slice(0, 6)}`,
     importePagoInicial: 9000, cuentaFinancieraId: cuentaEfectivoId,
-    detalles: [{ modeloId, cantidad: 2, costoUnitario: 4500 }],
+    detalles: [{ modeloId, cantidad: 2, costoUnitario: 4500, unidades: fichasMototaxi(2) }],
     ...extra,
   };
 }
@@ -279,6 +279,16 @@ describe("compras de mototaxis", () => {
       [{ ...base, detalles: [{ modeloId: modelo.id, cantidad: 1, costoUnitario: 0 }] }, /costo unitario/],
       [{ ...base, detalles: [{ modeloId: modelo.id, cantidad: 2_000_000, costoUnitario: 999_999_999 }] }, /máximo permitido/],
       [{ ...base, importePagoInicial: 1 }, /Distribuye el total/],
+      [{ ...base, importePagoInicial: 101, detalles: [{ modeloId: modelo.id, cantidad: 101, costoUnitario: 1 }] }, /hasta 100 mototaxis/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: undefined }] }, /ficha de cada mototaxi de la línea 1/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: fichasMototaxi(1) }] }, /ficha de cada mototaxi/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: [null, null] }] }, /Completa la ficha de la mototaxi 1/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: fichasMototaxi(2, { torque: " " }) }] }, /Ingresa el torque/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: fichasMototaxi(2, { vin: "X".repeat(41) }) }] }, /hasta 40 caracteres/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: fichasMototaxi(2, { anioModelo: 1980 }) }] }, /Ingresa el año/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: fichasMototaxi(2, { vin: "IGUAL" }) }] }, /serie IGUAL está repetido/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: fichasMototaxi(2, { numeroMotor: "IGUAL" }) }] }, /motor IGUAL está repetido/],
+      [{ ...base, detalles: [{ ...base.detalles[0], unidades: fichasMototaxi(2, { carroceria: "C".repeat(120) }) }] }, /Abrevia la carrocería/],
     ] as const) {
       await assert.rejects(servicio.crearCompra(entrada, usuarioId), esBadRequest(patron), JSON.stringify(entrada).slice(0, 120));
     }
@@ -296,7 +306,7 @@ describe("compras de mototaxis", () => {
         { importePagado: 5000, medioPago: "EFECTIVO", cuentaFinancieraId: cuentaEfectivoId },
         { importePagado: 4000, medioPago: "TRANSFERENCIA", cuentaFinancieraId: cuentaBancoId },
       ],
-      detalles: [{ modeloId: modelo.id, cantidad: "2", costoUnitario: "4500", porcentajeGarantia: 70, mesesGarantia: 1 }],
+      detalles: [{ modeloId: modelo.id, cantidad: "2", costoUnitario: "4500", porcentajeGarantia: 70, mesesGarantia: 1, unidades: fichasMototaxi(2) }],
     });
     const compra = await servicio.crearCompra(datos, usuarioId);
     assert.equal(compra.total, "9000.00");
@@ -365,6 +375,33 @@ describe("compras de mototaxis", () => {
     assert.equal(registrado.importePagado, "9000.00");
     assert.equal((await servicio.aplicarPagoCompra(compra.id, pago, usuarioId)).id, registrado.id);
     await assert.rejects(servicio.aplicarPagoCompra(compra.id, { ...pago, importePagado: 1 }, usuarioId), esConflicto);
+  });
+});
+
+describe("ficha de cada mototaxi", () => {
+  test("la compra guarda la ficha y rechaza series o motores ya registrados", async () => {
+    const proveedor = await crearProveedorRuc();
+    const modelo = await crearModelo();
+    const [a, b] = fichasMototaxi(2);
+    const compra = (unidades: unknown[]) => servicio.crearCompra(datosCompra(proveedor.id, modelo.id, { detalles: [{ modeloId: modelo.id, cantidad: 2, costoUnitario: 4500, unidades }] }), usuarioId);
+    await compra([a, b]);
+    const { items } = await servicio.listarUnidades({ busqueda: a.vin });
+    assert.deepEqual([items.length, items[0].numeroMotor, items[0].anioModelo, items[0].color, items[0].costoAdquisicion], [1, a.numeroMotor, 2027, "AZUL", "4500.00"]);
+    await assert.rejects(compra([{ ...a, numeroMotor: "OTRO1" }, fichasMototaxi(1)[0]]), esConflicto);
+    await assert.rejects(compra([{ ...fichasMototaxi(1)[0], numeroMotor: a.numeroMotor }, fichasMototaxi(1)[0]]), /El motor .* ya está registrado/);
+    assert.equal((await servicio.obtenerReconteoModelo(modelo.id)).cantidadSistema, 2);
+  });
+
+  test("una existencia antigua recibe su ficha sin alterar el saldo", async () => {
+    const modelo = await crearModelo();
+    await servicio.crearAjusteInventario({ modeloId: modelo.id, cantidadContada: 1, motivo: "Conteo" }, usuarioId);
+    const [ficha, otra] = fichasMototaxi(2);
+    await assert.rejects(servicio.registrarFichaExistente("x", ficha, usuarioId), esBadRequest(/modelo/));
+    await assert.rejects(servicio.registrarFichaExistente(modelo.id, ficha, usuarioId), esBadRequest(/costo de compra/));
+    await assert.rejects(servicio.registrarFichaExistente(randomUUID(), { ...ficha, costoAdquisicion: 10 }, usuarioId), esNoEncontrado);
+    await servicio.registrarFichaExistente(modelo.id, { ...ficha, costoAdquisicion: 4000 }, usuarioId);
+    assert.equal((await servicio.obtenerReconteoModelo(modelo.id)).cantidadSistema, 1);
+    await assert.rejects(servicio.registrarFichaExistente(modelo.id, { ...otra, costoAdquisicion: 4000 }, usuarioId), /ya tienen su ficha/);
   });
 });
 

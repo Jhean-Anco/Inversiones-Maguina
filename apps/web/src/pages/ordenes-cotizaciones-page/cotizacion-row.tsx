@@ -63,7 +63,7 @@ export function CotizacionRow({ cotizacion, estado, mensajeWhatsApp, mostrarMenu
       <span className={`${c.status} ${tono.caja}`} title={detalleEstado[estado]}><i className={`h-[7px] w-[7px] rounded-full ${tono.punto}`} aria-hidden="true" />{etiquetasEstadoCotizacion[grupo]}</span>
       {documentoPendiente && <small className={`block ${c.pending}`}>Documento pendiente</small>}
     </td>
-    <td className={`${c.number} ${c.total}`}><strong className="block">{formatoSoles.format(calcularTotalesCotizacion(cotizacion.detalles, cotizacion.aplicaIgv).total)}</strong></td>
+    <td className={`${c.number} ${c.total}`}><strong className="block">{formatoSoles.format(calcularTotalesCotizacion(cotizacion.detalles).total)}</strong></td>
     <td className="whitespace-nowrap"><div className={c.rowActions}>
       {puedeEditar && <AccionIcono accion="editar" etiqueta={`Editar cotización ${cotizacion.codigo}`} confirmacion={{ titulo: "¿Editar esta cotización?", descripcion: `Vas a abrir ${cotizacion.codigo} para revisar sus datos. Los cambios se aplicarán al guardarlos.`, etiquetaCancelar: "Volver al listado", etiquetaConfirmar: "Sí, editar cotización" }} onClick={onEditar} />}
       <MenuImpresion codigo={cotizacion.codigo} etiqueta={`Imprimir cotización ${cotizacion.codigo}`} tono="neutral" obtener={documentoImprimible} />

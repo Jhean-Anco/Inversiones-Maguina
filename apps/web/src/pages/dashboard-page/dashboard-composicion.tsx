@@ -61,7 +61,7 @@ export function MapaVentasChart({ teselas, soles }: { teselas: TeselaVenta[]; so
       <div className="h-[290px] mobile-portrait:h-[250px]" role="img" aria-label={`Composición de las ventas: ${teselas.map((tesela) => `${tesela.nombre} ${tesela.porcentaje.toFixed(0)}%`).join(", ")}`}>
         <ResponsiveContainer width="100%" height="100%">
           <Treemap data={datos} dataKey="size" nameKey="name" isAnimationActive={false} content={<Tesela porcentajes={porcentajes} />}>
-            <Tooltip contentStyle={estiloTooltip} formatter={(valor) => [soles(Number(valor)), "Ventas sin IGV"]} />
+            <Tooltip contentStyle={estiloTooltip} formatter={(valor) => [soles(Number(valor)), "Ventas"]} />
           </Treemap>
         </ResponsiveContainer>
       </div>

@@ -1443,6 +1443,13 @@
       "when": 1796071003835,
       "tag": "0205_datos_maestros_mayusculas",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1796915607779,
+      "tag": "0206_ficha_unidad_mototaxi",
+      "breakpoints": true
     }
   ]
 }

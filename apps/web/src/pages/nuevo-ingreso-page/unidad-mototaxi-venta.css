@@ -1,0 +1,243 @@
+/* Mototaxi física de una línea de venta: elegirla, ver su ficha o registrarla. */
+.venta-moto {
+  border-bottom: 1px solid #edf1f5;
+}
+.venta-moto:last-child {
+  border-bottom: 0;
+}
+.venta-moto > .os-linea {
+  border-bottom: 0;
+}
+.venta-moto .os-linea-cantidad input {
+  border-color: transparent;
+  background: #f3f6f9;
+}
+.venta-unidad {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+.venta-unidad-ayuda {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--os-tinta-suave);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.venta-unidad-ayuda > svg,
+.venta-unidad-ayuda .os-contador {
+  flex: none;
+}
+.venta-unidad-ayuda .os-contador {
+  align-self: center;
+  color: var(--os-tinta-tenue);
+  font-weight: 500;
+}
+.venta-unidad-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--os-tinta-suave);
+  font-size: 12px;
+  font-weight: 600;
+}
+.venta-unidad-color i {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border: 1px solid #0002;
+  border-radius: 50%;
+}
+
+/* Mototaxis disponibles */
+.venta-unidad-opciones {
+  display: grid;
+  max-height: 232px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  padding: 2px;
+  overflow-y: auto;
+}
+.venta-unidad-opciones button {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--os-borde-fuerte);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--os-tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.venta-unidad-opciones button:hover {
+  border-color: var(--os-foco);
+  background: #f3f9fd;
+}
+.venta-unidad button:focus-visible {
+  outline: 3px solid #2878b955;
+  outline-offset: 1px;
+}
+.venta-unidad-opciones strong {
+  max-width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.venta-unidad-opciones small {
+  color: var(--os-tinta-tenue);
+  font-size: 11.5px;
+}
+
+/* Mototaxi elegida */
+.venta-unidad-elegida {
+  overflow: hidden;
+  border: 1px solid #b3d8c4;
+  border-radius: 12px;
+  background: #fbfefc;
+}
+.venta-unidad-elegida header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #d8ebe0;
+  background: #eef8f2;
+  color: var(--os-tinta);
+  font-size: 13px;
+}
+.venta-unidad-elegida header strong {
+  overflow-wrap: anywhere;
+}
+.venta-unidad-lista {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1b5e40;
+  font-size: 12px;
+  font-weight: 700;
+}
+.venta-unidad-elegida header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--os-borde-fuerte);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--os-tinta-suave);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.venta-unidad-elegida dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 12px 14px;
+}
+.venta-unidad-elegida dl > div:last-child {
+  grid-column: span 2;
+}
+.venta-unidad-elegida dt {
+  color: var(--os-tinta-tenue);
+  font-size: 11px;
+}
+.venta-unidad-elegida dd {
+  margin: 2px 0 0;
+  color: var(--os-tinta);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Registro de los datos */
+.venta-unidad-enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #17628b;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.venta-unidad-enlace:hover {
+  text-decoration: underline;
+}
+.venta-unidad-registro {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--os-borde);
+  border-radius: 12px;
+  background: #f7fafc;
+}
+.venta-unidad-registro .ficha-unidad {
+  padding: 0;
+  border: 0;
+}
+.venta-unidad-registro .ficha-unidad legend {
+  display: none;
+}
+.venta-unidad-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+.venta-unidad-pie .os-campo {
+  flex: 0 1 220px;
+  margin-right: auto;
+}
+.venta-unidad-pie .os-campo > input {
+  height: 40px;
+  padding: 0 10px;
+}
+.venta-unidad-pie .os-cancelar,
+.venta-unidad-guardar {
+  width: auto;
+  height: 40px;
+  padding: 0 16px;
+}
+.venta-unidad-guardar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--os-marca);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.venta-unidad-guardar:hover {
+  background: #15395b;
+}
+.venta-unidad-guardar:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 560px) {
+  .venta-unidad-pie > * {
+    width: 100%;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

@@ -47,7 +47,7 @@ export function useLineasGestion({ setError }: UseLineasGestionProps) {
     const servicioIncompleto = lineas.find((linea) => linea.tipo === "SERVICIO" && (!String(linea.descripcion ?? linea.nombreVisible).trim() || !Number.isFinite(numeroCantidad(linea.cantidad)) || numeroCantidad(linea.cantidad) <= 0 || String(linea.precioUnitario).trim() === "" || !Number.isFinite(Number(linea.precioUnitario)) || Number(linea.precioUnitario) < 0));
     if (servicioIncompleto) { setError("Completa la descripción, cantidad y precio del servicio antes de agregar otro."); return; }
     const indice = lineas.length;
-    setLineas((actuales) => [...actuales, { tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", nombreVisible: datos?.descripcion ?? "", cantidad: "1", precioUnitario: datos?.precio ?? "", descuento: "0", afectacionIgv: datos?.afectacionIgv ?? "GRAVADO" }]);
+    setLineas((actuales) => [...actuales, { tipo: "SERVICIO", descripcion: datos?.descripcion ?? "", nombreVisible: datos?.descripcion ?? "", cantidad: "1", precioUnitario: datos?.precio ?? "", descuento: "0", afectacionIgv: datos?.afectacionIgv ?? "EXONERADO" }]);
     setError("");
     window.requestAnimationFrame(() => {
       const campo = document.getElementById(`cotizacion-servicio-descripcion-${indice}`) as HTMLInputElement | null;

@@ -7,7 +7,7 @@ import type { ProductoParaIngreso, MototaxiParaIngreso } from "../../services/in
 
 function venta(overrides: Record<string, unknown> = {}) {
   return {
-    busqueda: "", setBusqueda: vi.fn(), buscando: false, resultados: [], productosRecientes: [], agregarProducto: vi.fn(), agregarProductoReciente: vi.fn(),
+    lineas: [], busqueda: "", setBusqueda: vi.fn(), buscando: false, resultados: [], productosRecientes: [], agregarProducto: vi.fn(), agregarProductoReciente: vi.fn(),
     busquedaMototaxi: "", setBusquedaMototaxi: vi.fn(), buscandoMototaxis: false, resultadosMototaxi: [], mototaxisRecientes: [], agregarMototaxi: vi.fn(), agregarMototaxiReciente: vi.fn(),
     ...overrides,
   } as unknown as ReturnType<typeof useNuevoIngreso>;
