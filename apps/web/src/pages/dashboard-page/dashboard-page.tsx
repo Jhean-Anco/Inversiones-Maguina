@@ -74,7 +74,7 @@ export function DashboardPage({ puedeVerIngresos = true, permisos = [] }: { nomb
           </Panel>
         )}
         {datos.mapaVentas.length > 0 && (
-          <Panel rotulo="QUÉ CATEGORÍAS PESAN" titulo="Composición de ventas" descripcion="Ventas sin IGV." columnas={5}>
+          <Panel rotulo="QUÉ CATEGORÍAS PESAN" titulo="Composición de ventas" descripcion="Ventas del período." columnas={5}>
             <MapaVentasChart teselas={datos.mapaVentas} soles={soles} />
           </Panel>
         )}

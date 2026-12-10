@@ -29,7 +29,7 @@ export function FichaRepuesto({ producto, historial, alCerrar, alEditar }: Ident
   const estado = producto.activo ? tonosPill.verde : tonosPill.gris;
   const datos = [
     ["Marca", producto.marca], ["Categoría", producto.categoria], ["Unidad", producto.unidadBase],
-    ["Afectación del IGV", producto.afectacionIgv.toLowerCase()], ...Object.entries(producto.fichaTecnica),
+    ...Object.entries(producto.fichaTecnica),
   ];
   return <DialogoCatalogo titulo="Ficha del repuesto" articulo={producto.nombre} codigo={producto.codigoInterno} alCerrar={alCerrar} acciones={alEditar && <>
     <BotonEditarConfirmacion titulo="¿Editar este repuesto?" descripcion={`Vas a abrir ${producto.nombre} para revisar sus datos. Los cambios solo se aplicarán cuando pulses «Guardar cambios».`} etiquetaCancelar="Volver a la ficha" etiquetaConfirmar="Sí, editar repuesto" onConfirmar={alEditar}><button type="button" className={d.botonSecundario}><Pencil className="size-4" aria-hidden="true" />Editar datos</button></BotonEditarConfirmacion>

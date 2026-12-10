@@ -1,3 +1,4 @@
+import { fichasMototaxi } from "../../pruebas/contexto-postgres";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
@@ -311,14 +312,15 @@ describe("registro y emisión de ventas", () => {
     assert.equal(trama.cancelado, true);
     assert.equal(trama.condiciones_de_pago, "");
     assert.equal(trama.total, 35.5);
-    assert.equal(trama.total_inafecta, 35.5);
+    assert.equal(trama.total_exonerada, 35.5);
+    assert.equal(trama.total_inafecta, "");
     assert.equal(trama.total_gravada, "");
     assert.equal(trama.total_igv, 0);
     assert.equal(trama.observaciones, "Venta QA");
     assert.equal(trama.fecha_de_emision, `${hoy.slice(8, 10)}-${hoy.slice(5, 7)}-${hoy.slice(0, 4)}`);
     assert.equal("cliente_email" in trama, false);
     const items = trama.items as Record<string, unknown>[];
-    assert.deepEqual(items.map((item) => [item.tipo_de_igv, item.unidad_de_medida, item.total]), [[9, unidadCodigo, 20], [9, "ZZ", 15.5]]);
+    assert.deepEqual(items.map((item) => [item.tipo_de_igv, item.unidad_de_medida, item.total]), [[8, unidadCodigo, 20], [8, "ZZ", 15.5]]);
     assert.equal(items[1].codigo, "SERVICIO");
 
     const guardada = await venta(resultado.id);
@@ -407,7 +409,7 @@ describe("registro y emisión de ventas", () => {
     assert.equal(aceptadaConErroresVacios.estado, "EMITIDO");
   });
 
-  test("una factura en régimen general calcula IGV por afectación, descuentos y correo del cliente", async () => {
+  test("una factura sale exonerada y sin IGV en cualquier régimen, con descuentos y correo del cliente", async () => {
     process.env.REGIMEN_TRIBUTARIO = "GENERAL";
     process.env.DESCUENTO_MAXIMO_PORCENTAJE = "50";
     const producto = await crearProducto({ stock: 10 });
@@ -417,7 +419,7 @@ describe("registro y emisión de ventas", () => {
         { tipo: "SERVICIO", descripcion: "Mano de obra", cantidad: 1, precioUnitario: 20, afectacionIgv: "EXONERADO" },
         { tipo: "SERVICIO", descripcion: "Flete", cantidad: 1, precioUnitario: 5, afectacionIgv: "INAFECTO" }] }, usuarioId);
     assert.equal(resultado.estado, "EMITIDO");
-    assert.deepEqual([resultado.subtotal, resultado.igv, resultado.total], ["45.34", "3.66", "49.00"]);
+    assert.deepEqual([resultado.subtotal, resultado.igv, resultado.total], ["49.00", "0.00", "49.00"]);
     const trama = llamadasNubefact[0].cuerpo;
     assert.equal(trama.tipo_de_comprobante, 1);
     assert.equal(trama.cliente_tipo_de_documento, 6);
@@ -426,10 +428,10 @@ describe("registro y emisión de ventas", () => {
     assert.equal(trama.cliente_direccion, "Av. Industrial 456");
     assert.equal(trama.cliente_email, "cliente.qa@example.invalid");
     assert.equal(trama.medio_de_pago, "Transferencia bancaria");
-    assert.deepEqual([trama.total_gravada, trama.total_exonerada, trama.total_inafecta, trama.total_igv, trama.total_descuento], [20.34, 20, 5, 3.66, 5.08]);
+    assert.deepEqual([trama.total_gravada, trama.total_exonerada, trama.total_inafecta, trama.total_igv, trama.total_descuento], ["", 49, "", 0, 6]);
     const items = trama.items as Record<string, unknown>[];
-    assert.deepEqual(items.map((item) => item.tipo_de_igv), [1, 8, 9]);
-    assert.equal(items[0].valor_unitario, Number((10 / 1.18).toFixed(10)));
+    assert.deepEqual(items.map((item) => [item.tipo_de_igv, item.igv]), [[8, 0], [8, 0], [8, 0]]);
+    assert.equal(items[0].valor_unitario, 10);
     assert.equal(items[1].descuento, "");
     assert.equal(await stock(producto.productoId), 7);
 
@@ -522,8 +524,11 @@ describe("registro y emisión de ventas", () => {
     const modelo = await servicioMototaxis.crearModelo({ marcaId: marca.id, nombre: `Modelo ${sufijo}`, version: "V1" });
     modelosMototaxi.push(modelo.id);
     await servicioMototaxis.crearAjusteInventario({ modeloId: modelo.id, cantidadContada: 2, motivo: "Conteo inicial QA" }, usuarioId);
+    let unidadId = "";
     const datos = (precio = "150.00") => ({ idempotencyKey: clave(), fecha: hoy, tipoComprobante: "BOLETA", clienteId: natural.id, medioPago: "EFECTIVO",
-      detalles: [{ tipo: "MOTOTAXI", mototaxiModeloId: modelo.id, cantidad: 1, precioUnitario: precio, afectacionIgv: "GRAVADO" }] });
+      detalles: [{ tipo: "MOTOTAXI", mototaxiModeloId: modelo.id, mototaxiUnidadId: unidadId, cantidad: 1, precioUnitario: precio, afectacionIgv: "GRAVADO" }] });
+    const [ficha] = fichasMototaxi(1);
+    unidadId = (await servicioMototaxis.registrarFichaExistente(modelo.id, { ...ficha, costoAdquisicion: 100 }, usuarioId)).id;
     await rechazaCon(servicio.crear(datos(), usuarioId), BadRequestException, /Configura un precio de venta/);
     await servicioMototaxis.actualizarPrecioVentaModelo(modelo.id, { precioVenta: "150.00" }, usuarioId);
     await rechazaCon(servicio.crear(datos("140.00"), usuarioId), BadRequestException, /cambió. Vuelve a agregar el modelo/);
@@ -532,7 +537,7 @@ describe("registro y emisión de ventas", () => {
     assert.equal(resultado.total, "150.00");
     const items = llamadasNubefact[0].cuerpo.items as Record<string, unknown>[];
     assert.equal(items[0].unidad_de_medida, "NIU");
-    assert.match(String(items[0].descripcion), new RegExp(`Modelo ${sufijo} V1$`));
+    assert.match(String(items[0].descripcion), new RegExp(`MODELO:MODELO ${sufijo} V1, .*SERIE:${ficha.vin}`, "i"));
     assert.equal((await servicio.buscarMototaxisVenta(`Modelo ${sufijo}`))[0]?.stockDisponible, 1);
 
     const motos = await servicio.listarVentas({ tipoVenta: "MOTOTAXIS", busqueda: resultado.codigo });
@@ -922,10 +927,10 @@ describe("notas de crédito y débito", () => {
     assert.equal(credito.archivos.guardados.length, 2);
     const trama = llamadasNubefact[0].cuerpo;
     assert.deepEqual([trama.tipo_de_comprobante, trama.documento_que_se_modifica_tipo, trama.documento_que_se_modifica_serie, trama.tipo_de_nota_de_credito, trama.tipo_de_nota_de_debito, trama.total, trama.total_gravada, trama.total_igv, trama.observaciones, trama.cliente_tipo_de_documento],
-      [3, 2, origen.serie, 5, "", 5, 4.24, 0.76, "Descuento QA", 1]);
-    assert.deepEqual((trama.items as Record<string, unknown>[]).map((item) => [item.tipo_de_igv, item.subtotal, item.igv, item.precio_unitario]), [[1, 4.24, 0.76, 2.5]]);
+      [3, 2, origen.serie, 5, "", 5, "", 0, "Descuento QA", 1]);
+    assert.deepEqual((trama.items as Record<string, unknown>[]).map((item) => [item.tipo_de_igv, item.subtotal, item.igv, item.precio_unitario]), [[8, 5, 0, 2.5]]);
     const [guardada] = await db.select().from(esquema.comprobantesRelacionados).where(eq(esquema.comprobantesRelacionados.id, credito.id));
-    assert.deepEqual([guardada.estado, guardada.total, guardada.subtotal, guardada.igv, guardada.cuentaFinancieraId], ["EMITIDO", "5.00", "4.24", "0.76", cuentaEfectivo]);
+    assert.deepEqual([guardada.estado, guardada.total, guardada.subtotal, guardada.igv, guardada.cuentaFinancieraId], ["EMITIDO", "5.00", "5.00", "0.00", cuentaEfectivo]);
     const detalleNota = await db.select().from(esquema.comprobantesRelacionadosDetalle).where(eq(esquema.comprobantesRelacionadosDetalle.comprobanteRelacionadoId, credito.id));
     assert.deepEqual(detalleNota.map((fila) => fila.ingresoDetalleId), [origen.producto]);
     assert.deepEqual(almacenamiento.llamadas.at(-1), { entidadTipo: "COMPROBANTE_RELACIONADO", entidadId: credito.id, tipoComprobante: "NOTA_CREDITO", codigo: credito.codigoComprobante });
@@ -948,7 +953,7 @@ describe("notas de crédito y débito", () => {
     const debitoNrus = await servicio.emitirNota(origenNrus.id, nota("NOTA_DEBITO", [{ detalleId: origenNrus.producto, monto: "2.00" }]), usuarioId);
     assert.match(debitoNrus.codigoComprobante, new RegExp(`^${origenNrus.serie}-`), "Sin serie de nota de débito se usa la serie del comprobante original.");
     const tramaNrus = llamadasNubefact[0].cuerpo;
-    assert.deepEqual([tramaNrus.total_inafecta, tramaNrus.total_igv, (tramaNrus.items as Record<string, unknown>[])[0].tipo_de_igv], [2, 0, 9]);
+    assert.deepEqual([tramaNrus.total_exonerada, tramaNrus.total_igv, (tramaNrus.items as Record<string, unknown>[])[0].tipo_de_igv], [2, 0, 8]);
 
     const notaHistorica = randomUUID();
     await db.insert(esquema.comprobantesRelacionados).values({ id: notaHistorica, ingresoOrigenId: origen.id, tipoComprobante: "NOTA_CREDITO", codigoMotivo: 1, motivo: "Histórica", fecha: hoy, serie: "BZZ8", numero: 700_000 + Math.floor(Math.random() * 99_999), subtotal: "40.00", igv: "0.00", total: "40.00", estado: "EMITIDO", usuarioId, datosNubefact: { respuesta: {} } });
@@ -1063,6 +1068,8 @@ after(async () => {
     await db.delete(esquema.preciosModelosMototaxis).where(inArray(esquema.preciosModelosMototaxis.modeloId, modelosMototaxi));
     await db.delete(esquema.movimientosModelosMototaxis).where(inArray(esquema.movimientosModelosMototaxis.modeloId, modelosMototaxi));
     await db.delete(esquema.ajustesInventarioMototaxis).where(inArray(esquema.ajustesInventarioMototaxis.modeloId, modelosMototaxi));
+    await db.delete(esquema.movimientosMototaxis).where(inArray(esquema.movimientosMototaxis.unidadId, db.select({ id: esquema.unidadesMototaxis.id }).from(esquema.unidadesMototaxis).where(inArray(esquema.unidadesMototaxis.modeloId, modelosMototaxi))));
+    await db.delete(esquema.unidadesMototaxis).where(inArray(esquema.unidadesMototaxis.modeloId, modelosMototaxi));
     await db.delete(esquema.modelosMototaxis).where(inArray(esquema.modelosMototaxis.id, modelosMototaxi));
   }
   if (marcasMototaxi.length) await db.delete(esquema.marcasProductos).where(inArray(esquema.marcasProductos.id, marcasMototaxi));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { igvIncluido, importeLinea, precioRepuestoEnLinea, subtotalSinIgv, TASA_IGV } from "./importes-venta";
+import { importeLinea, precioRepuestoEnLinea } from "./importes-venta";
 import type { LineaCarrito } from "../../types/nuevo-ingreso";
 import type { ProductoParaIngreso } from "../../services/ingresos.service";
 
@@ -22,10 +22,6 @@ const tramos = [
 ];
 
 describe("importes de venta", () => {
-  it("la tasa de IGV vigente es 18 %", () => {
-    expect(TASA_IGV).toBe(18);
-  });
-
   it("calcula el importe de la línea redondeado a céntimos", () => {
     expect(importeLinea(3, 0.1, 0)).toBe(0.3);
     expect(importeLinea(1.5, 10.005, 0.5)).toBe(14.51);
@@ -34,17 +30,6 @@ describe("importes de venta", () => {
 
   it("nunca devuelve importes negativos cuando el descuento supera al importe", () => {
     expect(importeLinea(1, 10, 15)).toBe(0);
-  });
-
-  it("extrae el IGV incluido en un importe", () => {
-    expect(igvIncluido(118)).toBe(18);
-    expect(igvIncluido(100)).toBe(15.25);
-    expect(igvIncluido(0)).toBe(0);
-  });
-
-  it("calcula el subtotal sin IGV", () => {
-    expect(subtotalSinIgv(100, 15.25)).toBe(84.75);
-    expect(subtotalSinIgv(0.3, 0.1)).toBe(0.2);
   });
 
   describe("precioRepuestoEnLinea", () => {

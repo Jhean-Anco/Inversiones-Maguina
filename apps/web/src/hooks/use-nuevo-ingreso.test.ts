@@ -38,7 +38,7 @@ describe("useNuevoIngreso", () => {
     const { result } = renderHook(() => useNuevoIngreso());
     await waitFor(() => expect(s.estadoNubefact).toHaveBeenCalled());
     expect(result.current).toMatchObject({ tipoComprobante: "BOLETA", medioPago: "EFECTIVO", condicionPago: "CONTADO", lineas: [], estadoNubefact: null });
-    expect(result.current.totales).toEqual({ total: 0, igv: 0, gravada: 0, exonerada: 0, inafecta: 0 });
+    expect(result.current.totales).toEqual({ total: 0 });
     expect(result.current.fechaMinimaComprobante < result.current.fecha).toBe(true);
   });
 
@@ -139,10 +139,10 @@ describe("useNuevoIngreso", () => {
     act(() => result.current.agregarProducto(conTramos));
     expect(result.current.lineas).toHaveLength(1);
     expect(result.current.lineas[0]).toMatchObject({ tipo: "PRODUCTO", cantidad: "2", listaPrecioCodigo: "GENERAL" });
-    expect(result.current.totales).toEqual({ total: 236, igv: 36, gravada: 200, exonerada: 0, inafecta: 0 });
+    expect(result.current.totales).toEqual({ total: 236 });
     act(() => result.current.agregarProducto(producto({ presentacionId: "pr2", tramos: [{ listaCodigo: "MAYOR", listaNombre: "M", precio: "50", cantidadMinima: "1" }], afectacionIgv: "EXONERADO" })));
     expect(result.current.lineas[1]).toMatchObject({ listaPrecioCodigo: "MAYOR" });
-    expect(result.current.totales.exonerada).toBe(50);
+    expect(result.current.totales.total).toBe(286);
     expect(result.current.productosRecientes.map((r) => r.id)).toEqual(["pr2", "pr1"]);
   });
 
@@ -169,7 +169,7 @@ describe("useNuevoIngreso", () => {
     expect(mototaxis.result.current.lineas).toEqual([]);
   });
 
-  it("edita, quita líneas y calcula IGV según comprobante y régimen", async () => {
+  it("edita y quita líneas con el total sin IGV", async () => {
     vi.stubGlobal("crypto", {});
     const { result } = await montar();
     act(() => result.current.agregarServicio());
@@ -178,20 +178,13 @@ describe("useNuevoIngreso", () => {
     act(() => result.current.actualizarLinea(clave, { descripcion: "Afinado", precio: "59", afectacionIgv: "INAFECTO" } as never));
     act(() => result.current.agregarServicio());
     act(() => result.current.actualizarLinea(result.current.lineas[1].clave, { descripcion: "Lavado", precio: "11.8", cantidad: "x" } as never));
-    expect(result.current.totales).toEqual({ total: 59, igv: 0, gravada: 0, exonerada: 0, inafecta: 59 });
+    expect(result.current.totales).toEqual({ total: 59 });
     act(() => result.current.actualizarLinea(result.current.lineas[1].clave, { cantidad: "1" } as never));
-    expect(result.current.totales.igv).toBe(1.8);
+    expect(result.current.totales.total).toBe(70.8);
     act(() => result.current.setTipoComprobante("NOTA_VENTA"));
-    expect(result.current.totales.igv).toBe(0);
+    expect(result.current.totales.total).toBe(70.8);
     act(() => result.current.quitarLinea(clave));
     expect(result.current.lineas).toHaveLength(1);
-  });
-
-  it("no calcula IGV en el Nuevo RUS", async () => {
-    s.estadoNubefact.mockResolvedValue({ ...nubefact, regimenTributario: "NRUS" });
-    const { result } = await montar();
-    act(() => result.current.agregarProducto(producto()));
-    expect(result.current.totales).toMatchObject({ total: 118, igv: 0, gravada: 118 });
   });
 
   it("agrega repuestos recientes actualizados", async () => {
@@ -215,14 +208,13 @@ describe("useNuevoIngreso", () => {
     expect(result.current.error).toBe("Este modelo está sin existencias.");
     act(() => result.current.agregarMototaxi(mototaxi({ version: "2026" })));
     act(() => result.current.agregarMototaxi(mototaxi({ precioVenta: "9500.00" })));
-    expect(result.current.lineas).toHaveLength(1);
-    expect(result.current.lineas[0]).toMatchObject({ cantidad: "2", precio: "9500.00" });
+    expect(result.current.busquedaMototaxi).toBe("");
+    expect(result.current.lineas).toMatchObject([{ cantidad: "1", precio: "9000.00" }, { cantidad: "1", precio: "9500.00" }]);
     act(() => result.current.agregarMototaxi(mototaxi()));
     expect(result.current.error).toBe("La cantidad supera el saldo disponible del modelo.");
     act(() => result.current.agregarMototaxi(mototaxi({ mototaxiModeloId: "m2", stockDisponible: 4 })));
     act(() => result.current.agregarMototaxi(mototaxi({ stockDisponible: 4 })));
-    expect(result.current.lineas).toHaveLength(2);
-    expect(result.current.lineas.find((linea) => linea.tipo === "MOTOTAXI" && linea.mototaxi.mototaxiModeloId === "m1")).toMatchObject({ cantidad: "3" });
+    expect(result.current.lineas.map((linea) => linea.tipo === "MOTOTAXI" && linea.mototaxi.mototaxiModeloId)).toEqual(["m1", "m1", "m2", "m1"]);
     expect(result.current.mototaxisRecientes[0]).toMatchObject({ id: "m1", detalle: "4 disponibles" });
 
     const repuestos = await montar();

@@ -201,9 +201,11 @@ Restricciones e indices declarados:
 | `comprobante_relacionado_id` | `uuid` | NOT NULL | FK | - | comprobantesRelacionados.id |
 | `ingreso_detalle_id` | `uuid` | NOT NULL | FK | - | ingresosDetalle.id |
 | `cantidad` | `numeric` | NOT NULL | - | - | - |
+| `cantidad_devuelta` | `numeric` | NULL | - | - | - |
 | `creadoEn` | `fechaCreacion` | NULL | - | - | - |
 Restricciones e indices declarados:
 
+- CHECK `comprobantes_relacionados_detalle_devuelta_ck`
 - UNIQUE INDEX `comprobantes_relacionados_detalle_unico`
 - INDEX `comprobantes_relacionados_detalle_origen_idx`
 - CHECK `comprobantes_relacionados_detalle_cantidad_ck`
@@ -1292,6 +1294,26 @@ Restricciones e indices declarados:
 - CHECK `series_comprobantes_tipo_ck`
 
 
+### `servicios_catalogo`
+
+| Columna | Tipo declarado | Nulabilidad | Clave | Default | Referencia |
+|---|---|---|---|---|---|
+| `id` | `uuid` | NULL | PK | yes | - |
+| `codigo` | `varchar` | NOT NULL | UNIQUE | - | - |
+| `nombre` | `varchar` | NOT NULL | - | - | - |
+| `descripcion` | `varchar` | NULL | - | - | - |
+| `precio` | `numeric` | NOT NULL | - | - | - |
+| `afectacion_igv` | `varchar` | NOT NULL | - | yes | - |
+| `activo` | `boolean` | NOT NULL | - | yes | - |
+| `creadoEn` | `fechaCreacion` | NULL | - | - | - |
+| `actualizadoEn` | `fechaActualizacion` | NULL | - | - | - |
+Restricciones e indices declarados:
+
+- UNIQUE INDEX `servicios_catalogo_nombre_lower_unico`
+- CHECK `servicios_catalogo_precio_ck`
+- CHECK `servicios_catalogo_afectacion_ck`
+
+
 ### `tipos_contacto`
 
 | Columna | Tipo declarado | Nulabilidad | Clave | Default | Referencia |
@@ -1401,6 +1423,11 @@ Restricciones e indices declarados:
 | `numero_chasis` | `varchar` | NULL | - | - | - |
 | `anio_modelo` | `integer` | NULL | - | - | - |
 | `color` | `varchar` | NULL | - | - | - |
+| `categoria_vehicular` | `varchar` | NULL | - | - | - |
+| `formula_rodante` | `varchar` | NULL | - | - | - |
+| `combustible` | `varchar` | NULL | - | - | - |
+| `torque` | `varchar` | NULL | - | - | - |
+| `carroceria` | `varchar` | NULL | - | - | - |
 | `placa` | `varchar` | NULL | - | - | - |
 | `estado` | `varchar` | NOT NULL | - | yes | - |
 | `costo_adquisicion` | `numeric` | NOT NULL | - | - | - |

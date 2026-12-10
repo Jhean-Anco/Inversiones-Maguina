@@ -98,7 +98,6 @@ describe("ProductoFormulario", () => {
     render(<ProductoFormulario {...p} valoresIniciales={{ nombre: "Bujía", codigoBarras: "98765" }} />);
     fireEvent.change(screen.getByLabelText(/Descripción para búsqueda/), { target: { value: "  Iridium  " } });
     fireEvent.change(screen.getByLabelText(/Unidad del repuesto/), { target: { value: "BX" } });
-    fireEvent.change(screen.getByLabelText(/Afectación del IGV/), { target: { value: "EXONERADO" } });
     fireEvent.change(screen.getByLabelText(/^Categoría/), { target: { value: "cat-1" } });
     fireEvent.change(screen.getByLabelText(/^Marca/), { target: { value: "marca-1" } });
     await user.click(screen.getByRole("button", { name: /Agregar c.digo de barras/ }));

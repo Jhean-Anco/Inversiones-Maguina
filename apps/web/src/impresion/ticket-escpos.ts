@@ -42,7 +42,7 @@ export function ticketEscPos(documento: DocumentoImprimible, logo: LogoTicket | 
   par("FECHA EMISIÓN:", `${fechaCorta(documento.fechaEmision)}${documento.horaEmision ? ` ${documento.horaEmision}` : ""}`);
   if (documento.fechaVencimiento) par("FECHA DE VENC:", fechaCorta(documento.fechaVencimiento));
   if (t) par("MONEDA:", "SOLES");
-  if (desglose && t) par("IGV:", `${Number(t.tasaIgv).toFixed(2)} %`);
+  if (desglose && t && Number(t.igv) > 0) par("IGV:", `${Number(t.tasaIgv).toFixed(2)} %`);
 
   if (documento.items.length) {
     const conPrecios = documento.items.some((item) => item.precioUnitario !== null);
@@ -68,7 +68,7 @@ export function ticketEscPos(documento: DocumentoImprimible, logo: LogoTicket | 
       if (Number(t.exonerada) > 0) par("OP. EXONERADA", montoSoles(t.exonerada));
       if (Number(t.inafecta) > 0) par("OP. INAFECTA", montoSoles(t.inafecta));
       if (Number(t.descuento) > 0) par("DESCUENTOS", montoSoles(t.descuento));
-      par(`IGV (${Number(t.tasaIgv)}%)`, montoSoles(t.igv));
+      if (Number(t.igv) > 0) par(`IGV (${Number(t.tasaIgv)}%)`, montoSoles(t.igv));
     }
     p.negrita(true).tamano(1, 2);
     par("TOTAL", montoSoles(t.total));

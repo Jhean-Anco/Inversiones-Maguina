@@ -24,7 +24,7 @@ function totalesHtml(d: DocumentoImprimible) {
     Number(t.exonerada) > 0 ? fila("OP. EXONERADA", montoSoles(t.exonerada)) : "",
     Number(t.inafecta) > 0 ? fila("OP. INAFECTA", montoSoles(t.inafecta)) : "",
     Number(t.descuento) > 0 ? fila("DESCUENTOS", montoSoles(t.descuento)) : "",
-    fila(`IGV (${Number(t.tasaIgv)}%)`, montoSoles(t.igv)),
+    Number(t.igv) > 0 ? fila(`IGV (${Number(t.tasaIgv)}%)`, montoSoles(t.igv)) : "",
   ] : [];
   return `${filas.join("")}${fila("TOTAL", montoSoles(t.total), "total")}${d.adelanto ? fila("ADELANTO", montoSoles(d.adelanto.monto)) : ""}${d.adelanto ? fila("FALTA PAGAR", montoSoles(d.adelanto.saldo), "total") : ""}${d.montoEnLetras ? `<p class="letras"><b>IMPORTE EN LETRAS:</b><br>${e(d.montoEnLetras)}</p>` : ""}`;
 }
@@ -63,7 +63,7 @@ function cuerpoComprobanteHtml(d: DocumentoImprimible, logo: LogoTicket | null =
     fila("FECHA EMISIÓN:", `${e(fechaCorta(d.fechaEmision))}${d.horaEmision ? ` ${e(d.horaEmision)}` : ""}`),
     d.fechaVencimiento ? fila("FECHA DE VENC:", e(fechaCorta(d.fechaVencimiento))) : "",
     d.totales ? fila("MONEDA:", "SOLES") : "",
-    desglose ? fila("IGV:", `${Number(d.totales?.tasaIgv).toFixed(2)} %`) : "",
+    desglose && Number(d.totales?.igv) > 0 ? fila("IGV:", `${Number(d.totales?.tasaIgv).toFixed(2)} %`) : "",
   ].join("");
   return `<header class="emisor">${cabecera}</header>
 <section class="titulo"><h2>${e(d.titulo)}</h2><p class="numero">${e(d.serieNumero)}</p></section>

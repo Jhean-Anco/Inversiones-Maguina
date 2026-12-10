@@ -10,7 +10,7 @@ const mototaxi = { mototaxiModeloId: "m1", codigo: "M-1", marca: "Bajaj", modelo
 
 const lineaProducto = (cambios: Partial<Extract<LineaCarrito, { tipo: "PRODUCTO" }>> = {}): LineaCarrito => ({ clave: "a", tipo: "PRODUCTO", producto, cantidad: "1", descuento: "0", afectacionIgv: "GRAVADO", ...cambios });
 const lineaServicio = (cambios: Partial<Extract<LineaCarrito, { tipo: "SERVICIO" }>> = {}): LineaCarrito => ({ clave: "b", tipo: "SERVICIO", descripcion: "Mano de obra", cantidad: "1", precio: "40.00", descuento: "0", afectacionIgv: "GRAVADO", ...cambios });
-const lineaMototaxi = (cambios: Partial<Extract<LineaCarrito, { tipo: "MOTOTAXI" }>> = {}): LineaCarrito => ({ clave: "c", tipo: "MOTOTAXI", mototaxi, cantidad: "1", precio: "9000.00", descuento: "0", afectacionIgv: "GRAVADO", ...cambios });
+const lineaMototaxi = (cambios: Partial<Extract<LineaCarrito, { tipo: "MOTOTAXI" }>> = {}): LineaCarrito => ({ clave: "c", tipo: "MOTOTAXI", mototaxi, unidadId: "u1", cantidad: "1", precio: "9000.00", descuento: "0", afectacionIgv: "GRAVADO", ...cambios });
 
 const clienteFactura = { cliente_tipo_de_documento: "6", cliente_numero_de_documento: "20123456789", cliente_denominacion: "ACME SAC", cliente_direccion: "Av. Lima 123" };
 
@@ -102,7 +102,7 @@ describe("validarNuevoIngreso", () => {
     });
 
     it.each(["-1", "1.234", "40.01", "x"])("rechaza el descuento %s", (descuento) => {
-      expect(errorDe({ lineas: [lineaServicio({ descuento })] })).toBe("El descuento de la línea 1 debe ser válido y no superar el importe con IGV.");
+      expect(errorDe({ lineas: [lineaServicio({ descuento })] })).toBe("El descuento de la línea 1 debe ser válido y no superar el importe.");
     });
 
     it("acepta cantidades con 3 decimales y descuentos iguales al importe", () => {
@@ -138,9 +138,15 @@ describe("validarNuevoIngreso", () => {
   describe("mototaxis", () => {
     const mototaxis = (linea: LineaCarrito) => ({ tipoVenta: "MOTOTAXIS" as const, lineas: [linea] });
 
-    it("exige cantidades enteras dentro del saldo", () => {
-      expect(errorDe(mototaxis(lineaMototaxi({ cantidad: "1.5" })))).toBe("Ingresa una cantidad entera dentro del saldo de la línea 1.");
-      expect(errorDe(mototaxis(lineaMototaxi({ cantidad: "3" })))).toBe("Ingresa una cantidad entera dentro del saldo de la línea 1.");
+    it("vende una mototaxi por línea", () => {
+      expect(errorDe(mototaxis(lineaMototaxi({ cantidad: "2" })))).toBe("Vende una sola mototaxi en la línea 1; agrega otra línea para la siguiente.");
+    });
+
+    it("exige la serie en boletas y facturas, no en notas de venta, y no la repite", () => {
+      const sinSerie = mototaxis(lineaMototaxi({ unidadId: undefined }));
+      expect(errorDe(sinSerie)).toContain("Elige la serie de la mototaxi de la línea 1");
+      expect(validar({ ...sinSerie, tipoComprobante: "NOTA_VENTA" })).toMatchObject({ valida: true });
+      expect(errorDe({ tipoVenta: "MOTOTAXIS", lineas: [lineaMototaxi(), lineaMototaxi({ clave: "d" })] })).toBe("La serie de la línea 2 ya está en la venta.");
     });
 
     it.each(["0", "0.001", "abc", "9000.005"])("rechaza el precio %s", (precio) => {
@@ -148,19 +154,19 @@ describe("validarNuevoIngreso", () => {
     });
 
     it("genera el detalle de la mototaxi", () => {
-      expect(validar(mototaxis(lineaMototaxi({ cantidad: "2", descuento: "100" })))).toEqual({
+      expect(validar(mototaxis(lineaMototaxi({ descuento: "100" })))).toEqual({
         valida: true, tipoDocInterno: undefined,
-        detalles: [{ tipo: "MOTOTAXI", mototaxiModeloId: "m1", cantidad: "2", precioUnitario: "9000.00", descuento: "100.00", afectacionIgv: "GRAVADO" }],
+        detalles: [{ tipo: "MOTOTAXI", mototaxiModeloId: "m1", mototaxiUnidadId: "u1", cantidad: "1", precioUnitario: "9000.00", descuento: "100.00", afectacionIgv: "GRAVADO" }],
       });
     });
   });
 
   describe("servicios", () => {
     it("exigen descripción y precio válido", () => {
-      const mensaje = "Completa la descripción y un precio válido con IGV para el servicio 1.";
+      const mensaje = "Completa la descripción y un precio válido para el servicio 1.";
       expect(errorDe({ lineas: [lineaServicio({ descripcion: "  " })] })).toBe(mensaje);
       // Un precio negativo deja el importe bajo cero, así que lo detiene primero la validación del descuento.
-      expect(errorDe({ lineas: [lineaServicio({ precio: "-1" })] })).toBe("El descuento de la línea 1 debe ser válido y no superar el importe con IGV.");
+      expect(errorDe({ lineas: [lineaServicio({ precio: "-1" })] })).toBe("El descuento de la línea 1 debe ser válido y no superar el importe.");
       expect(errorDe({ lineas: [lineaServicio({ precio: "1.234" })] })).toBe(mensaje);
       expect(errorDe({ lineas: [lineaServicio({ precio: "abc" })] })).toBe(mensaje);
     });

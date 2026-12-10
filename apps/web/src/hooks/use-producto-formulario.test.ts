@@ -25,16 +25,15 @@ afterEach(() => vi.unstubAllGlobals());
 describe("useProductoFormulario", () => {
   it("inicia vacío en modo creación", () => {
     const { result } = montar();
-    expect(result.current).toMatchObject({ nombre: "", unidadBaseCodigo: "NIU", stockMinimo: "0", afectacionIgv: "GRAVADO", activo: true, modoEdicion: false, ficha: [], codigos: [] });
+    expect(result.current).toMatchObject({ nombre: "", unidadBaseCodigo: "NIU", stockMinimo: "0", activo: true, modoEdicion: false, ficha: [], codigos: [] });
   });
 
   it("carga los datos del producto a editar", () => {
     const { result } = montar({ producto });
-    expect(result.current).toMatchObject({ nombre: "Filtro", descripcion: "Desc", categoriaId: "c1", marcaId: "m1", unidadBaseCodigo: "KGM", stockMinimo: "5", afectacionIgv: "INAFECTO", activo: false, modoEdicion: true });
+    expect(result.current).toMatchObject({ nombre: "Filtro", descripcion: "Desc", categoriaId: "c1", marcaId: "m1", unidadBaseCodigo: "KGM", stockMinimo: "5", activo: false, modoEdicion: true });
     expect(result.current.ficha.map(({ clave, valor }) => [clave, valor])).toEqual([["rosca", "M20"], ["peso", "1.5"], ["original", "true"], ["nada", ""]]);
     expect(result.current.codigos.map((c) => c.clave)[0]).toBe("k1");
     const { result: r2 } = montar({ producto: { ...producto, afectacionIgv: "EXONERADO", descripcion: null } as Producto });
-    expect(r2.current.afectacionIgv).toBe("EXONERADO");
     expect(r2.current.descripcion).toBe("");
   });
 
@@ -88,11 +87,10 @@ describe("useProductoFormulario", () => {
       result.current.setFicha([{ id: "1", clave: " sí ", valor: "true" }, { id: "2", clave: "no", valor: "false" }, { id: "3", clave: "n", valor: " 12 " }, { id: "4", clave: "t", valor: "abc" }, { id: "5", clave: "v", valor: " " }, { id: "6", clave: "  ", valor: "x" }]);
       result.current.setCodigos([{ clave: "a", tipo: "BARRAS", codigo: " 775 " }, { clave: "b", tipo: "GTIN", codigo: " " }]);
       result.current.setDescripcion("  ");
-      result.current.setAfectacionIgv("GRAVADO");
     });
     await act(() => result.current.guardar(evento()));
     expect(alGuardar).toHaveBeenCalledWith({
-      nombre: "Filtro", descripcion: null, categoriaId: "c1", marcaId: "m1", unidadBaseCodigo: "KGM", stockMinimo: "5", afectacionIgv: "GRAVADO", afectoIgv: true, activo: false,
+      nombre: "Filtro", descripcion: null, categoriaId: "c1", marcaId: "m1", unidadBaseCodigo: "KGM", stockMinimo: "5", afectacionIgv: "EXONERADO", afectoIgv: false, activo: false,
       fichaTecnica: { sí: true, no: false, n: 12, t: "abc", v: null },
       codigos: [{ tipo: "BARRAS", codigo: "775" }],
       presentaciones: [],

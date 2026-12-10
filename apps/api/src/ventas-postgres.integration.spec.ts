@@ -681,7 +681,8 @@ test("el repuesto existe sin precio y conserva su presentación al editar los da
 });
 
 test("una compra repetida por modelo se recibe una sola vez y la anulación devuelve la cantidad vendida", async () => {
-  const nombre = `Modelo compra QA ${randomUUID().slice(0, 8)}`;
+  const nombre = `RIK ${randomUUID().slice(0, 8)}`;
+  const sufijoFicha = randomUUID().slice(0, 4).toUpperCase();
   const marca = await servicioMototaxis.crearMarca({ nombre });
   marcasMototaxisPrueba.push(marca.id);
   const modelo = await servicioMototaxis.crearModelo({ marcaId: marca.id, nombre });
@@ -692,10 +693,12 @@ test("una compra repetida por modelo se recibe una sola vez y la anulación devu
   assert.equal(proveedor.id, clienteId);
   quitarProveedorPrueba = true;
   const cuentaFinancieraId = await crearCuentaEfectivo();
+  const fichas = ["1", "2", "3"].map((orden) => ({ vin: `mcg523lr8vade${sufijoFicha}${orden}`, numeroMotor: `RXR26C${sufijoFicha}${orden}`, anioModelo: 2027, color: "Azul", categoriaVehicular: "L5",
+    formulaRodante: "3X2", combustible: "GLP/Gasolina", torque: "HT", carroceria: "Trimoto pasajeros y fibra" }));
   const datosCompra = {
     claveIdempotencia: randomUUID(), proveedorPersonaId: clienteId, fecha: fechaHoyPeru(), documentoTipo: "SIN_DOCUMENTO",
     importePagoInicial: "300.00", pagosIniciales: [{ medioPago: "EFECTIVO", cuentaFinancieraId, importePagado: "300.00" }],
-    detalles: [{ modeloId: modelo.id, cantidad: 3, costoUnitario: "100.00" }],
+    detalles: [{ modeloId: modelo.id, cantidad: 3, costoUnitario: "100.00", unidades: fichas }],
   };
   const [primera, segunda] = await Promise.all([
     servicioMototaxis.crearCompra(datosCompra, usuarioId),
@@ -706,16 +709,31 @@ test("una compra repetida por modelo se recibe una sola vez y la anulación devu
   assert.equal((await servicioMototaxis.listarGarantias()).some((item) => item.codigo === primera.codigo), false);
   assert.equal((await servicioMototaxis.obtenerReconteoModelo(modelo.id)).cantidadSistema, 3);
 
-  const payload = {
-    ...datosBoleta(modelo.id),
-    detalles: [{ tipo: "MOTOTAXI", mototaxiModeloId: modelo.id, cantidad: 2, precioUnitario: "150.00", afectacionIgv: "GRAVADO" }],
-  };
+  // La búsqueda no distingue mayúsculas y acepta marca y modelo juntos, aunque el nombre sea corto.
+  for (const termino of [nombre.toLowerCase(), nombre.toUpperCase(), `${nombre} ${nombre}`, `${nombre.split(" ")[1]} rik`]) {
+    assert.equal((await servicio.buscarMototaxisVenta(termino))[0]?.mototaxiModeloId, modelo.id, termino);
+  }
+  const unidades = await servicio.listarUnidadesMototaxi(modelo.id);
+  assert.deepEqual(unidades.map((unidad) => unidad.vin).sort(), fichas.map((ficha) => ficha.vin.toUpperCase()));
+  const lineaMoto = (extra: Record<string, unknown>) => ({ tipo: "MOTOTAXI", mototaxiModeloId: modelo.id, cantidad: 1, precioUnitario: "150.00", afectacionIgv: "GRAVADO", ...extra });
+  const payload = { ...datosBoleta(modelo.id), detalles: [lineaMoto({ mototaxiUnidadId: unidades[0].id }), lineaMoto({ mototaxiUnidadId: unidades[1].id })] };
+  const conLineas = (detalles: unknown[], extra: Record<string, unknown> = {}) => servicio.crear({ ...payload, idempotencyKey: randomUUID(), detalles, ...extra }, usuarioId);
   await assert.rejects(servicio.crear(payload, usuarioId), BadRequestException);
   await servicioMototaxis.actualizarPrecioVentaModelo(modelo.id, { precioVenta: "150.00" }, usuarioId);
+  // El comprobante exige la serie; la nota de venta también, si el modelo solo tiene unidades con ficha.
+  await assert.rejects(conLineas([lineaMoto({})]), /Elige la serie/);
+  await assert.rejects(conLineas([lineaMoto({})], { tipoComprobante: "NOTA_VENTA" }), /Elige la serie/);
+  await assert.rejects(conLineas([lineaMoto({ mototaxiUnidadId: unidades[0].id, cantidad: 2 })]), /propia línea/);
+  await assert.rejects(conLineas([lineaMoto({ mototaxiUnidadId: "x" })]), /mototaxi válida/);
+  await assert.rejects(conLineas([lineaMoto({ mototaxiUnidadId: randomUUID() })]), /no corresponde al modelo/);
+  await assert.rejects(conLineas([0, 1].map(() => lineaMoto({ mototaxiUnidadId: unidades[0].id }))), /no puede repetirse/);
+  assert.throws(() => servicio.listarUnidadesMototaxi("x"), BadRequestException);
   const originalFetch = globalThis.fetch;
+  let emitida: Record<string, unknown> = {};
   globalThis.fetch = (async (_url, opciones) => {
     const solicitud = JSON.parse(String(opciones?.body));
     if (solicitud.operacion === "generar_anulacion") return Response.json({ sunat_ticket_numero: "QA-TICKET" });
+    if (solicitud.operacion === "generar_comprobante") emitida = solicitud;
     return Response.json({ aceptada_por_sunat: true });
   }) as typeof fetch;
   try {
@@ -724,7 +742,17 @@ test("una compra repetida por modelo se recibe una sola vez y la anulación devu
     assert.equal((await servicioMototaxis.obtenerReconteoModelo(modelo.id)).cantidadSistema, 1);
     const [detalle] = await db.select().from(esquema.ingresosDetalle).where(eq(esquema.ingresosDetalle.ingresoId, venta.id));
     assert.equal(detalle.mototaxiModeloId, modelo.id);
-    assert.equal(detalle.mototaxiUnidadId, null);
+    assert.ok(unidades.some((unidad) => unidad.id === detalle.mototaxiUnidadId));
+    // Igual que la boleta de referencia: ficha completa del vehículo, todo exonerado y sin IGV, aunque la línea llegó como GRAVADO.
+    const item = (emitida.items as Record<string, unknown>[])[0];
+    const vendida = unidades[0];
+    const modeloImpreso = nombre.toLocaleUpperCase("es-PE");
+    assert.equal(item.descripcion, `VEHICULO CATEGORIA: L5, MARCA:${modeloImpreso}, AÑO:2027, FORMULA RODANTE:3X2, MODELO:${modeloImpreso}, COLOR:AZUL, MOTOR:${vendida.numeroMotor}, SERIE:${vendida.vin}, COMBUSTIBLE:GLP/GASOLINA, TORQUE:HT, CARROCERIA:TRIMOTO PASAJEROS Y FIBRA`);
+    assert.deepEqual([item.tipo_de_igv, item.igv, item.valor_unitario, item.total], [8, 0, 150, 150]);
+    assert.deepEqual([emitida.total_gravada, emitida.total_inafecta, emitida.total_exonerada, emitida.total_igv, emitida.total], ["", "", 300, 0, 300]);
+    assert.deepEqual([detalle.afectacionIgv, detalle.igv, venta.igv, venta.subtotal], ["EXONERADO", "0.00", "0.00", "300.00"]);
+    assert.deepEqual((await servicio.listarUnidadesMototaxi(modelo.id)).map((unidad) => unidad.id), [unidades[2].id]);
+    await assert.rejects(conLineas([lineaMoto({ mototaxiUnidadId: unidades[0].id })]), /ya no está disponible/);
     assert.equal((await servicio.anularIngreso(venta.id, { motivo: "Anulación sintética", confirmoNoEntregado: true }, usuarioId)).estado, "ANULACION_PENDIENTE");
     const resultados = await Promise.all([
       servicio.consultarAnulacionIngreso(venta.id, usuarioId),
@@ -732,8 +760,9 @@ test("una compra repetida por modelo se recibe una sola vez y la anulación devu
     ]);
     assert.ok(resultados.every((item) => item.estado === "ANULADO"));
     assert.equal((await servicioMototaxis.obtenerReconteoModelo(modelo.id)).cantidadSistema, 3);
+    assert.equal((await servicio.listarUnidadesMototaxi(modelo.id)).length, 3);
     const ficha = await servicioMototaxis.obtenerAnalisisModelo(modelo.id);
-    assert.equal(ficha.movimientos.filter((item) => item.tipo === "ANULACION_VENTA").length, 1);
+    assert.equal(ficha.movimientos.filter((item) => item.tipo === "ANULACION_VENTA").length, 2);
     assert.equal(ficha.ventas.unidades, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
@@ -744,6 +773,7 @@ after(async () => {
       const detallesCompras = await db.select({ id: esquema.comprasMototaxisDetalle.id }).from(esquema.comprasMototaxisDetalle).where(inArray(esquema.comprasMototaxisDetalle.compraId, comprasMototaxisPrueba));
       if (detallesCompras.length) await db.delete(esquema.garantiasMototaxis).where(inArray(esquema.garantiasMototaxis.compraDetalleId, detallesCompras.map((item) => item.id)));
       await db.delete(esquema.pagosComprasMototaxis).where(inArray(esquema.pagosComprasMototaxis.compraId, comprasMototaxisPrueba));
+      await db.update(esquema.unidadesMototaxis).set({ compraDetalleId: null }).where(inArray(esquema.unidadesMototaxis.compraDetalleId, detallesCompras.map((item) => item.id)));
       await db.delete(esquema.comprasMototaxisDetalle).where(inArray(esquema.comprasMototaxisDetalle.compraId, comprasMototaxisPrueba));
       await db.delete(esquema.comprasMototaxis).where(inArray(esquema.comprasMototaxis.id, comprasMototaxisPrueba));
     }
@@ -778,6 +808,8 @@ after(async () => {
       await db.delete(esquema.preciosModelosMototaxis).where(inArray(esquema.preciosModelosMototaxis.modeloId, modelosMototaxisPrueba));
       await db.delete(esquema.movimientosModelosMototaxis).where(inArray(esquema.movimientosModelosMototaxis.modeloId, modelosMototaxisPrueba));
       await db.delete(esquema.ajustesInventarioMototaxis).where(inArray(esquema.ajustesInventarioMototaxis.modeloId, modelosMototaxisPrueba));
+      const unidadesPrueba = await db.select({ id: esquema.unidadesMototaxis.id }).from(esquema.unidadesMototaxis).where(inArray(esquema.unidadesMototaxis.modeloId, modelosMototaxisPrueba));
+      if (unidadesPrueba.length) await db.delete(esquema.movimientosMototaxis).where(inArray(esquema.movimientosMototaxis.unidadId, unidadesPrueba.map((item) => item.id)));
       await db.delete(esquema.unidadesMototaxis).where(inArray(esquema.unidadesMototaxis.modeloId, modelosMototaxisPrueba));
       await db.delete(esquema.modelosMototaxis).where(inArray(esquema.modelosMototaxis.id, modelosMototaxisPrueba));
     }

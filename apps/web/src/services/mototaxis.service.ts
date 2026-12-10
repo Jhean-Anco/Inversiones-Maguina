@@ -61,6 +61,7 @@ export const servicioMototaxis = {
   modelos: (busqueda = "", incluirInactivos = false) => solicitarApi<ModeloMototaxi[]>(`/mototaxis/modelos?busqueda=${encodeURIComponent(busqueda)}&incluirInactivos=${incluirInactivos}`),
   crearModelo: (datos: Record<string, unknown>) => solicitarApi<ModeloMototaxi>("/mototaxis/modelos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
   actualizarModelo: (id: string, datos: Record<string, unknown>) => solicitarApi<ModeloMototaxi>(`/mototaxis/modelos/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
+  registrarFicha: (modeloId: string, datos: Record<string, unknown>) => solicitarApi<{ id: string }>(`/mototaxis/modelos/${encodeURIComponent(modeloId)}/unidades`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
   garantiaModelo: (id: string) => solicitarApi<GarantiaModeloMototaxi | null>(`/mototaxis/modelos/${id}/garantia`),
   guardarGarantiaModelo: (id: string, datos: { activa: boolean; mesesVigencia: number; alcance: string; exclusiones: string }) => solicitarApi<GarantiaModeloMototaxi>(`/mototaxis/modelos/${id}/garantia`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
   aplicarGarantiaVenta: (detalleId: string) => solicitarApi<GarantiaVentaMototaxi>(`/mototaxis/ventas/${detalleId}/garantia`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }),

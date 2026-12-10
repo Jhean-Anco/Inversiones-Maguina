@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 
 export const MIN_CARACTERES_BUSQUEDA_CATALOGO = 4;
+/** Hay modelos con nombres muy cortos (p. ej. RIK). */
+export const MIN_CARACTERES_BUSQUEDA_MOTOTAXI = 2;
 export const MAX_RESULTADOS_CATALOGO = 10;
 export const MAX_RECIENTES_CATALOGO = 10;
 

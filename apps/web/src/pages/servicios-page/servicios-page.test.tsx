@@ -43,7 +43,7 @@ describe("ServiciosPage", () => {
     await user.type(screen.getByLabelText(/Nombre del servicio/), "Afinado");
     await user.type(screen.getByLabelText(/Precio sugerido/), "60");
     await user.click(screen.getByRole("button", { name: "Crear servicio" }));
-    await waitFor(() => expect(mocks.crear).toHaveBeenCalledWith({ nombre: "Afinado", descripcion: null, precio: "60.00", afectacionIgv: "GRAVADO" }));
+    await waitFor(() => expect(mocks.crear).toHaveBeenCalledWith({ nombre: "Afinado", descripcion: null, precio: "60.00", afectacionIgv: "EXONERADO" }));
     expect(await screen.findByText("Afinado")).toBeTruthy();
     expect(screen.getByText("Servicio SRV-000003 creado.")).toBeTruthy();
   });

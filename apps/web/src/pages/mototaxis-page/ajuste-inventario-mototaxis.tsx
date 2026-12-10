@@ -208,7 +208,7 @@ function FormularioAjusteMototaxis({ modelos, alCerrar, alGuardar }: { modelos: 
             <div><dt>Disminuyen</dt><dd className={disminuciones ? "ajuste-baja" : undefined}>{disminuciones}</dd></div>
             <div className="es-total"><dt>Líneas completas</dt><dd aria-live="polite" className={negativas ? "ajuste-baja" : undefined}>{completas.length}/{lineas.length}</dd></div>
           </dl>
-          <p className="ajuste-nota">Todas las líneas se registran juntas con tu usuario, el motivo y la fecha; si una falla, no se aplica ninguna. No se puede retirar más stock del disponible.</p>
+          <p className="ajuste-nota">Todas las líneas se registran juntas con tu usuario, el motivo y la fecha; si una falla, no se aplica ninguna. La serie y el motor de cada mototaxi se piden al venderla. No se puede retirar más stock del disponible.</p>
           <div className="os-acciones">
             <button className="os-guardar" type="submit" disabled={guardando || !lineas.length}><Save aria-hidden="true" size={18} />{guardando ? "Registrando ajuste…" : "Registrar ajuste"}</button>
             <button className="os-cancelar" type="button" disabled={guardando} onClick={cancelar.solicitarCancelacion}>Cancelar</button>

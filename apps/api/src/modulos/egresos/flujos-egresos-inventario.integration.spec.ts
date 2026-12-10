@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, test } from "node:test";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
-import { ContextoPostgres, fechaHoyPeru, rucAleatorio, sumarDias } from "../../pruebas/contexto-postgres";
+import { fichasMototaxi, ContextoPostgres, fechaHoyPeru, rucAleatorio, sumarDias } from "../../pruebas/contexto-postgres";
 import { ServicioFinanzas } from "../finanzas/finanzas.service";
 import { ServicioEntradasStock } from "../inventario/entradas-stock.service";
 import { ServicioMovimientosStock } from "../inventario/movimientos-stock.service";
@@ -163,7 +163,7 @@ describe("compra de mototaxis: dinero, existencias y garantías", () => {
     const proveedor = await mototaxis.crearProveedor({ tipoDocumento: "RUC", numeroDocumento: rucAleatorio("20"), razonSocial: `Proveedor ${contexto.sufijo}` });
     contexto.personas.push(proveedor.id);
     const datos = { proveedorPersonaId: proveedor.id, fecha: hoy, documentoTipo: "FACTURA", documentoNumero: "F001-5", importePagoInicial: 9000, cuentaFinancieraId: cuentaId,
-      detalles: [{ modeloId: modelo.id, cantidad: 2, costoUnitario: 4500 }] };
+      detalles: [{ modeloId: modelo.id, cantidad: 2, costoUnitario: 4500, unidades: fichasMototaxi(2) }] };
     return { cuentaId, modelo, proveedor, datos };
   }
   const garantiasDe = async (compraId: string) => {

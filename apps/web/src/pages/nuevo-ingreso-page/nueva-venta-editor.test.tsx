@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { servicioIngresos } from "../../services/ingresos.service";
 import { NuevaVentaEditor } from "./nueva-venta-editor";
 import type { LineaCarrito } from "../../types/nuevo-ingreso";
 import type { useNuevoIngreso } from "../../hooks/use-nuevo-ingreso";
@@ -42,6 +43,9 @@ function props(overrides: Partial<Parameters<typeof NuevaVentaEditor>[0]> = {}) 
   };
 }
 
+const unidad = { id: "unidad-1", vin: "SERIE-1", numeroMotor: "MOTOR-1", anioModelo: 2027, color: "AZUL", categoriaVehicular: "L5", formulaRodante: "3X2", combustible: "GLP", torque: "HT", carroceria: "PASAJEROS" };
+beforeEach(() => { vi.spyOn(servicioIngresos, "unidadesMototaxi").mockResolvedValue([unidad]); });
+
 describe("NuevaVentaEditor", () => {
   it("renderiza el estado vacío y conecta tipo, fecha, observación, servicio, submit y cancelación", async () => {
     const user = userEvent.setup();
@@ -74,16 +78,14 @@ describe("NuevaVentaEditor", () => {
     expect(screen.getByRole("group", { name: "repuestos de la venta" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "mototaxis de la venta" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "servicios de la venta" })).toBeTruthy();
-    expect(screen.getByLabelText("Tipo de operación de Filtro")).toBeTruthy();
-    expect(screen.getByLabelText("Tipo de operación de Instalación")).toBeTruthy();
+    expect(screen.queryByLabelText(/Tipo de operación/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Descripción del servicio"), { target: { value: "CAMBIO DE ACEITE" } });
     expect(p.venta.actualizarLinea).toHaveBeenCalledWith("servicio-1", { descripcion: "CAMBIO DE ACEITE" });
     await user.selectOptions(screen.getByLabelText("Lista de precios para Filtro"), "MAYORISTA");
     expect(p.venta.actualizarLinea).toHaveBeenCalledWith("producto-1", { listaPrecioCodigo: "MAYORISTA" });
-    await user.selectOptions(screen.getByLabelText("Tipo de operación de Instalación"), "EXONERADO");
-    expect(p.venta.actualizarLinea).toHaveBeenCalledWith("servicio-1", { afectacionIgv: "EXONERADO" });
-    fireEvent.change(screen.getByLabelText("Cantidad de Bajaj RE 2026"), { target: { value: "2" } });
-    expect(p.venta.actualizarLinea).toHaveBeenCalledWith("moto-1", { cantidad: "2" });
+    expect((screen.getByLabelText("Cantidad de Bajaj RE 2026") as HTMLInputElement).readOnly).toBe(true);
+    await user.click(await screen.findByRole("button", { name: "Vender la serie SERIE-1" }));
+    expect(p.venta.actualizarLinea).toHaveBeenCalledWith("moto-1", { unidadId: "unidad-1" });
     await user.click(screen.getByRole("button", { name: "Quitar Filtro" }));
     expect(p.venta.quitarLinea).toHaveBeenCalledWith("producto-1");
     expect(screen.getByLabelText("Total de la venta").textContent).toContain("5,119.00");

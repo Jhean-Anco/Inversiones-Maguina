@@ -1,20 +1,20 @@
 import type { LineaOrden } from "./types";
+import { importeLinea } from "../../domain/ingresos/importes-venta";
 import { numeroCantidad } from "../../utilidades/cantidad";
 
-const redondear = (valor: number) => Math.round((valor + Number.EPSILON) * 100) / 100;
-const TASA_IGV_ORDEN = 18;
-
+/** Las ventas están exoneradas: el total de la orden no desglosa IGV. */
 export function importesOrden(lineas: LineaOrden[]) {
-  let subtotal = 0;
-  let igv = 0;
-  for (const linea of lineas) {
-    const cantidad = numeroCantidad(linea.cantidad);
-    const precio = Number(linea.precioUnitario) || 0;
-    const descuento = Number(linea.descuento) || 0;
-    const totalLinea = Math.max(0, redondear(redondear(cantidad * precio) - descuento));
-    const igvLinea = linea.afectacionIgv === "GRAVADO" ? redondear(totalLinea - totalLinea / (1 + TASA_IGV_ORDEN / 100)) : 0;
-    subtotal = redondear(subtotal + totalLinea - igvLinea);
-    igv = redondear(igv + igvLinea);
-  }
-  return { subtotal, igv, total: redondear(subtotal + igv) };
+  const centimos = lineas.reduce(
+    (suma, linea) =>
+      suma +
+      Math.round(
+        importeLinea(
+          numeroCantidad(linea.cantidad),
+          Number(linea.precioUnitario) || 0,
+          Number(linea.descuento) || 0,
+        ) * 100,
+      ),
+    0,
+  );
+  return { subtotal: centimos / 100, igv: 0, total: centimos / 100 };
 }
